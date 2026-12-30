@@ -1,8 +1,8 @@
 import { Box3, DataTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
 import { loadBody, type Body, type Muscles } from "./body";
 import type { Move } from "./moves";
-import { PROPS, type Prop, type PropName } from "./props";
-import type { Solved } from "./rig";
+import { make, type Prop } from "./props";
+import { flip, type Pose, type Solved } from "./rig";
 
 const RAD = Math.PI / 180;
 /** Starts and stops like a person does: no jerk at either end. */
@@ -26,9 +26,10 @@ export class Stage {
   private readonly phone = matchMedia("(pointer: coarse)").matches;
   private body!: Body;
   private move!: Move;
+  private poses!: [Pose, Pose];
   private ends!: [Solved, Solved];
   private props: Prop[] = [];
-  private readonly made = new Map<PropName, Prop>();
+  private readonly made = new Map<string, Prop>();
   private time = 0;
   private last = 0;
   private frame = 0;
@@ -94,10 +95,12 @@ export class Stage {
   show(move: Move, muscles: Muscles) {
     const { rig } = this.body;
     this.move = move;
-    this.ends = [rig.solve(move.poses[0]), rig.solve(move.poses[1])];
+    const [first, second = first] = move.poses;
+    this.poses = [first, second];
+    this.ends = [rig.solve(first), rig.solve(second)];
     this.body.light(muscles);
     for (const { object } of this.props) this.holder.remove(object);
-    this.props = (move.props ?? []).map((name) => { const prop = this.made.get(name) ?? PROPS[name](); this.made.set(name, prop); return prop; });
+    this.props = (move.props ?? []).map((thing) => { const key = JSON.stringify(thing); const prop = this.made.get(key) ?? make(thing); this.made.set(key, prop); return prop; });
     for (const { object } of this.props) this.holder.add(object);
     this.held = this.shown = false;
     this.time = this.turn = this.spin = 0;
@@ -204,7 +207,12 @@ export class Stage {
     this.pose(seconds);
     this.draw();
   }
-  get length() { return this.move.tempo.reduce((sum, part) => sum + part, 0); }
+  get length() { return this.move.tempo?.reduce((sum, part) => sum + part, 0) ?? 4; }
+  /** When the second pose is reached and held, or the start for exercises that hold still. */
+  get peak() { const [out, hold] = this.move.tempo ?? [0, 0]; return out + hold; }
+
+  /** The body part of the way from the first pose to the second. */
+  private at(part: number) { return this.body.rig.tween(this.poses, this.ends, part, this.move.tempo ? this.move : undefined); }
 
   private advance(seconds: number) {
     if (this.playing) {
@@ -221,24 +229,26 @@ export class Stage {
   }
 
   private pose(seconds: number) {
-    const [out, hold, back, rest] = this.move.tempo;
-    let t = seconds % (out + hold + back + rest);
+    const [out, hold, back, rest] = this.move.tempo ?? [0, 0, 0, 0];
+    let t = seconds % this.length;
     let part: number;
     let effort: number;
-    if (t < out) { part = ease(t / out); effort = 0.35 * part; }
+    if (!this.move.tempo) { part = 0; effort = 0.7 + 0.1 * Math.sin(seconds * 1.7); }
+    else if (t < out) { part = ease(t / out); effort = 0.35 * part; }
     else if ((t -= out) < hold) { part = 1; effort = 0.35 + 0.45 * ease(t / hold); }
     else if ((t -= hold) < back) { part = 1 - ease(t / back); effort = 0.8 + 0.2 * Math.sin((t / back) * Math.PI); }
     else { part = 0; effort = 0.8 * (1 - ease(Math.min(1, (t - back) / Math.max(0.3, rest)))); }
     // Joints bend at an even rate, so the hips must start slowly.
-    const most = (this.move.bend ?? 0) * RAD;
+    const most = ((this.move.tempo && this.move.bend) ?? 0) * RAD;
     const travel = most ? (1 - Math.cos(part * most)) / (1 - Math.cos(most)) : part;
     const { rig } = this.body;
-    const pose = { ...rig.tween(this.move.poses, this.ends, travel) };
+    const pose = { ...this.at(travel) };
     // Breathing keeps the figure alive while it holds still.
     pose.sp = (pose.sp ?? 0) - 0.7 * Math.sin(seconds * 1.7);
-    const solved = rig.solve(pose);
+    const mirrored = this.move.swap && Math.floor(seconds / this.length) % 2 === 1;
+    const solved = mirrored ? flip(rig.solve(pose)) : rig.solve(pose);
     this.body.pose(solved);
-    for (const prop of this.props) prop.place(solved);
+    for (const prop of this.props) prop.place?.(solved);
     this.body.uniforms.effort.value = effort;
     this.floor.update(solved, this.props);
   }
@@ -246,18 +256,26 @@ export class Stage {
   /** Stands the camera where the whole movement fits, so it never has to follow the figure. */
   private fit() {
     const { rig } = this.body;
+    const corners: Vector3[] = [];
+    const low: Vector3[] = [];
     const points = [0, 0.5, 1].flatMap((t) => {
-      const solved = rig.solve(rig.tween(this.move.poses, this.ends, t));
+      const solved = rig.solve(this.at(t));
+      low.push(...Object.values(solved.pos).filter(({ y }) => y < 3));
       const top = solved.pos.head!.clone().add(new Vector3(0, 2.05, 0.2).applyQuaternion(solved.rot.head!));
-      const held = this.props.flatMap(({ object, place }) => {
-        place(solved);
-        const { min, max } = new Box3().setFromObject(object);
-        return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))));
+      const held = this.props.flatMap(({ object, frame = object, place, shade }) => {
+        place?.(solved);
+        low.push(...shade.map(([at]) => at.clone().applyQuaternion(object.quaternion).add(object.position)).filter(({ y }) => y < 3));
+        if (!frame) return [];
+        const { min, max } = new Box3().setFromObject(frame);
+        const box = [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))));
+        corners.push(...box);
+        return box;
       });
       return [top, ...held, ...Object.values(solved.pos), solved.sole.L, solved.sole.R, ...(["L", "R"] as const).map((side) => solved.palm[side].clone().add(new Vector3(0, 0, 1.3)))];
     });
-    const low = Math.min(...points.map((point) => point.y));
-    points.push(...[-2.6, 2.6].flatMap((x) => [-1.5, 2.2].map((z) => new Vector3(x, Math.min(low, 0) - 0.2, z))));
+    this.floor.cover(low);
+    const lowest = Math.min(...points.map((point) => point.y));
+    points.push(...[-2.6, 2.6].flatMap((x) => [-1.5, 2.2].map((z) => new Vector3(x, Math.min(lowest, 0) - 0.2, z))));
     // The widest view while turning decides the distance, so turning never zooms or cuts anything off.
     const centre = new Vector3();
     const [xs, ys, zs] = [points.map((p) => p.x), points.map((p) => p.y), points.map((p) => p.z)];
@@ -266,6 +284,8 @@ export class Stage {
     const tall = (Math.max(...ys) - Math.min(...ys)) / 2 + 0.55;
     const slope = Math.tan((this.camera.fov / 2) * RAD);
     this.distance = Math.max(tall / slope, wide / slope / this.camera.aspect) + wide * 0.35;
+    // Tall things far from the middle look bigger when they turn towards the camera.
+    for (const { x, y, z } of corners) this.distance = Math.max(this.distance, (Math.abs(y - centre.y) + 0.4) / slope + Math.hypot(x - centre.x, z - centre.z));
     this.centre.copy(centre);
     this.camera.updateProjectionMatrix();
     this.pose(this.time);
@@ -342,6 +362,8 @@ class FloorShadow {
   private readonly light = new Float32Array(GRID * GRID);
   private readonly map = new DataTexture(new Uint8Array(GRID * GRID), GRID, GRID, RedFormat);
   private readonly across = new Float32Array(GRID);
+  private readonly spot = new Vector3();
+  private span = SPAN;
 
   constructor() {
     this.map.minFilter = this.map.magFilter = LinearFilter;
@@ -354,6 +376,18 @@ class FloorShadow {
     this.plane.position.y = 0.01;
   }
 
+  /** Moves and widens to hold everything near the floor. Long lying poses reach further than standing ones. */
+  cover(points: Vector3[]) {
+    const [x, z] = (["x", "z"] as const).map((axis) => {
+      const all = points.map((point) => point[axis]);
+      const [least, most] = [Math.min(0, ...all), Math.max(0, ...all)];
+      return Math.max(-least, most) < 7.5 ? { middle: 0, half: 0 } : { middle: (least + most) / 2, half: (most - least) / 2 };
+    }) as [{ middle: number; half: number }, { middle: number; half: number }];
+    this.span = Math.max(SPAN, 2 * (Math.max(x.half, z.half) + 2.5));
+    this.plane.scale.setScalar(this.span / SPAN);
+    this.plane.position.set(x.middle, 0.01, z.middle);
+  }
+
   update({ pos, sole }: Solved, props: readonly Prop[]) {
     this.light.fill(1);
     for (const side of ["L", "R"] as const) {
@@ -361,7 +395,7 @@ class FloorShadow {
       this.blob(sole[side], 0.5);
     }
     for (const [bone, wide] of MIDDLE) this.blob(pos[bone]!, wide);
-    for (const { object } of props) this.blob(object.position, 1.2);
+    for (const { object, shade } of props) for (const [at, wide] of shade) this.blob(this.spot.copy(at).applyQuaternion(object.quaternion).add(object.position), wide);
     const out = this.map.image.data as Uint8Array;
     for (let i = 0; i < out.length; i++) out[i] = 255 * (1 - this.light[i]!);
     this.map.needsUpdate = true;
@@ -371,10 +405,12 @@ class FloorShadow {
     if (near <= 0) return;
     // The higher it is, the wider and fainter its shadow.
     const size = wide * (1.7 - 0.7 * near);
-    const reach = Math.ceil((size * 2.6 * GRID) / SPAN);
-    const [col, row] = [(x / SPAN + 0.5) * GRID - 0.5, (0.5 - z / SPAN) * GRID - 0.5];
+    const { span } = this;
+    const { x: midX, z: midZ } = this.plane.position;
+    const reach = Math.ceil((size * 2.6 * GRID) / span);
+    const [col, row] = [((x - midX) / span + 0.5) * GRID - 0.5, (0.5 - (z - midZ) / span) * GRID - 0.5];
     const [left, right] = [Math.max(0, Math.ceil(col - reach)), Math.min(GRID - 1, Math.floor(col + reach))];
-    const fall = -0.5 * (SPAN / GRID / size) ** 2;
+    const fall = -0.5 * (span / GRID / size) ** 2;
     for (let i = left; i <= right; i++) this.across[i] = Math.exp(fall * (i - col) ** 2);
     for (let j = Math.max(0, Math.ceil(row - reach)); j <= Math.min(GRID - 1, Math.floor(row + reach)); j++) {
       const down = near * near * 0.75 * Math.exp(fall * (j - row) ** 2);

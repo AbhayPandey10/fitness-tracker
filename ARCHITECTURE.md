@@ -57,16 +57,16 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 | File | What it does |
 | --- | --- |
 | `live.ts` | Which exercises are live, and the model's file names. The only part ordinary pages load. |
-| `moves.ts`, `moves/` | The movements. Loaded with the drawing code, only when a figure appears. |
+| `moves.ts`, `moves/` | The movements, in `legs`, `push`, `pull` and `core`. Loaded with the drawing code, only when a figure appears. |
 | `rig.ts` | Turns a pose into the place of every bone. Pure maths, tested in `tests/unit/figure.test.ts`. |
-| `props.ts` | Things held or stood on. Each is built once and used again. |
+| `props.ts`, `props/` | Equipment, described as data in each movement. Each piece is built once and used again; bands and cables only move their points. |
 | `body.ts`, `stage.ts` | The model and its full surface; the light, camera, timing and drawing. |
 | `lean.ts` | The same surface for phones. **Change the look in both `body.ts` and `lean.ts`.** |
 | `ahead.ts` | Guesses a few degrees ahead of a moving finger, to make up for the time a picture takes. The guess is always given back. |
 | `../live-figure.tsx` | Loading, touch, and falling back. |
 
 - **There is one stage for the whole app**, because phones allow few drawing surfaces. It moves to the newest figure, and any other figure shows its still until tapped.
-- **Phones draw less.** A mid-range phone needed 64 ms a picture for the full surface and about 11 ms for this one. Touch screens get 16,000 triangles instead of 90,000, a third of them in the face. Light and colour are worked out once per point, and each pixel only draws the lines. No body part shades another, and the floor shadow is a 64 by 64 grid of blobs worked out from the bones.
+- **Phones draw less.** A mid-range phone needed 64 ms a picture for the full surface and about 11 ms for this one. Touch screens get about 18,000 triangles instead of the full model's, with a third in the face and about 2,300 in the hands. A whole scene stays under 22,000, which the tests check. Light and colour are worked out once per point, and each pixel only draws the lines. No body part shades another, and the floor shadow is a 64 by 64 grid of blobs worked out from the bones.
 - **At most two pictures wait for the graphics chip.** More would only show older ones, and the figure would trail the finger.
 - **Test speed on a real phone.** A laptop hides the cost, even with its slow chip.
 - **It draws only while seen**, and slow phones get less sharpness, then the strip. Slow computers lose the shadow in between. Nothing changes in the middle of a drag.
@@ -75,15 +75,21 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 - `scripts/figure-model.mjs` shrinks the full model, and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads.
 
 ### Making an exercise live
-1. Add its id to `LIVE` in `live.ts`. Type checks now ask for its movement.
-2. Add the movement to `moves/lower.ts`, or `moves/upper.ts` (create it, and spread it into `MOVES`), split like `prisma/data`. Units are decimetres: x is the person's left, y up, z forward.
-   From an old pose in `poses.js`: `k` becomes `poses` and `v` becomes `camera`. Write out what its helpers (`S`, `pk`, `flat`) fill in. Drop `m` and `m2`, since muscles come from the library. Hands and feet given for the left are mirrored unless there is an `R` value.
-3. Set `tempo` to the seconds down, held, back and rested, and `bend` to roughly how far the knees or elbows bend.
-4. If it needs a new prop, add a function to `PROPS` that builds it and places it from the solved body, then name it in `props`.
-5. Run `npx vitest run tests/unit/figure.test.ts`. It catches hands or feet that can't reach, sliding feet, jumps, and arms inside the body.
-6. Run `npx tsx scripts/figure-stills.mts` and look at the figure from the front, both sides and the back, at the start, middle and end.
+1. Add the movement to `moves/legs.ts`, `push.ts`, `pull.ts` or `core.ts`. It can be tested and drawn before it is live. Units are decimetres: x is the person's left, y up, z forward. Hands and feet given for the left are mirrored unless there is an `R` value. `Pose`, `Paths` and `Move` explain each field.
+2. A movement has two poses and a `tempo`. A hold, such as a plank, has one pose and none, and only breathes. `swap` mirrors every second repetition, and its first pose must look the same both ways.
+3. Name equipment in `props`, as listed in `props.ts`. Closed hands use `G`, the middle of the grip, and the fingers close to fit.
+4. Run `npx vitest run tests/unit/figure.test.ts`. It checks every movement for reach, sliding feet, jumps, the floor, equipment going through the body, hands leaving what they hold, and the triangle limit. If a check is wrong for one movement, excuse only that one in `tests/unit/allow/`, with the reason.
+5. Look at it from the front, both sides and the back, at the start, middle and end. Equipment must never hide the working muscle.
+6. Add its id to `LIVE` in `live.ts`, then run `npx tsx scripts/figure-stills.mts` and `npx tsx scripts/figure-pictures.mts`.
 
-Not supported yet: turning the hips sideways apart from the chest, bands that stretch, and movements that swap sides.
+Not supported: turning the hips sideways apart from the chest.
+
+### Removing old strips later
+Each live exercise adds two stills of about 42 KB together. A strip is about 112 KB, and `keep-ready.tsx` still stores strips for live exercises because they are the fallback. Before a strip can go:
+- `ExerciseThumb` and `ExerciseFigure` must stop finding the small and large pictures through the strip's address.
+- `setup-card.tsx` must stop naming the pull-up strip.
+- Its line in `prisma/data/media.json` and `CREDITS.md` must go, then seed again. `scripts/figures.mjs` reads the folder.
+- A figure that can't be drawn will then show the muscle map, so decide whether a still should come first.
 
 ## How to add things
 - **An exercise:** add a row to `prisma/data/exercises-upper.txt` or `-lower.txt`, run `npm run check`, then `npm run db:seed`. Difficulty, load type and tier are worked out from the row.

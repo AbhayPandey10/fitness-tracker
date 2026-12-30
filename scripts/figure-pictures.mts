@@ -1,5 +1,6 @@
 // Draws the still pictures of the live figure's body: the muscle map, the torso on the first pages, and the finish position of each live exercise for lists.
 // Run after the model or its look changes: npx tsx scripts/figure-pictures.mts
+// With `--lists` it draws only the list pictures, for when an exercise becomes live.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -40,9 +41,10 @@ const finish = `window.finish = async (id, muscles) => {
   stage.show(MOVES[id], muscles);
   stage.floor.plane.visible = true;
   stage.theme(false);
-  stage.seek(MOVES[id].tempo[0] + MOVES[id].tempo[1]);
+  stage.seek(stage.peak);
 };`;
-const { outputFiles } = await build({ stdin: { contents: page + finish, resolveDir: "." }, bundle: true, write: false, format: "esm" });
+const floor = `window.floor = async (on) => { const stage = await window.stage; stage.floor.plane.visible = on; stage.draw(); };`;
+const { outputFiles } = await build({ stdin: { contents: page + finish + floor, resolveDir: "." }, bundle: true, write: false, format: "esm" });
 const server = createServer((request, response) => {
   const path = new URL(request.url!, "http://local").pathname;
   if (path === "/page.js") response.setHeader("content-type", "text/javascript").end(outputFiles[0]!.text);
@@ -58,25 +60,51 @@ const shoot = async (shot: Shot) => {
   return tab.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: shot.width, height: shot.height } });
 };
 
-for (const dark of [false, true]) {
+const listsOnly = process.argv.includes("--lists");
+if (!listsOnly) for (const dark of [false, true]) {
   const picture = await shoot({ pose: "hero", around: 180, main: ["lats", "midback", "traps", "rdelt"], help: ["triceps", "lback"], dark, width: 440, height: 540, centre: [0, 12.2, 0], distance: 30 });
   await sharp(picture).resize(880).webp({ quality: 84 }).toFile(`public/figures/torso-${dark ? "dark" : "soft"}.webp`);
 }
 const folder = mkdtempSync(join(tmpdir(), "muscles-"));
-for (const part of PARTS) for (const [side, around] of [["front", 0], ["back", 180]] as const) {
+if (!listsOnly) for (const part of PARTS) for (const [side, around] of [["front", 0], ["back", 180]] as const) {
   await sharp(await shoot({ pose: "map", around, main: part === "none" ? [] : [part], width: 420, height: 420, centre: [0, 9.2, 0], distance: 62 })).png().toFile(join(folder, `${part}-${side}.png`));
+}
+const snap = async (floor: boolean) => {
+  await tab.evaluate((on) => (window as unknown as { floor: (on: boolean) => Promise<void> }).floor(on), floor);
+  return tab.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: 400, height: 400 } });
+};
+/** Crops to the figure. Its floor shadow reaches further, so that fades out before the edge instead of ending in a line. */
+async function cutOut(whole: Buffer, bare: Buffer) {
+  const [{ data, info }, figure] = await Promise.all([sharp(whole).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), sharp(bare).ensureAlpha().raw().toBuffer()]);
+  const { width, height } = info;
+  const box = { left: width, right: 0, top: height, bottom: 0 };
+  for (let i = 0; i < width * height; i++) {
+    if (figure[i * 4 + 3]! < 60) continue;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    [box.left, box.right, box.top, box.bottom] = [Math.min(box.left, x), Math.max(box.right, x), Math.min(box.top, y), Math.max(box.bottom, y)];
+  }
+  const room = 40;
+  const [left, top] = [Math.max(0, box.left - room), Math.max(0, box.top - room)];
+  const [right, bottom] = [Math.min(width - 1, box.right + room), Math.min(height - 1, box.bottom + room)];
+  for (let i = 0; i < width * height; i++) {
+    const [x, y] = [i % width, Math.floor(i / width)];
+    const inside = Math.min(x - left, right - x, y - top, bottom - y) / room;
+    const own = figure[i * 4 + 3]!;
+    data[i * 4 + 3] = Math.round(own + (data[i * 4 + 3]! - own) * Math.max(0, Math.min(1, inside)));
+  }
+  return sharp(data, { raw: { width, height, channels: 4 } }).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).png().toBuffer();
 }
 const exercises = ["lower", "upper"].flatMap((half) => parseExercises(readFileSync(`prisma/data/exercises-${half}.txt`, "utf8")));
 for (const id of LIVE) {
   const { primary, secondary } = exercises.find((exercise) => exercise.id === id)!;
   await tab.evaluate(([name, muscles]) => (window as unknown as { finish: (...all: unknown[]) => Promise<void> }).finish(name, muscles), [id, { main: partsOf(primary), help: partsOf(secondary) }] as const);
-  const person = await sharp(await tab.screenshot({ omitBackground: true, clip: { x: 0, y: 0, width: 400, height: 400 } })).trim({ threshold: 60 }).png().toBuffer();
+  const person = await cutOut(await snap(true), await snap(false));
   for (const [name, size] of [["small", 200], ["large", 640]] as const) {
-    const edge = Math.round(size * 0.07);
+    const edge = Math.round(size * 0.04);
     await sharp(person).resize(size - edge * 2, size - edge * 2, { fit: "contain", background: "#0000" }).extend({ top: edge, bottom: edge, left: edge, right: edge, background: "#0000" }).webp({ quality: 82 }).toFile(`public/figures/exercises/${name}/${id}.webp`);
   }
 }
 await browser.close();
 server.close();
-execFileSync(process.execPath, ["scripts/muscle-map.mjs", folder], { stdio: "inherit" });
+if (!listsOnly) execFileSync(process.execPath, ["scripts/muscle-map.mjs", folder], { stdio: "inherit" });
 rmSync(folder, { recursive: true });

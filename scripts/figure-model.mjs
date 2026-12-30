@@ -444,12 +444,15 @@ if (most > 10 || least < -10) throw new Error(`The model is bigger than the pack
 // Phones show the figure a third as large, so a lighter set of triangles over the same points looks the same there and draws far faster.
 // The head is cut on its own, or the body's larger muscles would take the detail the face needs. `compact` in lean.ts splits it the same way.
 const HEAD_PHONE = 5500;
+// So are the hands, or fingers have too few points to close round a bar. Sharing with the body left them about 450.
+const HANDS_PHONE = 2400;
+const onHand = (v) => share(source[v], /^(wrist|metacarpal|finger)/) > 0.5;
 const looks = new Float32Array(vertices * 7);
 for (let v = 0; v < vertices; v++) looks.set([...guide.subarray(source[v] * 6, source[v] * 6 + 6), hair[source[v]]], v * 7);
 const onHead = (v) => position[source[v] * 3 + 1] > 6.5 && (key[source[v]] === id("skin") || key[source[v]] === id("eyes"));
-const split = [[], []];
-for (let t = 0; t < simple.length; t += 3) { const corners = [...simple.subarray(t, t + 3)]; split[corners.every(onHead) ? 1 : 0].push(...corners); }
-const phone = Uint32Array.from(split.flatMap((part, i) => [...MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(part), small.attributes.position.array, 3, looks, 7, [0.4, 0.4, 0.4, 1.2, 1.2, 0.15, 0.5], null, (i ? HEAD_PHONE : Number(phoneTriangles) - HEAD_PHONE) * 3, 1, ["LockBorder"])[0]]));
+const split = [[], [], []];
+for (let t = 0; t < simple.length; t += 3) { const corners = [...simple.subarray(t, t + 3)]; split[corners.every(onHead) ? 1 : corners.every(onHand) ? 2 : 0].push(...corners); }
+const phone = Uint32Array.from(split.flatMap((part, i) => [...MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(part), small.attributes.position.array, 3, looks, 7, [0.4, 0.4, 0.4, 1.2, 1.2, 0.15, 0.5], null, [Number(phoneTriangles) - HEAD_PHONE - 450, HEAD_PHONE, HANDS_PHONE][i] * 3, 1, ["LockBorder"])[0]]));
 // Draw neighbours after each other, so fewer points are worked out twice. This renumbers the points, so number them back.
 const [moved] = MeshoptEncoder.reorderMesh(phone, true, false);
 const back = new Map([...moved].flatMap((to, v) => (to === 0xffffffff ? [] : [[to, v]])));

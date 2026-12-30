@@ -5,7 +5,7 @@ type Media = { kind: string; src: string; frames: number };
 const frame = "size-24 shrink-0 rounded-[1.375rem] bg-well";
 
 /** Raise the number whenever these pictures are drawn again, so phones fetch the new ones. */
-const picture = (src: string, size: "small" | "large") => `url(${src.replace("/exercises/", `/exercises/${size}/`)}?v=4)`;
+const picture = (src: string, size: "small" | "large") => `url(${src.replace("/exercises/", `/exercises/${size}/`)}?v=5)`;
 
 /** Small finish position for lists. Without a figure it shows the muscles, and never a different exercise. */
 export function ExerciseThumb({ media, primary }: { media?: Media; primary: Muscle[] }) {
