@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 const run = async (engine) => {
   const browser = await engine.launch();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  await Promise.all(["atlas", "interval", "tape"].map(async (direction) => {
+  await Promise.all(["atlas", "interval", "tape", "studio", "porcelain", "chronograph"].map(async (direction) => {
     const page = await context.newPage();
     const expect = (label, ok) => { if (!ok) { console.log("FAIL", engine.name(), direction, label); process.exitCode = 1; } };
     page.on("pageerror", (error) => expect(error.message, false));
@@ -17,8 +17,8 @@ const run = async (engine) => {
     await page.locator('[data-step="kg:1"]').tap();
     await page.locator('[data-step="reps:-1"]').tap();
     await page.waitForTimeout(400);
-    expect("weight", (await page.locator("[data-v=kg]").innerText()) === "12.5");
-    expect("reps", (await page.locator("[data-v=reps]").innerText()) === "10");
+    expect("weight", (await page.locator("[data-v=kg]").textContent()) === (["atlas", "interval", "tape"].includes(direction) ? "12.5" : "24"));
+    expect("reps", (await page.locator("[data-v=reps]").textContent()) === "10");
     if (direction === "tape") {
       await page.locator("[data-scale=reps]").evaluate((el) => { el.scrollLeft = 8 * 14; });
       await page.waitForTimeout(500);

@@ -11,7 +11,7 @@ const browser = await engine.launch();
 await Promise.all(
   [[320, 844], [390, 844], [430, 932], [390, 664]].map(async ([width, height]) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    for (const direction of ["atlas", "interval", "tape"]) {
+    for (const direction of (process.argv[3]?.split(",") ?? ["studio", "porcelain", "chronograph"])) {
       for (const screen of ["today", "player"]) {
         const page = await context.newPage();
         page.on("pageerror", (error) => console.log(direction, "ERROR", error.message));

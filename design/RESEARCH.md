@@ -12,7 +12,15 @@ Reviewed December 2026 from the screenshots each app publishes on the App Store.
 - [Hevy](https://apps.apple.com/us/app/hevy-workout-tracker-gym-log/id1458862350) and [Strong](https://apps.apple.com/us/app/strong-workout-tracker-gym-log/id464254577): last time's numbers sit beside each set, which is worth keeping. The dense table with small targets is not.
 - [Ladder](https://apps.apple.com/us/app/ladder-strength-training-plans/id1502936453): one session dominates the home screen. Its lime on black is now a category cliché, so avoid it.
 
-## Directions
+## Second round
+
+The first round below was rejected as sloppy and not premium: flat colour, hard boxes, heavy lines and a clinical figure. The second round fixes the craft first: studio lighting on the figure, soft depth, fewer elements, finer type.
+
+- **Studio**: near-black, the lit figure fills the screen, thin large numerals, one warm bone-white action.
+- **Porcelain**: soft white surfaces with real shadows; weight and reps on scroll wheels, with plus and minus buttons too.
+- **Chronograph**: a midnight-blue sunray dial. Set markers on Today, a sweeping rest hand in the player, small gauges for food and water.
+
+## First round
 
 Each is a working page in `design/directions` with a Today screen and a workout player. Run `npm run designs` to open them.
 

@@ -1,0 +1,10 @@
+/* Shared craft rules for the second round: Studio, Porcelain and Chronograph. */
+body{letter-spacing:-.011em}
+nav.tabs svg{stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+button,a{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .2s,opacity .2s}
+button:active,a:active{transform:scale(.965)}
+h1,h2{font-weight:500}
+.ic{width:22px;height:22px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.torso{display:block;pointer-events:none}
+.credit{font-size:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

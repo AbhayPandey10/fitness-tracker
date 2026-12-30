@@ -23,8 +23,9 @@ function route() {
 addEventListener("hashchange", route);
 
 const REST = 90;
-const state = { kg: 12, reps: 11, set: 2, restEnds: Date.now() + 58_000 };
-const steps = { kg: 0.5, reps: 1 };
+const start = document.body.dataset;
+const state = { kg: Number(start.kg ?? 12), reps: 11, set: 2, restEnds: Date.now() + 58_000 };
+const steps = { kg: Number(start.kgStep ?? 0.5), reps: 1 };
 const limits = { kg: [0, 60], reps: [0, 40] };
 
 function paint() {

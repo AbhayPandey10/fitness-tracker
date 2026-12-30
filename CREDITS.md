@@ -15,3 +15,6 @@ All under the SIL Open Font License 1.1. The full licence of each is beside the 
 - Schibsted Grotesk
 - Sofia Sans and Sofia Sans Extra Condensed
 - Saira
+- Geist
+- Instrument Sans
+- Jost
