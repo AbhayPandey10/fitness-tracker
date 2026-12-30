@@ -10,16 +10,24 @@ datasource db {
 // Identity. Shapes follow Better Auth; passwords are hashed and stored in Account.
 
 model User {
-  id            String    @id
+  id            String           @id
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String           @unique
+  emailVerified Boolean          @default(false)
   image         String?
-  createdAt     DateTime  @default(now()) @db.Timestamptz
-  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz
+  createdAt     DateTime         @default(now()) @db.Timestamptz
+  updatedAt     DateTime         @default(now()) @updatedAt @db.Timestamptz
   sessions      Session[]
   accounts      Account[]
   profile       Profile?
+  draft         OnboardingDraft?
+  goals         Goal[]
+  setup         TrainingSetup?
+  equipment     UserEquipment[]
+  diet          DietProfile?
+  measurements  Measurement[]
+  exercises     Exercise[]
+  plan          Plan?
 
   @@map("user")
 }
@@ -87,14 +95,254 @@ enum Units {
   IMPERIAL
 }
 
+enum Sex {
+  MALE
+  FEMALE
+}
+
 model Profile {
-  userId    String   @id
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  units     Units    @default(METRIC)
+  userId      String    @id
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  units       Units     @default(METRIC)
   /// IANA name. Decides which calendar day a log belongs to.
-  timeZone  String   @default("Asia/Kolkata")
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  timeZone    String    @default("Asia/Kolkata")
+  /// Used only by the calorie formula and strength comparisons.
+  sex         Sex?
+  /// Age is asked, not a birthday, so this is the latest date that fits the answer.
+  bornOn      DateTime? @db.Date
+  heightCm    Float?
+  physique    String?
+  experience  String?
+  activity    String?
+  onboardedAt DateTime? @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @db.Timestamptz
 
   @@map("profile")
+}
+
+/// Unfinished or last submitted onboarding answers, so a person can stop and come back.
+model OnboardingDraft {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers   Json
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("onboarding_draft")
+}
+
+/// The newest goal is the current one. Older goals stay as history.
+model Goal {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String
+  priorityGroups String[]
+  targetWeightKg Float?
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId, createdAt])
+  @@map("goal")
+}
+
+model TrainingSetup {
+  userId           String   @id
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// home, gym or both
+  location         String
+  /// 1 is Monday, 7 is Sunday
+  days             Int[]
+  /// Which of those days are at the gym when location is both
+  gymDays          Int[]
+  minutes          Int
+  limitations      String[]
+  avoidExerciseIds String[]
+  updatedAt        DateTime @updatedAt @db.Timestamptz
+
+  @@map("training_setup")
+}
+
+model UserEquipment {
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// home or gym
+  location String
+  item     String
+  /// Weights or band resistances the person owns, in kg
+  kg       Float[]
+
+  @@id([userId, location, item])
+  @@map("user_equipment")
+}
+
+/// Allergies and diet type are hard rules for every meal suggestion.
+model DietProfile {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dietType       String
+  eggs           Boolean
+  dairy          Boolean
+  allergies      String[]
+  dislikes       String[]
+  cuisines       String[]
+  mealsPerDay    Int
+  cookingMinutes Int
+  budget         String
+  updatedAt      DateTime @updatedAt @db.Timestamptz
+
+  @@map("diet_profile")
+}
+
+model Measurement {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The person's own calendar day
+  day        DateTime @db.Date
+  weightKg   Float?
+  waistCm    Float?
+  bodyFatPct Float?
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@unique([userId, day])
+  @@map("measurement")
+}
+
+// Exercises. Shared ones have no owner; ones a person adds are private to them.
+
+model Exercise {
+  id           String            @id @default(cuid())
+  ownerId      String?
+  owner        User?             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name         String
+  aliases      String[]
+  primary      String[]
+  secondary    String[]
+  pattern      String
+  /// Each entry is one requirement. "bench/chair" means either.
+  needs        String[]
+  loadType     String
+  strength     Int
+  skill        Int
+  stability    Int
+  mobility     Int
+  score        Int
+  tier         String
+  timed        Boolean
+  perSide      Boolean
+  low          Int
+  high         Int
+  joints       String[]
+  /// 0 to 3: how often a coach would reach for it first
+  staple       Int               @default(1)
+  instructions String
+  mistakes     String[]
+  easierId     String?
+  easier       Exercise?         @relation("Ladder", fields: [easierId], references: [id], onDelete: SetNull)
+  harder       Exercise[]        @relation("Ladder")
+  archivedAt   DateTime?         @db.Timestamptz
+  createdAt    DateTime          @default(now()) @db.Timestamptz
+  updatedAt    DateTime          @updatedAt @db.Timestamptz
+  media        ExerciseMedia[]
+  planned      PlannedExercise[]
+
+  @@index([ownerId])
+  @@map("exercise")
+}
+
+model ExerciseMedia {
+  id         String   @id @default(cuid())
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  /// strip, video or model
+  kind       String
+  src        String
+  frames     Int      @default(1)
+  credit     String
+  licence    String
+
+  @@unique([exerciseId, src])
+  @@map("exercise_media")
+}
+
+// Plans. A version is never edited after it is saved; a change makes a new version, so it can be undone.
+// Completed workouts live in their own tables and copy what they need.
+
+model Plan {
+  id        String        @id @default(cuid())
+  userId    String        @unique
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now()) @db.Timestamptz
+  versions  PlanVersion[]
+
+  @@map("plan")
+}
+
+model PlanVersion {
+  id            String           @id @default(cuid())
+  planId        String
+  plan          Plan             @relation(fields: [planId], references: [id], onDelete: Cascade)
+  /// The highest number is the current version
+  number        Int
+  reason        String
+  engineVersion Int
+  startsOn      DateTime         @db.Date
+  weeks         Int
+  /// Why it suits the person, timeline and notes, as shown on the plan screen
+  summary       Json
+  createdAt     DateTime         @default(now()) @db.Timestamptz
+  phases        PlanPhase[]
+  workouts      PlannedWorkout[]
+
+  @@unique([planId, number])
+  @@map("plan_version")
+}
+
+model PlanPhase {
+  id        String      @id @default(cuid())
+  versionId String
+  version   PlanVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  position  Int
+  name      String
+  aim       String
+  firstWeek Int
+  lastWeek  Int
+
+  @@unique([versionId, position])
+  @@map("plan_phase")
+}
+
+model PlannedWorkout {
+  id        String            @id @default(cuid())
+  versionId String
+  version   PlanVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  day       DateTime          @db.Date
+  week      Int
+  recovery  Boolean
+  title     String
+  groups    String[]
+  location  String
+  minutes   Int
+  exercises PlannedExercise[]
+
+  @@index([versionId, day])
+  @@map("planned_workout")
+}
+
+model PlannedExercise {
+  id         String         @id @default(cuid())
+  workoutId  String
+  workout    PlannedWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  position   Int
+  exerciseId String
+  exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  sets       Int
+  low        Int
+  high       Int
+  restSec    Int
+  /// Clean reps left at the end of a set
+  inReserve  Int
+
+  @@unique([workoutId, position])
+  @@map("planned_exercise")
 }
