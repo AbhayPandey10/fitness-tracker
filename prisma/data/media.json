@@ -2,10 +2,18 @@
   "credit": "Muscle anatomy adapted from BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
   "licence": "CC BY 4.0",
   "strips": {
-    "band-pull-apart": 8, "archer-push-up": 8, "backpack-row": 8, "band-push-up": 8, "single-leg-glute-bridge": 8, "dead-bug": 8, "bulgarian-split-squat": 8,
-    "single-leg-calf-raise": 8, "mountain-climber": 8, "close-grip-push-up": 8, "band-curl": 8, "feet-raised-push-up": 8, "raised-pike-push-up": 8, "band-face-pull": 8,
-    "hollow-hold": 1, "table-row": 8, "band-lateral-raise": 8, "band-overhead-press": 8, "pike-push-up": 8, "plank": 1, "kneeling-band-pulldown": 8, "pull-up": 8,
-    "push-up": 8, "backpack-rdl": 8, "reverse-crunch": 8, "reverse-lunge": 8, "straight-arm-band-pulldown": 8, "side-plank": 1, "towel-hamstring-curl": 8,
-    "backpack-squat": 8, "band-overhead-triceps": 8
+    "band-pull-apart": 8, "archer-push-up": 8, "backpack-row": 8, "band-push-up": 8, "single-leg-glute-bridge": 8, "dead-bug": 8,
+    "bulgarian-split-squat": 8, "single-leg-calf-raise": 8, "mountain-climber": 8, "close-grip-push-up": 8, "band-curl": 8, "feet-raised-push-up": 8,
+    "raised-pike-push-up": 8, "band-face-pull": 8, "hollow-hold": 1, "table-row": 8, "band-lateral-raise": 8, "band-overhead-press": 8,
+    "pike-push-up": 8, "plank": 1, "kneeling-band-pulldown": 8, "pull-up": 8, "push-up": 8, "backpack-rdl": 8,
+    "reverse-crunch": 8, "reverse-lunge": 8, "straight-arm-band-pulldown": 8, "side-plank": 1, "towel-hamstring-curl": 8, "backpack-squat": 8,
+    "band-overhead-triceps": 8, "barbell-back-squat": 8, "barbell-bench-press": 8, "barbell-curl": 8, "barbell-front-squat": 8, "barbell-hip-thrust": 8,
+    "barbell-overhead-press": 8, "barbell-rdl": 8, "barbell-row": 8, "bodyweight-squat": 8, "cable-crunch": 8, "cable-curl": 8,
+    "cable-face-pull": 8, "cable-lateral-raise": 8, "cable-pushdown": 8, "cable-row": 8, "calf-raise": 8, "chin-up": 8,
+    "close-grip-bench-press": 8, "deadlift": 8, "dumbbell-bench-press": 8, "dumbbell-curl": 8, "dumbbell-floor-press": 8, "dumbbell-lateral-raise": 8,
+    "dumbbell-overhead-triceps": 8, "dumbbell-rdl": 8, "dumbbell-reverse-lunge": 8, "dumbbell-row": 8, "dumbbell-shoulder-press": 8, "dumbbell-skull-crusher": 8,
+    "glute-bridge": 8, "goblet-squat": 8, "hammer-curl": 8, "hanging-knee-raise": 8, "hanging-leg-raise": 8, "incline-dumbbell-press": 8,
+    "incline-push-up": 8, "knee-push-up": 8, "lat-pulldown": 8, "leg-extension": 8, "lying-leg-raise": 8, "rear-delt-fly": 8,
+    "reverse-curl": 8, "seated-leg-curl": 8, "split-squat": 8, "standing-dumbbell-press": 8, "step-up": 8, "straight-arm-cable-pulldown": 8
   }
 }
