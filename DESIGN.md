@@ -32,8 +32,15 @@ One series in `action`, unselected bars in `bar-rest`, only the selected value l
 ## Workout player
 Everything needed for the next set sits in the lower half of one screen that never scrolls: figure, target, two drums, one button. The drums are read from arm's length, so their numbers are the largest thing on the page. They can be dragged, tapped or typed into. Rest takes the place of the button's label and never blocks the next set. On short and sideways screens the figure shrinks first.
 
+## The figure
+A lean, athletic man drawn like an anatomy plate: near-white muscle, darker towards each edge, a crisp dark line of uneven weight between muscles, and tapered pen strokes that follow the real fibres. Knees and tendons are plain and pale. Working muscles are deep red with dark strokes and lighter crests; helpers are a pale red. He always wears grey sports shorts to mid-thigh, thin enough to show the muscles working under them. The face and hair stay as they are.
+
+Lines are sized from the screen pixel, so they stay fine and steady. After a change to the model or its look, raise the version in `figure/live.ts`, then run `scripts/figure-stills.mts` and `scripts/figure-pictures.mts` and raise the `?v=` beside the pictures they draw. Time it on a slow graphics chip, not a gaming one.
+
+Exercises without a live figure still use older picture strips. Their list pictures get soft shadows and brighter whites from `scripts/figures.mjs` so both kinds sit together.
+
 ## Muscle map
-Front and back views in the same style as the figures. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.
+Front and back views drawn from the live figure. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.
 
 ## Shape and space
 Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 px inside cards, 16 px between cards. Touch targets at least 44 px, main buttons 60 px. Main actions sit in the lower half of the screen.
@@ -47,6 +54,9 @@ Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 p
 - Empty screens say what will appear and why it is empty. No fake data or dead buttons.
 - Forms let the browser hold the values and use `SubmitButton`, so slow connections do not lose typing.
 - Live figures lower slowly, hold, press up faster and rest, so the movement also teaches the tempo. The camera never follows them. Tap pauses, dragging sideways turns.
+- On short screens the Today and setup cards shrink the figure first, so the main button stays above the tab bar.
+- Pages opened from another page put the back button above the heading.
+- A number never stands alone: "10, 10 reps", not "10, 10".
 - Wherever a figure appears, show `AnatomyCredit`.
 
 ## Writing
