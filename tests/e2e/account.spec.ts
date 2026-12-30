@@ -37,6 +37,18 @@ test("clear messages for a wrong password and a used email", async ({ page, cont
   await expect(page.getByText("already an account")).toBeVisible();
 });
 
+test("passwords need at least 6 characters, checked on the server", async ({ page }) => {
+  await page.goto("/sign-up");
+  await expect(page.getByText("At least 6 characters")).toBeVisible();
+  const send = (password: string) =>
+    page.evaluate(
+      async (body) => (await fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).status,
+      { name: "Sam", email: newEmail(), password },
+    );
+  expect(await send("five5")).toBe(400);
+  expect(await send("sixsix")).toBe(200);
+});
+
 test("repeated sign-in attempts are slowed down", async ({ page }) => {
   await page.goto("/sign-in");
   const statuses = await page.evaluate(async (email) => {
