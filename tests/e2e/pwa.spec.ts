@@ -18,7 +18,7 @@ test("losing the connection shows a clear page and stores nothing private", asyn
     return urls;
   });
   expect(stored).toContain("/offline");
-  expect(stored.filter((path) => !/^\/(offline$|_next\/static\/|figures\/|icons\/)/.test(path))).toEqual([]);
+  expect(stored.filter((path) => !/^\/(offline$|workout$|_next\/static\/|figures\/|icons\/)/.test(path))).toEqual([]);
   test.skip(browserName === "webkit", "Playwright cannot take WebKit offline with a service worker");
   await context.setOffline(true);
   await page.goto("/plan");

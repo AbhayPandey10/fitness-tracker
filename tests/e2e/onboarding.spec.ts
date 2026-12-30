@@ -58,7 +58,7 @@ test("nobody can open someone else's workout", async ({ page, browser }) => {
   await signUp(page);
   await onboard(page);
   await page.goto("/today");
-  const link = await page.getByRole("link", { name: "See workout" }).getAttribute("href");
+  const link = await page.getByRole("link", { name: "See the exercises" }).getAttribute("href");
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.44.3.2" } });
   const stranger = await context.newPage();
   await signUp(stranger);
