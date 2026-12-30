@@ -1,4 +1,4 @@
-import { AmbientLight, Box3, Color, DirectionalLight, Group, HalfFloatType, Mesh, MeshBasicMaterial, MeshDepthMaterial, NeutralToneMapping, type Object3D, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SkinnedMesh, Sphere, SphereGeometry, BackSide, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
+import { Box3, DataTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
 import { loadBody, type Body, type Muscles } from "./body";
 import type { Move } from "./moves";
 import { PROPS, type Prop, type PropName } from "./props";
@@ -7,24 +7,6 @@ import type { Solved } from "./rig";
 const RAD = Math.PI / 180;
 /** Starts and stops like a person does: no jerk at either end. */
 const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-
-/** Soft studio light from every side: a big panel above, one to the left and a dim room. */
-function room() {
-  const scene = new Scene();
-  const wall = new Mesh(new SphereGeometry(20, 32, 16), new MeshBasicMaterial({ color: new Color(0.42, 0.42, 0.43), side: BackSide }));
-  scene.add(wall);
-  const panel = (w: number, h: number, at: [number, number, number], power: number, tint = 1) => {
-    const mesh = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(power, power * tint, power * tint * tint) }));
-    mesh.position.set(...at);
-    mesh.lookAt(0, 0, 0);
-    scene.add(mesh);
-  };
-  panel(14, 14, [0, 12, 3], 3.2);
-  panel(7, 14, [-12, 3, 7], 2.2, 0.985);
-  panel(4, 14, [13, 2, -5], 2.4);
-  panel(18, 8, [0, -10, 0], 0.22);
-  return scene;
-}
 
 /**
  * Draws one exercise at a time into one canvas, which moves from page to page. Phones only allow a few drawing surfaces, so there is only ever one.
@@ -37,8 +19,11 @@ export class Stage {
   private readonly holder = new Group();
   private readonly key = new DirectionalLight("#fffaf3", 1.9);
   private readonly rim = new DirectionalLight("#ffffff", 0.9);
-  private readonly fill = new AmbientLight("#ffffff", 0.12);
-  private readonly floor: FloorShadow;
+  private readonly side = new DirectionalLight("#fffdf9", 0.6);
+  private readonly sky = new HemisphereLight("#ffffff", "#a4a4a6", 1.6);
+  private readonly floor = new FloorShadow();
+  /** Phones get fewer triangles and no shadows from one body part on another. Their screens are too small to miss either. */
+  private readonly phone = matchMedia("(pointer: coarse)").matches;
   private body!: Body;
   private move!: Move;
   private ends!: [Solved, Solved];
@@ -52,11 +37,10 @@ export class Stage {
   private playing = true;
   private held = false;
   private shown = false;
-  private moved = true;
   private closed = false;
   private width = 0;
   private height = 0;
-  private readonly sharpest = Math.min(2, devicePixelRatio);
+  private readonly sharpest = Math.min(this.phone ? 1.75 : 2, devicePixelRatio);
   private quality = 2;
   private first = 0;
   private settled = false;
@@ -72,27 +56,22 @@ export class Stage {
     // Reading shader messages makes the phone wait for each one, so only while developing.
     this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.renderer.toneMapping = NeutralToneMapping;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.phone;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.quality = this.sharpest;
-    const maker = new PMREMGenerator(this.renderer);
-    this.scene.environment = maker.fromScene(room(), 0.03).texture;
-    maker.dispose();
-    this.key.castShadow = true;
+    this.key.castShadow = !this.phone;
     this.key.shadow.mapSize.set(1024, 1024);
     this.key.shadow.radius = 5;
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.07;
     Object.assign(this.key.shadow.camera, { left: -11, right: 11, top: 14, bottom: -12, near: 1, far: 70 });
-    this.floor = new FloorShadow();
     this.canvas.addEventListener("webglcontextlost", () => { if (this.closed) return; this.stop(); this.onLost(); });
-    this.scene.add(this.holder, this.key, this.key.target, this.rim, this.rim.target, this.fill, this.floor.plane);
+    this.scene.add(this.holder, this.key, this.key.target, this.rim, this.rim.target, this.side, this.side.target, this.sky, this.floor.plane);
   }
 
   static async open() {
-    const loading = loadBody();
-    loading.catch(() => {});
     const stage = new Stage();
+    const loading = loadBody(stage.phone);
     try { stage.body = await loading; } catch (error) { stage.close(); throw error; }
     // Roughly the space he fills. Working it out exactly would visit every point.
     for (const part of [stage.body.mesh, stage.body.outline]) { part.boundingSphere = new Sphere(new Vector3(0, 9, 0), 14); stage.holder.add(part); }
@@ -126,14 +105,15 @@ export class Stage {
 
   /** Prepares everything before the first picture, so the movement never starts with a stutter. */
   async warm() {
-    await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.floor.warm(this.renderer, this.scene, this.body.outline)]);
+    await this.renderer.compileAsync(this.scene, this.camera);
     if (this.closed) return;
     this.draw();
   }
 
   /** Dark pages get a dimmer room and stronger edge light, so the figure stands out from the background. */
   theme(dark: boolean) {
-    this.scene.environmentIntensity = dark ? 0.46 : 0.95;
+    this.sky.intensity = dark ? 1.02 : 2.6;
+    this.side.intensity = dark ? 0.35 : 0.7;
     this.key.intensity = dark ? 1.7 : 1.9;
     this.rim.intensity = dark ? 3.2 : 0.9;
     this.floor.strength = dark ? 0.75 : 0.42;
@@ -239,7 +219,7 @@ export class Stage {
     this.body.pose(solved);
     for (const prop of this.props) prop.place(solved);
     this.body.uniforms.effort.value = effort;
-    this.moved = true;
+    this.floor.update(solved, this.props);
   }
 
   /** Stands the camera where the whole movement fits, so it never has to follow the figure. */
@@ -285,15 +265,12 @@ export class Stage {
     const from = (light: DirectionalLight, angle: number, height: number) => { light.position.set(Math.sin(yaw + angle * RAD) * 22, height, Math.cos(yaw + angle * RAD) * 22).add(this.centre); light.target.position.copy(this.centre); };
     from(this.key, -48, 24);
     from(this.rim, 152, 12);
-    this.scene.environmentRotation.y = yaw;
+    from(this.side, -75, 5);
     this.canvas.dataset.turn = this.turn.toFixed(1);
   }
 
   private draw() {
     if (!this.move) return;
-    // Turning alone doesn't change the shadow on the floor.
-    if (this.moved) this.floor.update(this.renderer, this.scene, this.holder, this.body.mesh);
-    this.moved = false;
     this.shown = true;
     this.renderer.render(this.scene, this.camera);
   }
@@ -311,11 +288,11 @@ export class Stage {
     if (middle > 120) return this.onSlow();
     this.first ||= middle;
     if (this.quality > 1.25) return this.sharpen(Math.max(1.25, this.quality - 0.5));
-    if (this.renderer.shadowMap.autoUpdate) return this.shade(false);
+    if (!this.phone && this.renderer.shadowMap.autoUpdate) return this.shade(false);
     if (middle > 55) return this.onSlow();
     // Battery savers limit every page to 30 pictures a second. Drawing less didn't help, so bring the quality back.
     this.settled = true;
-    if (middle > this.first * 0.85) { this.shade(true); this.sharpen(this.sharpest); }
+    if (middle > this.first * 0.85) { if (!this.phone) this.shade(true); this.sharpen(this.sharpest); }
   }
   /** Skips the shadow pass. Removing the shadow from the light instead would rebuild every material mid-movement. */
   private shade(on: boolean) {
@@ -330,78 +307,56 @@ export class Stage {
   }
 }
 
-/** A soft shadow under whatever touches the floor. The figure is drawn from below, then blurred. */
+/** What can shade the floor: a bone on each side, or in the middle, and how wide the body is there. */
+const BLOBS: [string, number][] = [["foot", 0.5], ["lowerleg02", 0.55], ["lowerleg01", 0.7], ["upperleg02", 0.85], ["upperleg01", 1], ["wrist", 0.4], ["finger3-1", 0.4], ["lowerarm01", 0.5], ["upperarm01", 0.8]];
+const MIDDLE: [string, number][] = [["root", 1.3], ["spine03", 1.4], ["spine01", 1.4], ["head", 0.9]];
+const GRID = 64;
+const SPAN = 18;
+
+/** A soft shadow under whatever is near the floor. It is so soft that a tiny grid of blobs is enough, which costs a phone almost nothing. */
 class FloorShadow {
   readonly plane: Mesh<PlaneGeometry, ShaderMaterial>;
   set strength(value: number) { this.plane.material.uniforms.strength!.value = value; }
-  private readonly camera = new OrthographicCamera(-9, 9, 9, -9, 0, 5);
-  private readonly targets = [0, 1].map(() => new WebGLRenderTarget(192, 192, { type: HalfFloatType }));
-  private readonly depth = new ShaderMaterial({
-    vertexShader: "#include <common>\n#include <skinning_pars_vertex>\nvarying float high;\nvoid main() {\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 world = modelMatrix * vec4(transformed, 1.);\nhigh = world.y;\ngl_Position = projectionMatrix * viewMatrix * world;\n}",
-    fragmentShader: "varying float high;\nvoid main() { float near = clamp(1. - high / 4.2, 0., 1.); gl_FragColor = vec4(near * near); }", side: 2,
-  });
-  private readonly blur = new ShaderMaterial({
-    uniforms: { map: { value: null }, step: { value: new Vector2() } }, depthTest: false,
-    vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy * 2., 0., 1.); }",
-    fragmentShader: "uniform sampler2D map; uniform vec2 step; varying vec2 at; void main() { float sum = 0., total = 0.; for (int i = -7; i <= 7; i++) { float w = exp(-float(i * i) / 22.); sum += texture2D(map, at + step * float(i)).r * w; total += w; } gl_FragColor = vec4(sum / total); }",
-  });
-  private readonly quad = new Mesh(new PlaneGeometry(1, 1), this.blur);
-  private readonly flat = new Scene();
+  private readonly light = new Float32Array(GRID * GRID);
+  private readonly map = new DataTexture(new Uint8Array(GRID * GRID), GRID, GRID, RedFormat);
+  private readonly across = new Float32Array(GRID);
 
   constructor() {
-    this.camera.up.set(0, 0, 1);
-    this.camera.position.set(0, 0, 0);
-    this.camera.lookAt(0, 1, 0);
-    this.quad.frustumCulled = false;
-    this.flat.add(this.quad);
-    this.plane = new Mesh(new PlaneGeometry(18, 18), new ShaderMaterial({
-      uniforms: { map: { value: this.targets[0]!.texture }, strength: { value: 0 } }, transparent: true, depthWrite: false,
+    this.map.minFilter = this.map.magFilter = LinearFilter;
+    this.plane = new Mesh(new PlaneGeometry(SPAN, SPAN), new ShaderMaterial({
+      uniforms: { map: { value: this.map }, strength: { value: 0 } }, transparent: true, depthWrite: false,
       vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-      fragmentShader: "uniform sampler2D map; uniform float strength; varying vec2 at; void main() { float edge = smoothstep(.5, .36, distance(at, vec2(.5))); gl_FragColor = vec4(0., 0., 0., texture2D(map, vec2(at.x, 1. - at.y)).r * strength * edge); }",
+      fragmentShader: "uniform sampler2D map; uniform float strength; varying vec2 at; void main() { gl_FragColor = vec4(0., 0., 0., texture2D(map, at).r * strength); }",
     }));
     this.plane.rotation.x = -Math.PI / 2;
     this.plane.position.y = 0.01;
   }
 
-  /** Builds the drawing programs in the background: for the body and for props, in this shadow and in the renderer's own ones. */
-  async warm(renderer: WebGLRenderer, scene: Scene, body: SkinnedMesh) {
-    const [floor, cast] = [new Scene(), new Group()];
-    for (const [group, material] of [[floor, this.depth], [cast, new MeshDepthMaterial({ side: BackSide })]] as const) {
-      const twin = new SkinnedMesh(body.geometry, material);
-      twin.bind(body.skeleton, body.bindMatrix);
-      group.add(twin, new Mesh(this.quad.geometry, material));
+  update({ pos, sole }: Solved, props: readonly Prop[]) {
+    this.light.fill(1);
+    for (const side of ["L", "R"] as const) {
+      for (const [bone, wide] of BLOBS) this.blob(pos[`${bone}.${side}`]!, wide);
+      this.blob(sole[side], 0.5);
     }
-    floor.add(new Mesh(this.quad.geometry, this.blur));
-    renderer.setRenderTarget(this.targets[0]!);
-    const done = [renderer.compileAsync(floor, this.camera), renderer.compileAsync(cast, this.camera, scene)];
-    renderer.setRenderTarget(null);
-    await Promise.all(done);
+    for (const [bone, wide] of MIDDLE) this.blob(pos[bone]!, wide);
+    for (const { object } of props) this.blob(object.position, 1.2);
+    const out = this.map.image.data as Uint8Array;
+    for (let i = 0; i < out.length; i++) out[i] = 255 * (1 - this.light[i]!);
+    this.map.needsUpdate = true;
   }
-
-  update(renderer: WebGLRenderer, scene: Scene, figure: Group, detailed: Object3D) {
-    const shadows = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = false;
-    const environment = scene.environment;
-    const alone = this.alone;
-    scene.environment = null;
-    alone.overrideMaterial = this.depth;
-    const parent = figure.parent!;
-    detailed.visible = false;
-    alone.add(figure);
-    renderer.setRenderTarget(this.targets[0]!);
-    renderer.clear();
-    renderer.render(alone, this.camera);
-    parent.add(figure);
-    detailed.visible = true;
-    for (const [from, to, x, y] of [[0, 1, 1, 0], [1, 0, 0, 1], [0, 1, 0.5, 0], [1, 0, 0, 0.5]] as const) {
-      this.blur.uniforms.map!.value = this.targets[from]!.texture;
-      this.blur.uniforms.step!.value.set((x * 1.6) / 192, (y * 1.6) / 192);
-      renderer.setRenderTarget(this.targets[to]!);
-      renderer.render(this.flat, this.camera);
+  private blob({ x, y, z }: Vector3, wide: number) {
+    const near = Math.min(1, 1 - (y - wide) / 4.2);
+    if (near <= 0) return;
+    // The higher it is, the wider and fainter its shadow.
+    const size = wide * (1.7 - 0.7 * near);
+    const reach = Math.ceil((size * 2.6 * GRID) / SPAN);
+    const [col, row] = [(x / SPAN + 0.5) * GRID - 0.5, (0.5 - z / SPAN) * GRID - 0.5];
+    const [left, right] = [Math.max(0, Math.ceil(col - reach)), Math.min(GRID - 1, Math.floor(col + reach))];
+    const fall = -0.5 * (SPAN / GRID / size) ** 2;
+    for (let i = left; i <= right; i++) this.across[i] = Math.exp(fall * (i - col) ** 2);
+    for (let j = Math.max(0, Math.ceil(row - reach)); j <= Math.min(GRID - 1, Math.floor(row + reach)); j++) {
+      const down = near * near * 0.75 * Math.exp(fall * (j - row) ** 2);
+      for (let i = left; i <= right; i++) this.light[j * GRID + i]! *= 1 - down * this.across[i]!;
     }
-    renderer.setRenderTarget(null);
-    scene.environment = environment;
-    renderer.shadowMap.autoUpdate = shadows;
   }
-  private readonly alone = new Scene();
 }

@@ -441,10 +441,16 @@ let [least, most] = [9, -9];
 for (let i = 0; i < count * 3; i++) { least = Math.min(least, position[i]); most = Math.max(most, position[i]); }
 if (most > 10 || least < -10) throw new Error(`The model is bigger than the packing allows: ${least} to ${most}`);
 
+// Phones show the figure a third as large, so a lighter set of triangles over the same points looks the same there and draws far faster.
+const PHONE = 30000;
+const looks = new Float32Array(vertices * 6);
+for (let v = 0; v < vertices; v++) looks.set(guide.subarray(source[v] * 6, source[v] * 6 + 6), v * 6);
+const [phone] = MeshoptSimplifier.simplifyWithAttributes(simple, small.attributes.position.array, 3, looks, 6, [0.4, 0.4, 0.4, 1.2, 1.2, 0.15], null, PHONE * 3, 1);
+console.log(`${phone.length / 3} triangles on phones`);
 const encode = (list) => MeshoptEncoder.encodeIndexBuffer(new Uint8Array(list.buffer, list.byteOffset, list.length * 4), list.length, 4);
-const [points, order, shadow] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), encode(simple), encode(outline)];
+const [points, order, shadow, pocket] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), encode(simple), encode(outline), encode(phone)];
 mkdirSync(to, { recursive: true });
-writeFileSync(`${to}/body.bin`, Buffer.concat([points, order, shadow]));
+writeFileSync(`${to}/body.bin`, Buffer.concat([points, order, shadow, pocket]));
 const short = (list) => list.map((value) => Number(value.toFixed(4)));
-writeFileSync(`${to}/body.json`, JSON.stringify({ vertices, indices: simple.length, points: points.length, order: order.length, outline: outline.length, position: POSITION, fibre: FIBRE, edge: EDGE, keys, bones: model.bones.map(({ n: name, p, h, t }) => ({ name, parent: p, head: short(h), tail: short(t) })) }));
+writeFileSync(`${to}/body.json`, JSON.stringify({ vertices, indices: simple.length, points: points.length, order: order.length, outline: outline.length, shadow: shadow.length, phone: phone.length, position: POSITION, fibre: FIBRE, edge: EDGE, keys, bones: model.bones.map(({ n: name, p, h, t }) => ({ name, parent: p, head: short(h), tail: short(t) })) }));
 console.log(`${((points.length + order.length + shadow.length) / 1e6).toFixed(2)} MB`);

@@ -3,7 +3,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { MODEL_FILES } from "./live";
 import { Rig, type BoneData, type Solved } from "./rig";
 
-type Head = { vertices: number; indices: number; points: number; order: number; outline: number; position: number; fibre: number; edge: number; keys: string[]; bones: BoneData[] };
+type Head = { vertices: number; indices: number; points: number; order: number; outline: number; shadow: number; phone: number; position: number; fibre: number; edge: number; keys: string[]; bones: BoneData[] };
 const STRIDE = 32;
 /** Which parts of the model light up for each layer name in the muscle map. */
 export type Muscles = { main: readonly string[]; help: readonly string[] };
@@ -11,7 +11,8 @@ export type Muscles = { main: readonly string[]; help: readonly string[] };
 /** The one body every exercise shares. */
 export type Body = { rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh; uniforms: Record<"effort" | "pixel" | "night", IUniform<number>>; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
 
-export async function loadBody(): Promise<Body> {
+/** `phone` loads the lighter set of triangles. */
+export async function loadBody(phone: boolean): Promise<Body> {
   const [head, data] = await Promise.all([
     fetch(MODEL_FILES[0]).then((r) => { if (!r.ok) throw new Error("No model"); return r.json() as Promise<Head>; }),
     fetch(MODEL_FILES[1]).then((r) => { if (!r.ok) throw new Error("No model"); return r.arrayBuffer(); }),
@@ -20,10 +21,12 @@ export async function loadBody(): Promise<Body> {
   const count = head.vertices;
   const points = new Uint8Array(count * STRIDE);
   MeshoptDecoder.decodeVertexBuffer(points, count, STRIDE, new Uint8Array(data, 0, head.points));
-  const index = new Uint32Array(head.indices);
-  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer), head.indices, 4, new Uint8Array(data, head.points, head.order));
-  const light = new Uint32Array(head.outline);
-  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(light.buffer), head.outline, 4, new Uint8Array(data, head.points + head.order));
+  const triangles = (length: number, at: number, size?: number) => {
+    const list = new Uint32Array(length);
+    MeshoptDecoder.decodeIndexBuffer(new Uint8Array(list.buffer), length, 4, new Uint8Array(data, at, size));
+    return new BufferAttribute(list, 1);
+  };
+  const [second, third] = [head.points + head.order, head.points + head.order + head.shadow];
 
   const view = new DataView(points.buffer);
   const make = <T extends Float32Array | Int8Array | Uint8Array | Uint16Array>(array: T, size: number, read: (at: number, k: number) => number) => {
@@ -31,7 +34,7 @@ export async function loadBody(): Promise<Body> {
     return array;
   };
   const geometry = new BufferGeometry();
-  geometry.setIndex(new BufferAttribute(index, 1));
+  geometry.setIndex(phone ? triangles(head.phone, third) : triangles(head.indices, head.points, head.order));
   geometry.setAttribute("position", new Float32BufferAttribute(make(new Float32Array(count * 3), 3, (o, k) => view.getInt16(o + k * 2, true) * head.position), 3));
   geometry.setAttribute("fibre", new Float32BufferAttribute(make(new Float32Array(count * 4), 4, (o, k) => (k === 3 ? 1 - view.getUint8(o + 7) : view.getInt16(o + 8 + k * 2, true) * head.fibre)), 4));
   geometry.setAttribute("normal", new BufferAttribute(make(new Int8Array(count * 4), 4, (o, k) => (k === 3 ? 0 : view.getInt8(o + 16 + k))), 4, true));
@@ -56,12 +59,13 @@ export async function loadBody(): Promise<Body> {
   mesh.receiveShadow = true;
   // The light version only throws shadows. It shares its points and bones with the figure and is never seen itself.
   const simple = new BufferGeometry();
-  simple.setIndex(new BufferAttribute(light, 1));
+  simple.setIndex(triangles(head.outline, second, head.shadow));
   for (const name of ["position", "normal", "skinIndex", "skinWeight"]) simple.setAttribute(name, geometry.getAttribute(name));
   const outline = new SkinnedMesh(simple, new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   outline.bind(mesh.skeleton, new Matrix4());
   outline.frustumCulled = false;
   outline.castShadow = true;
+  outline.visible = !phone;
 
   return {
     rig, mesh, outline, uniforms,

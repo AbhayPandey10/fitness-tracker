@@ -64,7 +64,8 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 | `../live-figure.tsx` | Loading, touch, and falling back. |
 
 - **There is one stage for the whole app**, because phones allow few drawing surfaces. It moves to the newest figure, and any other figure shows its still until tapped.
-- **It draws only while seen**, and slow phones get less sharpness, then no shadow, then the strip. Nothing changes in the middle of a drag.
+- **Phones draw less.** Touch screens get 30,000 triangles instead of 90,000 (same points, second list in `body.bin`), no shadows from one body part on another, and a slightly lower sharpness. The floor shadow is a 64 by 64 grid of blobs worked out from the bones, and the light is a few plain lamps, so there is one drawing pass. Test speed on a real phone: a laptop hides the cost.
+- **It draws only while seen**, and slow phones get less sharpness, then the strip. Slow computers lose the shadow in between. Nothing changes in the middle of a drag.
 - **If the phone takes the drawing surface back**, a new stage is made. Three quick losses in a row bring the strip.
 - **Offline:** the Today screen stores the model, code and stills for the next workout's live exercises. Raise `VERSION` in `live.ts` whenever the model or its look changes, or phones keep the old files.
 - `scripts/figure-model.mjs` shrinks the full model, and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads.
