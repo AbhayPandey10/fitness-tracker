@@ -1,0 +1,38 @@
+import "server-only";
+import { cache } from "react";
+import type { Muscle } from "@/features/exercises/catalog";
+import type { Tier } from "@/features/exercises/difficulty";
+import { db } from "@/lib/db";
+import type { PlanSummary } from "./types";
+
+const text = (date: Date) => date.toISOString().slice(0, 10);
+
+/** The current plan with a light row for each workout, or null before onboarding. */
+export const getPlan = cache(async (userId: string) => {
+  const version = await db().planVersion.findFirst({
+    where: { plan: { userId } },
+    orderBy: { number: "desc" },
+    include: {
+      phases: { orderBy: { position: "asc" } },
+      workouts: { orderBy: { day: "asc" }, include: { exercises: { orderBy: { position: "asc" }, select: { sets: true, exercise: { select: { name: true, media: { where: { kind: "strip" }, take: 1, select: { src: true, frames: true } } } } } } } },
+    },
+  });
+  if (!version) return null;
+  const workouts = version.workouts.map(({ exercises, day, ...workout }) => ({ ...workout, day: text(day), sets: exercises.reduce((sum, item) => sum + item.sets, 0), names: exercises.map((item) => item.exercise.name), figure: exercises.find((item) => item.exercise.media.length)?.exercise }));
+  const weeks = Array.from({ length: version.weeks }, (_, index) => {
+    const list = workouts.filter((workout) => workout.week === index + 1);
+    return { number: index + 1, sets: list.reduce((sum, workout) => sum + workout.sets, 0), recovery: list.some((workout) => workout.recovery) };
+  });
+  return { ...version, startsOn: text(version.startsOn), summary: version.summary as unknown as PlanSummary, workouts, weeks };
+});
+export type PlanView = NonNullable<Awaited<ReturnType<typeof getPlan>>>;
+
+/** One planned workout. The user id is part of the search, so nobody can open someone else's. */
+export async function getWorkout(userId: string, id: string) {
+  const workout = await db().plannedWorkout.findFirst({
+    where: { id, version: { plan: { userId } } },
+    include: { exercises: { orderBy: { position: "asc" }, include: { exercise: { include: { media: { take: 1 } } } } } },
+  });
+  if (!workout) return null;
+  return { ...workout, day: text(workout.day), exercises: workout.exercises.map((item) => ({ ...item, exercise: { ...item.exercise, tier: item.exercise.tier as Tier, primary: item.exercise.primary as Muscle[], secondary: item.exercise.secondary as Muscle[] } })) };
+}
