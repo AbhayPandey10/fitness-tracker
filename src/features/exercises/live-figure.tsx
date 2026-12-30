@@ -1,12 +1,30 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Muscle } from "./catalog";
-import { MOVES, stillOf } from "./figure/moves";
+import { stillOf, type LiveId } from "./figure/live";
+import type { MOVES } from "./figure/moves";
 import type { Stage } from "./figure/stage";
 import { partsOf } from "./muscle-map";
 
+type Drawing = { stage: Stage; moves: typeof MOVES };
 /** One stage for the whole app. It loads when the first figure appears. */
-let shared: Promise<Stage> | null = null;
+let shared: Promise<Drawing> | null = null;
+/** Tells the figure on the page why it can't go on: another figure took the stage, the phone took the drawing surface back, or drawing is too slow. */
+type Reason = "taken" | "lost" | "slow";
+let holding: ((reason: Reason) => void) | null = null;
+/** Set once a phone has shown it can't draw smoothly, so it isn't asked again until the app reopens. */
+let tooSlow = false;
+/** The drawing surface went while the model was loading. */
+const LOST = new Error("The drawing surface was lost");
+const openStage = () => (shared ??= Promise.all([import("./figure/stage"), import("./figure/moves")]).then(async ([{ Stage: Kind }, { MOVES: moves }]) => {
+  const stage = await Kind.open();
+  if (stage.lost) { stage.close(); throw LOST; }
+  const end = (reason: Reason) => { shared = null; stage.close(); holding?.(reason); };
+  stage.onLost = () => end("lost");
+  stage.onSlow = () => { tooSlow = true; end("slow"); };
+  return { stage, moves };
+}).catch((error: unknown) => { shared = null; throw error; }));
+
 /** Without a graphics chip the processor would draw every picture, and the whole page would crawl. */
 function hasGraphicsChip() {
   const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
@@ -16,55 +34,77 @@ function hasGraphicsChip() {
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
 }
-const openStage = () => (shared ??= import("./figure/stage").then(({ Stage: Kind }) => Kind.open()).catch((error: unknown) => { shared = null; throw error; }));
-/** Set once a phone has shown it can't draw smoothly, so it isn't asked again until the app reopens. */
-let tooSlow = false;
 const isDark = () => { const chosen = document.documentElement.dataset.theme; return chosen ? chosen === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+
+const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Degrees turned for each pixel dragged, so the near side of the figure keeps up with the finger. */
 const TURN = 1;
 
 /** An exercise performed live in 3D. Tap to pause, drag sideways to turn. A still picture stands in until it is ready. */
-export function LiveFigure({ id, label, primary, secondary, onFail, className = "" }: { id: string; label: string; primary: Muscle[]; secondary: Muscle[]; onFail: () => void; className?: string }) {
+export function LiveFigure({ id, label, primary, secondary, onFail, className = "" }: { id: LiveId; label: string; primary: Muscle[]; secondary: Muscle[]; onFail: () => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
   const stage = useRef<Stage | null>(null);
-  const drag = useRef<{ x: number; at: number; speed: number; moved: boolean } | null>(null);
+  const drag = useRef<{ finger: number; x: number; at: number; speed: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const fail = useRef(onFail);
   const wanted = useRef(true);
+  /** Quick losses in a row. A few mean this phone can't keep a figure going. */
+  const losses = useRef(0);
+  const taken = useRef(false);
+  /** Once someone has pressed play or pause, that decides, not the phone's setting for less motion. */
+  const chosen = useRef(false);
   useEffect(() => { fail.current = onFail; });
   const [main, help] = [partsOf(primary).join(), partsOf(secondary).join()];
 
   useEffect(() => {
     const holder = box.current!;
     let live = true;
+    let since = Infinity;
     const undo: (() => void)[] = [];
+    const release = () => {
+      undo.splice(0).forEach((step) => step());
+      if (holding === stopped) holding = null;
+      stage.current = null;
+      setReady(false);
+    };
+    const stopped = (reason: Reason) => {
+      release();
+      if (reason === "taken") { taken.current = true; wanted.current = false; setPlaying(false); }
+      if (reason === "lost") losses.current = performance.now() - since < 10_000 ? losses.current + 1 : 0;
+      if (reason === "slow" || losses.current > 2) fail.current();
+      else if (reason === "lost") setAttempt((count) => count + 1);
+    };
     void (async () => {
+      // Drawing surfaces are taken from pages in the background, so wait until someone looks.
+      if (document.hidden) await new Promise((done) => document.addEventListener("visibilitychange", done, { once: true }));
+      if (!live) return;
       if (!shared && !tooSlow) tooSlow = !hasGraphicsChip();
       if (tooSlow) throw new Error("This phone draws too slowly");
-      const own = await openStage();
+      const { stage: own, moves } = await openStage();
       if (!live) return;
-      own.stop();
-      own.show(MOVES[id]!, { main: main.split(","), help: help.split(",") });
+      holding?.("taken");
+      holding = stopped;
+      undo.push(() => { own.stop(); own.canvas.remove(); });
+      own.show(moves[id], { main: main.split(","), help: help.split(",") });
       own.size(holder.clientWidth, holder.clientHeight);
       own.theme(isDark());
       await own.warm();
-      if (!live) return;
+      if (!live || holding !== stopped) return;
       stage.current = own;
+      since = performance.now();
       own.canvas.className = "absolute inset-0 size-full";
       holder.append(own.canvas);
-      own.onLost = () => { shared = null; stage.current = null; setReady(false); if (attempt < 3) setAttempt(attempt + 1); else fail.current(); };
-      own.onSlow = () => { own.stop(); tooSlow = true; fail.current(); };
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { wanted.current = false; setPlaying(false); }
+      if (isCalm() && !chosen.current) { wanted.current = false; setPlaying(false); }
       own.play(false);
 
       // It only draws while someone can see it, which saves battery.
       let seen = true;
       const update = () => { if (seen && !document.hidden) own.play(wanted.current); else own.stop(); };
-      const sight = new IntersectionObserver(([entry]) => { seen = entry!.isIntersecting; update(); });
+      const sight = new IntersectionObserver((entries) => { seen = entries.at(-1)!.isIntersecting; update(); });
       sight.observe(holder);
       const shape = new ResizeObserver(() => own.size(holder.clientWidth, holder.clientHeight));
       shape.observe(holder);
@@ -77,30 +117,32 @@ export function LiveFigure({ id, label, primary, secondary, onFail, className = 
       undo.push(() => { sight.disconnect(); shape.disconnect(); theme.disconnect(); system.removeEventListener("change", colours); document.removeEventListener("visibilitychange", update); });
       update();
       setReady(true);
-    })().catch(() => { if (live) fail.current(); });
-    return () => {
-      live = false;
-      undo.forEach((step) => step());
-      const own = stage.current;
-      stage.current = null;
-      if (own?.canvas.parentNode === holder) { own.stop(); own.canvas.remove(); }
-    };
+    })().catch((error: unknown) => { if (live) { if (error === LOST) stopped("lost"); else fail.current(); } });
+    return () => { live = false; release(); };
   }, [id, main, help, attempt]);
 
   const toggle = () => {
     if (dragged.current) { dragged.current = false; return; }
+    chosen.current = true;
     wanted.current = !playing;
     setPlaying(!playing);
-    stage.current?.play(!playing);
+    if (taken.current) { taken.current = false; setAttempt((count) => count + 1); } else stage.current?.play(!playing);
   };
   const still = (dark: boolean) => <span className={`absolute inset-0 bg-contain bg-center bg-no-repeat ${dark ? "still-dark" : "still-light"}`} style={{ backgroundImage: `url(${stillOf(id, dark)})` }} />;
   return (
     <button
       type="button" onClick={toggle} aria-pressed={!playing} aria-label={`${playing ? "Pause" : "Play"} movement. ${label} Drag, or use the arrow keys, to turn the figure.`} data-figure={ready ? "live" : "still"}
-      onPointerDown={(event) => { drag.current = { x: event.clientX, at: event.timeStamp, speed: 0, moved: false }; dragged.current = false; }}
+      onPointerDown={(event) => {
+        if (drag.current && !event.isPrimary) return;
+        drag.current = { finger: event.pointerId, x: event.clientX, at: event.timeStamp, speed: 0, moved: false };
+        // Touching a gliding figure catches it, which is not a tap to pause.
+        dragged.current = stage.current?.hold() ?? false;
+      }}
       onPointerMove={(event) => {
         const now = drag.current;
-        if (!now) return;
+        if (now?.finger !== event.pointerId) return;
+        // Let go outside the figure, so nobody told us.
+        if (!event.buttons) { drag.current = null; stage.current?.letGo(); return; }
         const by = event.clientX - now.x;
         if (!now.moved && Math.abs(by) < 3) return;
         if (!now.moved) { now.moved = dragged.current = true; event.currentTarget.setPointerCapture(event.pointerId); }
@@ -109,9 +151,9 @@ export function LiveFigure({ id, label, primary, secondary, onFail, className = 
         now.x = event.clientX;
         now.at = event.timeStamp;
       }}
-      onPointerUp={(event) => { const now = drag.current; drag.current = null; if (now?.moved && event.timeStamp - now.at < 80) stage.current?.rotate(0, now.speed); }}
-      onPointerCancel={() => { drag.current = null; dragged.current = false; }}
-      onKeyDown={(event) => { const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key]; if (by) { event.preventDefault(); stage.current?.rotate(by); } }}
+      onPointerUp={(event) => { const now = drag.current; if (now?.finger !== event.pointerId) return; drag.current = null; stage.current?.letGo(now.moved && event.timeStamp - now.at < 80 && !isCalm() ? now.speed : 0); }}
+      onPointerCancel={() => { drag.current = null; dragged.current = false; stage.current?.letGo(); }}
+      onKeyDown={(event) => { dragged.current = false; const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key]; if (by) { event.preventDefault(); stage.current?.rotate(by); } }}
       className={`select-none ${className.includes("touch-") ? "" : "touch-pan-y"} ${className}`}
     >
       <span ref={box} className="relative block size-full">{!ready && <>{still(false)}{still(true)}</>}</span>

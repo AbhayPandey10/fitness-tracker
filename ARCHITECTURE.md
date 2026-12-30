@@ -49,11 +49,41 @@ Past and logged workouts are never touched by any of them.
 ## Exercises people add
 Private rows in the same table (`ownerId`), checked by the same `exerciseSchema`, with the tier worked out by the same rubric. Plans, swaps and logs treat them like any other. Archiving hides one and swaps it out of upcoming workouts. Pictures and videos are kept in the database (`Upload`), so they are private and need no file storage. Pictures are redrawn on arrival, which removes hidden location data. Videos are stored as they are.
 
-`ExerciseVisual` shows a live 3D figure, a strip, picture or video. The live figure (`src/features/exercises/figure`) is one shared model, posed by the short descriptions in `moves.ts` and drawn on the phone. `scripts/figure-model.mjs` shrinks the full model and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads. Phones that can't draw it smoothly get the strip instead. Without one it shows a muscle map built from the exercise's muscles. The library's "No figure yet" filter lists what is missing.
+`ExerciseVisual` shows a live 3D figure, a strip, picture or video. Without any of these, or if a live figure can't be drawn and there is no strip, it shows a muscle map built from the exercise's muscles. The library's "No figure yet" filter lists what is missing.
+
+## The live figure
+In `src/features/exercises/figure`. One shared model, posed by short descriptions and drawn on the phone.
+
+| File | What it does |
+| --- | --- |
+| `live.ts` | Which exercises are live, and the model's file names. The only part ordinary pages load. |
+| `moves.ts`, `moves/` | The movements. Loaded with the drawing code, only when a figure appears. |
+| `rig.ts` | Turns a pose into the place of every bone. Pure maths, tested in `tests/unit/figure.test.ts`. |
+| `props.ts` | Things held or stood on. Each is built once and used again. |
+| `body.ts`, `stage.ts` | The model and its surface; the light, camera, timing and drawing. |
+| `../live-figure.tsx` | Loading, touch, and falling back. |
+
+- **There is one stage for the whole app**, because phones allow few drawing surfaces. It moves to the newest figure, and any other figure shows its still until tapped.
+- **It draws only while seen**, and slow phones get less sharpness, then no shadow, then the strip. Nothing changes in the middle of a drag.
+- **If the phone takes the drawing surface back**, a new stage is made. Three quick losses in a row bring the strip.
+- **Offline:** the Today screen stores the model, code and stills for the next workout's live exercises. Raise `VERSION` in `live.ts` whenever the model or its look changes, or phones keep the old files.
+- `scripts/figure-model.mjs` shrinks the full model, and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads.
+
+### Making an exercise live
+1. Add its id to `LIVE` in `live.ts`. Type checks now ask for its movement.
+2. Add the movement to `moves/lower.ts`, or `moves/upper.ts` (create it, and spread it into `MOVES`), split like `prisma/data`. Units are decimetres: x is the person's left, y up, z forward.
+   From an old pose in `poses.js`: `k` becomes `poses` and `v` becomes `camera`. Write out what its helpers (`S`, `pk`, `flat`) fill in. Drop `m` and `m2`, since muscles come from the library. Hands and feet given for the left are mirrored unless there is an `R` value.
+3. Set `tempo` to the seconds down, held, back and rested, and `bend` to roughly how far the knees or elbows bend.
+4. If it needs a new prop, add a function to `PROPS` that builds it and places it from the solved body, then name it in `props`.
+5. Run `npx vitest run tests/unit/figure.test.ts`. It catches hands or feet that can't reach, sliding feet, jumps, and arms inside the body.
+6. Run `npx tsx scripts/figure-stills.mts` and look at the figure from the front, both sides and the back, at the start, middle and end.
+
+Not supported yet: turning the hips sideways apart from the chest, bands that stretch, and movements that swap sides.
 
 ## How to add things
 - **An exercise:** add a row to `prisma/data/exercises-upper.txt` or `-lower.txt`, run `npm run check`, then `npm run db:seed`. Difficulty, load type and tier are worked out from the row.
-- **A figure:** put an 8-frame strip in `public/figures/exercises/<exercise id>.webp`, list it in `prisma/data/media.json` and `CREDITS.md`, run `node scripts/figures.mjs`, then seed.
+- **A live figure:** see "Making an exercise live".
+- **A strip:** put an 8-frame strip in `public/figures/exercises/<exercise id>.webp`, list it in `prisma/data/media.json` and `CREDITS.md`, run `node scripts/figures.mjs`, then seed.
 - **The muscle map:** run `node scripts/muscle-map.mjs <folder of front and back renders>`. `muscle-map.tsx` says which layer shows each muscle.
 - **Equipment, a muscle or a joint:** edit `features/exercises/catalog.ts`. Forms and checks read from it.
 - **A goal type:** add it to `GOALS` in `features/plan/options.ts`, then its sessions in `templates.ts` and its wording in `engine.ts`. Type checks list what is missing.

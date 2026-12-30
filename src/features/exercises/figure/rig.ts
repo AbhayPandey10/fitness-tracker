@@ -14,9 +14,11 @@ export type Pose = {
   H?: P3; HR?: P3; E?: P3; ER?: P3; pn?: P3; pnR?: P3; fd?: P3; fdR?: P3; open?: number; openR?: number;
   /** Feet: where, knee direction, pitch of the foot and of the toes. */
   F?: P3; FR?: P3; K?: P3; KR?: P3; fp?: number; fpR?: number; tp?: number; tpR?: number;
+  /** Degrees the toes point outwards, for feet that have a pitch. */
+  ft?: number;
 };
 export type BoneData = { name: string; parent: string | null; head: number[]; tail: number[] };
-type Bone = { name: string; parent: string | null; head: Vector3 };
+type Bone = { name: string; parent: string | null; head: Vector3; offset: Vector3 };
 type Side = "L" | "R";
 type Limb = Record<"shoulder" | "elbow" | "wrist" | "upperArm" | "foreArm" | "flex" | "hand" | "palmOut" | "palm" | "hip" | "knee" | "ankle" | "thigh" | "shin", Vector3>;
 export type Solved = { pos: Record<string, Vector3>; rot: Record<string, Quaternion>; palm: Record<Side, Vector3>; sole: Record<Side, Vector3>; shoulder: Record<Side, Vector3>; hip: Record<Side, Vector3>; chest: (point: P3) => Vector3 };
@@ -50,9 +52,21 @@ export class Rig {
   private readonly byName = new Map<string, Bone>();
   private readonly rest: Record<Side, Limb>;
 
+  /** The finger bones, and how far each bends in a full grip. */
+  private readonly fingers: Record<Side, { name: string; parent: string; full: number }[]>;
+  private readonly toes: Record<Side, string[]>;
+
   constructor(data: BoneData[]) {
-    this.bones = data.map(({ name, parent, head }) => ({ name, parent, head: v(head) }));
+    this.bones = data.map(({ name, parent, head }) => ({ name, parent, head: v(head), offset: new Vector3() }));
     for (const bone of this.bones) this.byName.set(bone.name, bone);
+    for (const { parent, head, offset } of this.bones) if (parent) offset.copy(head).sub(this.head(parent));
+    const fingers = (side: Side) => this.bones.filter(({ name }) => name.endsWith(`.${side}`) && /^(meta|finger)/.test(name)).map(({ name, parent }) => {
+      const part = /^finger(\d)-(\d)/.exec(name);
+      return { name, parent: parent!, full: !part ? 0 : part[1] === "1" ? (part[2] === "1" ? 25 : 35) : [0, 62, 88, 60][Number(part[2])]! };
+    });
+    const toes = (side: Side) => this.bones.filter(({ name }) => name.startsWith("toe") && name.endsWith(`.${side}`)).map(({ name }) => name);
+    this.fingers = { L: fingers("L"), R: fingers("R") };
+    this.toes = { L: toes("L"), R: toes("R") };
     this.rest = { L: this.measure("L"), R: this.measure("R") };
   }
 
@@ -76,20 +90,21 @@ export class Rig {
     return { shoulder, elbow, wrist, upperArm, foreArm, flex, hand, palmOut, palm: knuckle.clone().addScaledVector(palmOut, 0.25), hip, knee, ankle, thigh: knee.clone().sub(hip), shin: ankle.clone().sub(knee) };
   }
 
-  solve(pose: Pose): Solved {
+  /** With `brief`, only finds the shoulders and hips. */
+  solve(pose: Pose, brief = false): Solved {
     const pos: Solved["pos"] = {};
     const rot: Solved["rot"] = {};
     const put = (name: string) => {
       const bone = this.byName.get(name)!;
-      if (bone.parent) pos[name] = pos[bone.parent]!.clone().add(bone.head.clone().sub(this.head(bone.parent)).applyQuaternion(rot[bone.parent]!));
+      if (bone.parent) pos[name] = bone.offset.clone().applyQuaternion(rot[bone.parent]!).add(pos[bone.parent]!);
     };
     this.torso(pose, pos, rot, put);
     const out = { pos, rot, palm: {}, sole: {}, shoulder: {}, hip: {} } as Solved;
     for (const side of ["L", "R"] as const) {
-      this.arm(pose, side, out, put);
-      this.leg(pose, side, out, put);
+      this.arm(pose, side, out, put, brief);
+      this.leg(pose, side, out, put, brief);
     }
-    for (const bone of this.bones) if (!pos[bone.name]) { put(bone.name); rot[bone.name] = rot[bone.parent!]!.clone(); }
+    if (!brief) for (const bone of this.bones) if (!pos[bone.name]) { put(bone.name); rot[bone.name] = rot[bone.parent!]!.clone(); }
     out.chest = (point) => pos.spine01!.clone().add(v(point).sub(this.head("spine01")).applyQuaternion(rot.spine01!));
     return out;
   }
@@ -111,7 +126,7 @@ export class Rig {
     place();
   }
 
-  private arm(pose: Pose, side: Side, { pos, rot, palm, shoulder }: Solved, put: (name: string) => void) {
+  private arm(pose: Pose, side: Side, { pos, rot, palm, shoulder }: Solved, put: (name: string) => void, brief: boolean) {
     const limb = this.rest[side];
     const n = (name: string) => `${name}.${side}`;
     const pick = (name: "H" | "E" | "pn" | "fd", other?: P3) => (side === "L" ? (pose[name] ?? other) : (pose[`${name}R`] ?? (pose[name] ? mirror(pose[name]) : other && mirror(other))));
@@ -128,6 +143,7 @@ export class Rig {
     rot[n("shoulder01")] = chest.clone().multiply(between(follow, 0.12 + 0.28 * lift)); put(n("upperarm01"));
     const start = pos[n("upperarm01")]!;
     shoulder[side] = start.clone();
+    if (brief) return;
     const [l1, l2] = [limb.upperArm.length(), limb.foreArm.length()];
     const { joint, end, pole } = bend(start, target, l1, l2, v(pick("E", [0.3, 0, -1])!));
     const inward = pole.clone().negate();
@@ -148,17 +164,14 @@ export class Rig {
     pos[n("wrist")] = end; rot[n("wrist")] = hand;
     const open = (side === "R" ? pose.openR : undefined) ?? pose.open ?? 0;
     const curl = limb.hand.clone().normalize().cross(limb.palmOut).normalize();
-    for (const bone of this.bones) {
-      if (!bone.name.endsWith(`.${side}`) || !/^(meta|finger)/.test(bone.name)) continue;
-      put(bone.name);
-      const part = /^finger(\d)-(\d)/.exec(bone.name);
-      const full = !part ? 0 : part[1] === "1" ? (part[2] === "1" ? 25 : 35) : [0, 62, 88, 60][Number(part[2])]!;
-      rot[bone.name] = rot[bone.parent!]!.clone().multiply(new Quaternion().setFromAxisAngle(curl, full * (1 - open) * RAD));
+    for (const { name, parent, full } of this.fingers[side]) {
+      put(name);
+      rot[name] = full ? new Quaternion().setFromAxisAngle(curl, full * (1 - open) * RAD).premultiply(rot[parent]!) : rot[parent]!;
     }
     palm[side] = end.clone().add(limb.palm.clone().sub(limb.wrist).applyQuaternion(hand));
   }
 
-  private leg(pose: Pose, side: Side, { pos, rot, sole, hip }: Solved, put: (name: string) => void) {
+  private leg(pose: Pose, side: Side, { pos, rot, sole, hip }: Solved, put: (name: string) => void, brief: boolean) {
     const limb = this.rest[side];
     const n = (name: string) => `${name}.${side}`;
     const pick = (name: "F" | "K") => (side === "L" ? pose[name] : (pose[`${name}R`] ?? (pose[name] && mirror(pose[name]))));
@@ -166,6 +179,7 @@ export class Rig {
     put(n("pelvis")); rot[n("pelvis")] = rot.root!.clone(); put(n("upperleg01"));
     const start = pos[n("upperleg01")]!;
     hip[side] = start.clone();
+    if (brief) return;
     const knee = pick("K");
     const { joint, end, pole } = bend(start, v(pick("F") ?? (side === "L" ? [1.3, 0.65, 0] : [-1.3, 0.65, 0])), limb.thigh.length(), limb.shin.length(), knee ? v(knee) : ahead.clone().applyQuaternion(rot.root!));
     const thigh = turn(limb.thigh, ahead, joint.clone().sub(start), pole);
@@ -176,9 +190,11 @@ export class Rig {
     put(n("lowerleg02")); rot[n("lowerleg02")] = shin;
     const own = side === "R" ? pose.fpR : undefined;
     const foot = own ?? pose.fp;
+    const out = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (side === "L" ? 1 : -1) * (pose.ft ?? 0) * RAD);
     const toes = (side === "R" ? pose.tpR : undefined) ?? own ?? pose.tp ?? foot;
-    pos[n("foot")] = end; rot[n("foot")] = foot === undefined ? shin.clone() : pitch(foot);
-    for (const bone of this.bones) if (bone.name.startsWith("toe") && bone.name.endsWith(`.${side}`)) { put(bone.name); rot[bone.name] = toes === undefined ? rot[n("foot")]!.clone() : pitch(toes); }
+    pos[n("foot")] = end; rot[n("foot")] = foot === undefined ? shin.clone() : pitch(foot).premultiply(out);
+    const toe = toes === undefined ? rot[n("foot")]! : pitch(toes).premultiply(out);
+    for (const name of this.toes[side]) { put(name); rot[name] = toe; }
     sole[side] = end.clone().add(new Vector3(0, -0.55, 0.9).applyQuaternion(rot[n("foot")]!));
   }
 
@@ -192,7 +208,7 @@ export class Rig {
       out[name] = typeof x === "number" ? mixNumber(x, y as number, t) : (x as number[]).map((value, i) => mixNumber(value, (y as number[])[i]!, t));
     }
     const pose = out as Pose;
-    const middle = this.solve(pose);
+    const middle = this.solve(pose, true);
     for (const [name, base, joint, side] of [["H", "H", "shoulder", "L"], ["HR", "H", "shoulder", "R"], ["F", "F", "hip", "L"], ["FR", "F", "hip", "R"]] as const) {
       const of = (one: Pose) => one[name] ?? (side === "R" && one[base] ? mirror(one[base]) : undefined);
       const [x, y] = [of(a), of(b)];

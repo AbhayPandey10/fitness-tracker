@@ -191,7 +191,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
   const lastSet = card?.last?.sets[exercise.sets.length] ?? card?.last?.sets.at(-1);
   const amountName = exercise.timed ? "seconds" : "reps";
   const setNumber = Math.min(exercise.sets.length + 1, exercise.targetSets);
-  const describe = (set: Pick<LoggedSet, "amount" | "loadKg">) => `${set.loadKg !== null ? `${toShown(set.loadKg, units)} ${unitName(units)} × ` : ""}${set.amount}${exercise.timed ? " s" : ""}`;
+  const describe = (set: Pick<LoggedSet, "amount" | "loadKg">) => `${set.loadKg !== null ? `${toShown(set.loadKg, units)} ${unitName(units)} × ` : ""}${set.amount}${exercise.timed ? " s" : set.loadKg !== null ? "" : set.amount === 1 ? " rep" : " reps"}`;
   const main = timing !== null ? `Stop at ${clockText(elapsed)}` : done ? (open === null ? "Finish workout" : `Next: ${session.exercises[open]!.name}`) : `${exercise.timed ? "Start" : "Finish"} set ${setNumber}`;
   const round = "press grid size-11 place-items-center rounded-full bg-card shadow-float";
 
@@ -202,7 +202,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
           <button type="button" onClick={() => setSheet("list")} className="press flex min-h-11 items-center gap-2.5 rounded-full px-2 text-note font-medium text-mute"><Icon name="list" className="size-5" />Exercise {at + 1} of {session.exercises.length}</button>
           <Link href="/today" aria-label="Leave workout, your sets are kept" className={round}><Icon name="close" className="size-5" /></Link>
         </div>
-        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} secondary={card?.secondary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0 touch-none" />
+        <ExerciseVisual key={exercise.exerciseId} id={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} secondary={card?.secondary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0 touch-none" />
         <div className="absolute bottom-3 right-3.5 z-10 grid gap-2">
           {swaps.length > 0 && timing === null && <button type="button" onClick={() => setSheet("swap")} aria-label="Swap this exercise" className={round}><Icon name="swap" className="size-5" /></button>}
           {card && <button type="button" onClick={() => setSheet("how")} aria-label="How to do it" className={round}><Icon name="info" className="size-5" /></button>}
@@ -245,7 +245,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
                 ))}
               </div>
             </>
-          ) : <p className="w-full text-center text-mute">Goal {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}. {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</p>}
+          ) : <p className="w-full text-balance text-center text-mute">Goal {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}. {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</p>}
         </div>
         <button type="button" onClick={press} className="pill press"><span className="truncate tabular-nums">{main}</span></button>
         <p role="status" className="px-2 text-center text-note text-mute not-empty:pt-2.5">{note}</p>
@@ -300,7 +300,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
                 </button>
               </li>
             ))}
-            <li className="pt-4"><Link href="/exercises/new" className="pill-quiet press w-full">Can’t find it? Add it</Link></li>
+            <li className="pt-4"><Link href="/exercises/new" className="pill-quiet press w-full">Can&apos;t find it? Add it</Link></li>
           </ul>
         )}
       </Sheet>

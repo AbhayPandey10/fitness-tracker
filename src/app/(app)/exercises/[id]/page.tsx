@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Exercise" };
 const need = (item: string) => item.split("/").map((part, index) => { const { name } = EQUIPMENT[part as Equipment]; return index ? name.toLowerCase() : name; }).join(" or ");
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export default async function ExercisePage({ params, searchParams }: PageProps<"/exercises/[id]">) {
   const { id: userId } = await requireUser();
@@ -32,11 +33,11 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
     <>
       <header className="pt-3">
         <Link href="/exercises" aria-label="Back to exercises" className="press -ml-2 grid size-11 place-items-center"><Icon name="back" /></Link>
-        {saved && <p role="status" className="mt-2 border-l-2 border-ink pl-4">{saved === "new" ? "Saved. It’s in your library, and it can now be used in plans and swaps." : "Your changes are saved."}</p>}
+        {saved && <p role="status" className="mt-2 border-l-2 border-ink pl-4">{saved === "new" ? "Saved. It's in your library, and it can now be used in plans and swaps." : "Your changes are saved."}</p>}
         <h1 className="mt-3 px-1.5 text-heading">{exercise.name}</h1>
         <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 px-1.5"><DifficultyBadge tier={exercise.tier} />{exercise.mine && <span className="text-note font-medium">Added by you</span>}{exercise.archived && <span className="text-note font-medium">Archived</span>}</p>
       </header>
-      <ExerciseVisual name={exercise.name} media={exercise.media} primary={exercise.primary} secondary={exercise.secondary} className="mx-auto my-4 aspect-square w-full max-w-sm" />
+      <ExerciseVisual id={exercise.id} name={exercise.name} media={exercise.media} primary={exercise.primary} secondary={exercise.secondary} className={`mx-auto my-4 aspect-square w-full max-w-sm ${exercise.mine ? "short:my-2 short:max-w-52" : ""}`} />
       {planned > 0 && !exercise.archived && <Link href={`/exercises/${exercise.id}/add`} className="pill press">Add to my plan</Link>}
 
       <section className="card mt-6 grid gap-4 p-6">
@@ -53,8 +54,8 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         {exercise.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{muscleList(exercise.secondary)}</dd></>}
         <dt className="text-mute">Usual sets</dt><dd>{exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {exercise.timed ? "seconds" : "reps"}{exercise.perSide ? " each side" : ""}</dd>
         <dt className="text-mute">You need</dt><dd>{exercise.needs.length ? exercise.needs.map(need).join(", ") : "Nothing"}</dd>
-        {exercise.joints.length > 0 && <><dt className="text-mute">Loads your</dt><dd>{exercise.joints.map((joint) => JOINTS[joint].toLowerCase()).join(", ")}</dd></>}
-        {exercise.aliases.length > 0 && <><dt className="text-mute">Also called</dt><dd>{exercise.aliases.join(", ")}</dd></>}
+        {exercise.joints.length > 0 && <><dt className="text-mute">Loads your</dt><dd>{sentence(exercise.joints.map((joint) => JOINTS[joint].toLowerCase()).join(", "))}</dd></>}
+        {exercise.aliases.length > 0 && <><dt className="text-mute">Also called</dt><dd>{sentence(exercise.aliases.join(", "))}</dd></>}
       </dl>
 
       <details className="group mt-6 px-1.5">

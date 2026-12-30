@@ -1,7 +1,7 @@
-import { AmbientLight, Color, DirectionalLight, Group, HalfFloatType, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
+import { AmbientLight, Box3, Color, DirectionalLight, Group, HalfFloatType, Mesh, MeshBasicMaterial, MeshDepthMaterial, NeutralToneMapping, type Object3D, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SkinnedMesh, Sphere, SphereGeometry, BackSide, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
 import { loadBody, type Body, type Muscles } from "./body";
 import type { Move } from "./moves";
-import { PROPS, type Prop } from "./props";
+import { PROPS, type Prop, type PropName } from "./props";
 import type { Solved } from "./rig";
 
 const RAD = Math.PI / 180;
@@ -42,13 +42,20 @@ export class Stage {
   private body!: Body;
   private move!: Move;
   private ends!: [Solved, Solved];
-  private prop: Prop | null = null;
+  private props: Prop[] = [];
+  private readonly made = new Map<PropName, Prop>();
   private time = 0;
   private last = 0;
   private frame = 0;
   private turn = 0;
   private spin = 0;
   private playing = true;
+  private held = false;
+  private shown = false;
+  private moved = true;
+  private closed = false;
+  private width = 0;
+  private height = 0;
   private readonly sharpest = Math.min(2, devicePixelRatio);
   private quality = 2;
   private first = 0;
@@ -62,6 +69,8 @@ export class Stage {
   private constructor() {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, failIfMajorPerformanceCaveat: true });
     this.canvas = this.renderer.domElement;
+    // Reading shader messages makes the phone wait for each one, so only while developing.
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
@@ -76,15 +85,30 @@ export class Stage {
     this.key.shadow.normalBias = 0.07;
     Object.assign(this.key.shadow.camera, { left: -11, right: 11, top: 14, bottom: -12, near: 1, far: 70 });
     this.floor = new FloorShadow();
-    this.canvas.addEventListener("webglcontextlost", () => { this.stop(); this.onLost(); });
+    this.canvas.addEventListener("webglcontextlost", () => { if (this.closed) return; this.stop(); this.onLost(); });
     this.scene.add(this.holder, this.key, this.key.target, this.rim, this.rim.target, this.fill, this.floor.plane);
   }
 
   static async open() {
+    const loading = loadBody();
+    loading.catch(() => {});
     const stage = new Stage();
-    stage.body = await loadBody();
-    stage.holder.add(stage.body.mesh, stage.body.outline);
+    try { stage.body = await loading; } catch (error) { stage.close(); throw error; }
+    // Roughly the space he fills. Working it out exactly would visit every point.
+    for (const part of [stage.body.mesh, stage.body.outline]) { part.boundingSphere = new Sphere(new Vector3(0, 9, 0), 14); stage.holder.add(part); }
     return stage;
+  }
+
+  /** The phone took the drawing surface back. */
+  get lost() { return this.renderer.getContext().isContextLost(); }
+
+  /** Gives the graphics memory back. Phones allow only a few drawing surfaces, even forgotten ones. */
+  close() {
+    this.closed = true;
+    this.stop();
+    this.canvas.remove();
+    this.renderer.dispose();
+    if (!this.lost) this.renderer.forceContextLoss();
   }
 
   show(move: Move, muscles: Muscles) {
@@ -92,35 +116,39 @@ export class Stage {
     this.move = move;
     this.ends = [rig.solve(move.poses[0]), rig.solve(move.poses[1])];
     this.body.light(muscles);
-    if (this.prop) this.holder.remove(this.prop.object);
-    this.prop = move.prop ? PROPS[move.prop]() : null;
-    if (this.prop) this.holder.add(this.prop.object);
+    for (const { object } of this.props) this.holder.remove(object);
+    this.props = (move.props ?? []).map((name) => { const prop = this.made.get(name) ?? PROPS[name](); this.made.set(name, prop); return prop; });
+    for (const { object } of this.props) this.holder.add(object);
+    this.held = this.shown = false;
     this.time = this.turn = this.spin = 0;
-    this.pose(0);
     this.fit();
   }
 
   /** Prepares everything before the first picture, so the movement never starts with a stutter. */
   async warm() {
-    await this.renderer.compileAsync(this.scene, this.camera);
+    await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.floor.warm(this.renderer, this.scene, this.body.outline)]);
+    if (this.closed) return;
     this.draw();
   }
 
   /** Dark pages get a dimmer room and stronger edge light, so the figure stands out from the background. */
   theme(dark: boolean) {
-    this.scene.environmentIntensity = dark ? 0.42 : 0.82;
+    this.scene.environmentIntensity = dark ? 0.46 : 0.95;
     this.key.intensity = dark ? 1.7 : 1.9;
     this.rim.intensity = dark ? 3.2 : 0.9;
     this.floor.strength = dark ? 0.75 : 0.42;
-    this.draw();
+    this.body.uniforms.night.value = dark ? 1 : 0;
+    if (this.shown) this.draw();
   }
 
   size(width: number, height: number) {
-    if (!width || !height) return;
+    if (!width || !height || (width === this.width && height === this.height)) return;
+    [this.width, this.height] = [width, height];
     this.renderer.setPixelRatio(this.quality);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    if (this.move) { this.fit(); this.draw(); }
+    if (this.move) this.fit();
+    if (this.shown) this.draw();
   }
 
   play(on: boolean) {
@@ -134,9 +162,11 @@ export class Stage {
       this.frame = requestAnimationFrame(step);
       const gap = this.last ? now - this.last : 0;
       this.last = now;
+      // Before drawing, because changing the sharpness wipes the picture.
+      if (gap) this.watch(gap);
+      if (!this.frame) return;
       // After a pause in drawing, carry on from the same place instead of jumping.
       this.advance(Math.min(gap, 50) / 1000);
-      if (gap) this.watch(gap);
       if (!this.playing && Math.abs(this.spin) < 0.01) this.stop();
     };
     this.frame = requestAnimationFrame(step);
@@ -153,6 +183,18 @@ export class Stage {
     this.aim();
     // One picture per screen refresh, however many touches arrive in between.
     this.start();
+  }
+
+  /** A finger rests on the figure, which stops a glide. Says whether there was one to stop. */
+  hold() {
+    const gliding = this.spin !== 0;
+    this.spin = 0;
+    this.held = true;
+    return gliding;
+  }
+  letGo(speed = 0) {
+    this.held = false;
+    if (speed) this.rotate(0, Math.max(-900, Math.min(900, speed)));
   }
 
   /** Moves to an exact moment, for still pictures and tests. */
@@ -195,8 +237,9 @@ export class Stage {
     pose.sp = (pose.sp ?? 0) - 0.7 * Math.sin(seconds * 1.7);
     const solved = rig.solve(pose);
     this.body.pose(solved);
-    this.prop?.place(solved);
+    for (const prop of this.props) prop.place(solved);
     this.body.uniforms.effort.value = effort;
+    this.moved = true;
   }
 
   /** Stands the camera where the whole movement fits, so it never has to follow the figure. */
@@ -205,7 +248,12 @@ export class Stage {
     const points = [0, 0.5, 1].flatMap((t) => {
       const solved = rig.solve(rig.tween(this.move.poses, this.ends, t));
       const top = solved.pos.head!.clone().add(new Vector3(0, 2.05, 0.2).applyQuaternion(solved.rot.head!));
-      return [top, ...Object.values(solved.pos), solved.sole.L, solved.sole.R, ...(["L", "R"] as const).map((side) => solved.palm[side].clone().add(new Vector3(0, 0, 1.3)))];
+      const held = this.props.flatMap(({ object, place }) => {
+        place(solved);
+        const { min, max } = new Box3().setFromObject(object);
+        return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new Vector3(x, y, z))));
+      });
+      return [top, ...held, ...Object.values(solved.pos), solved.sole.L, solved.sole.R, ...(["L", "R"] as const).map((side) => solved.palm[side].clone().add(new Vector3(0, 0, 1.3)))];
     });
     const low = Math.min(...points.map((point) => point.y));
     points.push(...[-2.6, 2.6].flatMap((x) => [-1.5, 2.2].map((z) => new Vector3(x, Math.min(low, 0) - 0.2, z))));
@@ -219,12 +267,16 @@ export class Stage {
     this.distance = Math.max(tall / slope, wide / slope / this.camera.aspect) + wide * 0.35;
     this.centre.copy(centre);
     this.camera.updateProjectionMatrix();
+    this.pose(this.time);
     this.aim();
   }
+  private readonly shape = new Vector2();
   private distance = 60;
   private readonly centre = new Vector3();
 
   private aim() {
+    // How much of the figure one point on the screen covers. Lines are drawn to suit it.
+    this.body.uniforms.pixel.value = (2 * this.distance * Math.tan((this.camera.fov / 2) * RAD)) / Math.max(1, this.renderer.getSize(this.shape).y);
     const [around, above] = this.move.camera;
     const [yaw, lift] = [(around - this.turn) * RAD, above * RAD];
     this.camera.position.set(Math.sin(yaw) * Math.cos(lift), Math.sin(lift), Math.cos(yaw) * Math.cos(lift)).multiplyScalar(this.distance).add(this.centre);
@@ -239,13 +291,17 @@ export class Stage {
 
   private draw() {
     if (!this.move) return;
-    this.floor.update(this.renderer, this.scene, this.holder, this.body.mesh);
+    // Turning alone doesn't change the shadow on the floor.
+    if (this.moved) this.floor.update(this.renderer, this.scene, this.holder, this.body.mesh);
+    this.moved = false;
+    this.shown = true;
     this.renderer.render(this.scene, this.camera);
   }
 
   /** Lowers sharpness, then shadows, then gives up, on phones that can't keep up. Smooth matters more than sharp. */
   private watch(gap: number) {
-    if (this.settled) return;
+    // Never during a drag, where a change would be felt.
+    if (this.settled || this.held) { this.slow.length = 0; return; }
     this.slow.push(gap);
     const lasted = this.slow.reduce((sum, one) => sum + one, 0);
     if (this.slow.length < 8 || (this.slow.length < 45 && lasted < 1500)) return;
@@ -255,11 +311,16 @@ export class Stage {
     if (middle > 120) return this.onSlow();
     this.first ||= middle;
     if (this.quality > 1.25) return this.sharpen(Math.max(1.25, this.quality - 0.5));
-    if (this.key.castShadow) { this.key.castShadow = false; return; }
+    if (this.renderer.shadowMap.autoUpdate) return this.shade(false);
     if (middle > 55) return this.onSlow();
     // Battery savers limit every page to 30 pictures a second. Drawing less didn't help, so bring the quality back.
     this.settled = true;
-    if (middle > this.first * 0.85) { this.key.castShadow = true; this.sharpen(this.sharpest); }
+    if (middle > this.first * 0.85) { this.shade(true); this.sharpen(this.sharpest); }
+  }
+  /** Skips the shadow pass. Removing the shadow from the light instead would rebuild every material mid-movement. */
+  private shade(on: boolean) {
+    this.key.shadow.intensity = on ? 1 : 0;
+    this.renderer.shadowMap.autoUpdate = on;
   }
   private sharpen(quality: number) {
     this.quality = quality;
@@ -272,7 +333,7 @@ export class Stage {
 /** A soft shadow under whatever touches the floor. The figure is drawn from below, then blurred. */
 class FloorShadow {
   readonly plane: Mesh<PlaneGeometry, ShaderMaterial>;
-  strength = 0.42;
+  set strength(value: number) { this.plane.material.uniforms.strength!.value = value; }
   private readonly camera = new OrthographicCamera(-9, 9, 9, -9, 0, 5);
   private readonly targets = [0, 1].map(() => new WebGLRenderTarget(192, 192, { type: HalfFloatType }));
   private readonly depth = new ShaderMaterial({
@@ -302,8 +363,22 @@ class FloorShadow {
     this.plane.position.y = 0.01;
   }
 
+  /** Builds the drawing programs in the background: for the body and for props, in this shadow and in the renderer's own ones. */
+  async warm(renderer: WebGLRenderer, scene: Scene, body: SkinnedMesh) {
+    const [floor, cast] = [new Scene(), new Group()];
+    for (const [group, material] of [[floor, this.depth], [cast, new MeshDepthMaterial({ side: BackSide })]] as const) {
+      const twin = new SkinnedMesh(body.geometry, material);
+      twin.bind(body.skeleton, body.bindMatrix);
+      group.add(twin, new Mesh(this.quad.geometry, material));
+    }
+    floor.add(new Mesh(this.quad.geometry, this.blur));
+    renderer.setRenderTarget(this.targets[0]!);
+    const done = [renderer.compileAsync(floor, this.camera), renderer.compileAsync(cast, this.camera, scene)];
+    renderer.setRenderTarget(null);
+    await Promise.all(done);
+  }
+
   update(renderer: WebGLRenderer, scene: Scene, figure: Group, detailed: Object3D) {
-    this.plane.material.uniforms.strength!.value = this.strength;
     const shadows = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
     const environment = scene.environment;

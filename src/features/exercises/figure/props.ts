@@ -2,11 +2,6 @@ import { CapsuleGeometry, CatmullRomCurve3, Group, Mesh, MeshStandardMaterial, T
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Solved } from "./rig";
 
-const fabric = new MeshStandardMaterial({ color: "#2f3338", roughness: 0.86 });
-const panel = new MeshStandardMaterial({ color: "#3b4046", roughness: 0.8 });
-const trim = new MeshStandardMaterial({ color: "#17191b", roughness: 0.6 });
-const metal = new MeshStandardMaterial({ color: "#b9bdc0", roughness: 0.3, metalness: 0.8 });
-
 const tube = (points: number[][], radius: number, closed = false) => new TubeGeometry(new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)), closed, "catmullrom", 0.35), 64, radius, 10, closed);
 
 /** Rounds a box into a full, slightly heavy bag: fuller low down, narrower at the top. */
@@ -23,6 +18,11 @@ function soften(geometry: BufferGeometry, height: number) {
 }
 
 function backpack() {
+  // Made here and not shared: a material holds on to every stage that has drawn it, even closed ones.
+  const fabric = new MeshStandardMaterial({ color: "#2f3338", roughness: 0.86 });
+  const panel = new MeshStandardMaterial({ color: "#3b4046", roughness: 0.8 });
+  const trim = new MeshStandardMaterial({ color: "#17191b", roughness: 0.6 });
+  const metal = new MeshStandardMaterial({ color: "#b9bdc0", roughness: 0.3, metalness: 0.8 });
   const bag = new Group();
   const add = (geometry: BufferGeometry, material: MeshStandardMaterial, x = 0, y = 0, z = 0) => {
     const mesh = new Mesh(geometry, material);
@@ -43,8 +43,9 @@ function backpack() {
 }
 
 export type Prop = { object: Group; place: (body: Solved) => void };
-export const PROPS: Record<"backpack-chest", () => Prop> = {
-  "backpack-chest": () => {
+/** Each is built once and used again by every exercise that names it. */
+export const PROPS = {
+  "backpack-chest": (): Prop => {
     const object = backpack();
     const middle = new Vector3();
     return {
@@ -56,4 +57,5 @@ export const PROPS: Record<"backpack-chest", () => Prop> = {
       },
     };
   },
-};
+} satisfies Record<string, () => Prop>;
+export type PropName = keyof typeof PROPS;

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { MODEL_FILES, MOVES, stillOf } from "@/features/exercises/figure/moves";
+import { isLive, MODEL_FILES, stillOf } from "@/features/exercises/figure/live";
 import { MUSCLE_FILES } from "@/features/exercises/muscle-map";
 import { all, remove } from "./store";
 import { loadBundle, syncWorkouts } from "./sync";
@@ -25,10 +25,12 @@ export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: s
       if (!bundle || !controller) return;
       controller.postMessage("keep-workout-page");
       const strips = bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src));
-      const moving = Object.keys(MOVES).filter((id) => strips.includes(`/figures/exercises/${id}.webp`));
-      if (moving.length) await import("@/features/exercises/figure/stage").catch(() => {});
+      const moving = bundle.exercises.map((item) => item.exerciseId).filter(isLive);
+      if (moving.length) await Promise.all([import("@/features/exercises/figure/stage"), import("@/features/exercises/figure/moves")]).catch(() => {});
+      // Code that loaded before the service worker took over hasn't passed through it yet.
+      const code = moving.length ? performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => name.startsWith(`${location.origin}/_next/static/`)) : [];
       const figures = moving.length ? [...MODEL_FILES, ...moving.flatMap((id) => [stillOf(id, false), stillOf(id, true)])] : [];
-      for (const src of new Set([...MUSCLE_FILES, ...figures, ...strips])) await fetch(src).catch(() => {});
+      for (const src of new Set([...MUSCLE_FILES, ...code, ...figures, ...strips])) await fetch(src).catch(() => {});
     };
     const start = () => void work().catch(() => {});
     start();

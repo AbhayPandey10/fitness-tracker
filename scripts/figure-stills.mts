@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 import sharp from "sharp";
-import { MOVES, stillOf } from "../src/features/exercises/figure/moves";
+import { LIVE, stillOf } from "../src/features/exercises/figure/live";
 import { partsOf } from "../src/features/exercises/muscle-map";
 import { parseExercises } from "../src/features/exercises/parse";
 
@@ -24,11 +24,11 @@ const server = createServer((request, response) => {
 const browser = await chromium.launch({ args: ["--ignore-gpu-blocklist"] });
 const tab = await browser.newPage({ viewport: { width: 400, height: 400 }, deviceScaleFactor: 2 });
 await tab.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
-for (const id of Object.keys(MOVES)) {
+for (const id of LIVE) {
   const { primary, secondary } = exercises.find((exercise) => exercise.id === id)!;
   for (const dark of [false, true]) {
     await tab.evaluate(([name, muscles, night]) => (window as unknown as { draw: (...all: unknown[]) => Promise<void> }).draw(name, muscles, night), [id, { main: partsOf(primary), help: partsOf(secondary) }, dark] as const);
-    await sharp(await tab.screenshot({ omitBackground: true })).webp({ quality: 82 }).toFile(`public${stillOf(id, dark)}`);
+    await sharp(await tab.screenshot({ omitBackground: true })).webp({ quality: 82 }).toFile(`public${stillOf(id, dark).split("?")[0]}`);
   }
   console.log(id);
 }

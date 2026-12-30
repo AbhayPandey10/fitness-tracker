@@ -17,6 +17,20 @@ async function keepPage(path) {
   await cache.put(path, response);
 }
 
+/** Drops older versions of a figure file once a newer one is here. An old open page may store its version last, so the number decides. */
+async function dropOldFigures() {
+  const cache = await caches.open(CACHE);
+  const newest = new Map();
+  for (const request of await cache.keys()) {
+    const { pathname, searchParams } = new URL(request.url);
+    if (!pathname.startsWith("/figures/")) continue;
+    const version = Number(searchParams.get("v"));
+    const other = newest.get(pathname);
+    if (other) await cache.delete(other.version > version ? request : other.request);
+    if (!other || other.version <= version) newest.set(pathname, { version, request });
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(Promise.all([keepPage(OFFLINE), keepPage(WORKOUT)]).then(() => self.skipWaiting()));
 });
@@ -27,7 +41,7 @@ self.addEventListener("activate", (event) => {
 });
 // Sent from the Today screen, so the stored pages match the newest version of the app.
 self.addEventListener("message", (event) => {
-  if (event.data === "keep-workout-page") event.waitUntil(Promise.all([keepPage(OFFLINE), keepPage(WORKOUT)]).catch(() => {}));
+  if (event.data === "keep-workout-page") event.waitUntil(Promise.all([keepPage(OFFLINE), keepPage(WORKOUT)]).then(dropOldFigures).catch(() => {}));
 });
 
 /** A weak signal must not leave someone waiting mid-workout. */
