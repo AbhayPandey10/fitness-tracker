@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
-import { shapeHead } from "./figure-head.mjs";
+import { placeHead, shapeHead } from "./figure-head.mjs";
 
 const [from, wanted = "110000"] = process.argv.slice(2);
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
@@ -40,7 +40,7 @@ for (let i = 0; i < bodyCount; i++) {
 }
 
 const hair = shapeHead(position, normal, (i) => key[i] === id("skin"), bodyCount);
-eyes.v.forEach((point, i) => { const v = bodyCount + i; position.set(point, v * 3); key[v] = id("eyes"); weight[v * 8] = 1; joint[v * 8] = eyes.w[i][0][0]; });
+eyes.v.forEach((point, i) => { const v = bodyCount + i; position.set(placeHead(point), v * 3); key[v] = id("eyes"); weight[v * 8] = 1; joint[v * 8] = eyes.w[i][0][0]; });
 const eyeIndex = Uint32Array.from(eyes.f, (v) => v + bodyCount);
 
 // The head changed shape, so its surface directions are worked out again.
@@ -83,6 +83,8 @@ console.log(`${faces} to ${simple.length / 3} triangles, ${vertices} points, err
 const small = new BufferGeometry();
 small.setAttribute("position", new BufferAttribute(Float32Array.from({ length: vertices * 3 }, (_, i) => position[source[Math.floor(i / 3)] * 3 + (i % 3)]), 3));
 small.setIndex(new BufferAttribute(simple.slice(), 1));
+// Shadows only need the outline, so they get their own much lighter version of the same points.
+const [outline] = MeshoptSimplifier.simplify(simple, small.attributes.position.array, 3, 20000 * 3, 1);
 const tree = new MeshBVH(small);
 const RAYS = 48;
 const REACH = 0.9;
@@ -148,10 +150,11 @@ let lowest = 9, highest = -9;
 for (let i = 0; i < count * 3; i++) { lowest = Math.min(lowest, position[i]); highest = Math.max(highest, position[i]); }
 if (highest > 10 || lowest < -10) throw new Error(`The model is bigger than the packing allows: ${lowest} to ${highest}`);
 
-const [points, order] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), MeshoptEncoder.encodeIndexBuffer(new Uint8Array(simple.buffer, 0, simple.length * 4), simple.length, 4)];
+const encode = (list) => MeshoptEncoder.encodeIndexBuffer(new Uint8Array(list.buffer, list.byteOffset, list.length * 4), list.length, 4);
+const [points, order, shadow] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), encode(simple), encode(outline)];
 const to = "public/figures/model";
 mkdirSync(to, { recursive: true });
-writeFileSync(`${to}/body.bin`, Buffer.concat([points, order]));
+writeFileSync(`${to}/body.bin`, Buffer.concat([points, order, shadow]));
 const short = (list) => list.map((value) => Number(value.toFixed(4)));
-writeFileSync(`${to}/body.json`, JSON.stringify({ vertices, indices: simple.length, points: points.length, position: POSITION, fibre: FIBRE, keys, bones: model.bones.map(({ n: name, p, h, t }) => ({ name, parent: p, head: short(h), tail: short(t) })) }));
-console.log(`${((points.length + order.length) / 1e6).toFixed(2)} MB`);
+writeFileSync(`${to}/body.json`, JSON.stringify({ vertices, indices: simple.length, points: points.length, order: order.length, outline: outline.length, position: POSITION, fibre: FIBRE, keys, bones: model.bones.map(({ n: name, p, h, t }) => ({ name, parent: p, head: short(h), tail: short(t) })) }));
+console.log(`${((points.length + order.length + shadow.length) / 1e6).toFixed(2)} MB`);

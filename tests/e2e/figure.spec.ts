@@ -16,7 +16,7 @@ test("a live figure loads, pauses and turns", async ({ page }) => {
   await page.mouse.move(area.x + 100, area.y + 100);
   await page.mouse.down();
   await page.mouse.move(area.x + 150, area.y + 100, { steps: 5 });
-  expect(await turn()).toBeCloseTo(start + 35, 0);
+  expect(await turn()).toBeCloseTo(start + 50, 0);
   await page.mouse.move(area.x + 100, area.y + 100, { steps: 5 });
   expect(await turn()).toBeCloseTo(start, 0);
   await page.waitForTimeout(150);

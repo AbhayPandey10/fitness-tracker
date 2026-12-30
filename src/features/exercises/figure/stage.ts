@@ -1,4 +1,4 @@
-import { AmbientLight, Color, DirectionalLight, Group, HalfFloatType, Mesh, MeshBasicMaterial, NeutralToneMapping, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
+import { AmbientLight, Color, DirectionalLight, Group, HalfFloatType, Mesh, MeshBasicMaterial, NeutralToneMapping, type Object3D, OrthographicCamera, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, BackSide, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
 import { loadBody, type Body, type Muscles } from "./body";
 import type { Move } from "./moves";
 import { PROPS, type Prop } from "./props";
@@ -49,7 +49,10 @@ export class Stage {
   private turn = 0;
   private spin = 0;
   private playing = true;
+  private readonly sharpest = Math.min(2, devicePixelRatio);
   private quality = 2;
+  private first = 0;
+  private settled = false;
   private slow: number[] = [];
   /** Called when the phone takes the drawing surface back, which happens after a long time in the background. */
   onLost: () => void = () => {};
@@ -62,7 +65,7 @@ export class Stage {
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.quality = Math.min(2.5, devicePixelRatio);
+    this.quality = this.sharpest;
     const maker = new PMREMGenerator(this.renderer);
     this.scene.environment = maker.fromScene(room(), 0.03).texture;
     maker.dispose();
@@ -80,7 +83,7 @@ export class Stage {
   static async open() {
     const stage = new Stage();
     stage.body = await loadBody();
-    stage.holder.add(stage.body.mesh);
+    stage.holder.add(stage.body.mesh, stage.body.outline);
     return stage;
   }
 
@@ -148,8 +151,8 @@ export class Stage {
     this.turn += degrees;
     this.spin = speed;
     this.aim();
-    if (!this.frame) this.draw();
-    if (speed) this.start();
+    // One picture per screen refresh, however many touches arrive in between.
+    this.start();
   }
 
   /** Moves to an exact moment, for still pictures and tests. */
@@ -236,12 +239,13 @@ export class Stage {
 
   private draw() {
     if (!this.move) return;
-    this.floor.update(this.renderer, this.scene, this.holder);
+    this.floor.update(this.renderer, this.scene, this.holder, this.body.mesh);
     this.renderer.render(this.scene, this.camera);
   }
 
   /** Lowers sharpness, then shadows, then gives up, on phones that can't keep up. Smooth matters more than sharp. */
   private watch(gap: number) {
+    if (this.settled) return;
     this.slow.push(gap);
     const lasted = this.slow.reduce((sum, one) => sum + one, 0);
     if (this.slow.length < 8 || (this.slow.length < 45 && lasted < 1500)) return;
@@ -249,13 +253,19 @@ export class Stage {
     this.slow = [];
     if (middle < 21) return;
     if (middle > 120) return this.onSlow();
-    if (this.quality > 1.25) {
-      this.quality = Math.max(1.25, this.quality - 0.5);
-      const { x, y } = this.renderer.getSize(new Vector2());
-      this.renderer.setPixelRatio(this.quality);
-      this.renderer.setSize(x, y, false);
-    } else if (this.key.castShadow) this.key.castShadow = false;
-    else if (middle > 55) this.onSlow();
+    this.first ||= middle;
+    if (this.quality > 1.25) return this.sharpen(Math.max(1.25, this.quality - 0.5));
+    if (this.key.castShadow) { this.key.castShadow = false; return; }
+    if (middle > 55) return this.onSlow();
+    // Battery savers limit every page to 30 pictures a second. Drawing less didn't help, so bring the quality back.
+    this.settled = true;
+    if (middle > this.first * 0.85) { this.key.castShadow = true; this.sharpen(this.sharpest); }
+  }
+  private sharpen(quality: number) {
+    this.quality = quality;
+    const { x, y } = this.renderer.getSize(new Vector2());
+    this.renderer.setPixelRatio(quality);
+    this.renderer.setSize(x, y, false);
   }
 }
 
@@ -292,7 +302,7 @@ class FloorShadow {
     this.plane.position.y = 0.01;
   }
 
-  update(renderer: WebGLRenderer, scene: Scene, figure: Group) {
+  update(renderer: WebGLRenderer, scene: Scene, figure: Group, detailed: Object3D) {
     this.plane.material.uniforms.strength!.value = this.strength;
     const shadows = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
@@ -301,11 +311,13 @@ class FloorShadow {
     scene.environment = null;
     alone.overrideMaterial = this.depth;
     const parent = figure.parent!;
+    detailed.visible = false;
     alone.add(figure);
     renderer.setRenderTarget(this.targets[0]!);
     renderer.clear();
     renderer.render(alone, this.camera);
     parent.add(figure);
+    detailed.visible = true;
     for (const [from, to, x, y] of [[0, 1, 1, 0], [1, 0, 0, 1], [0, 1, 0.5, 0], [1, 0, 0, 0.5]] as const) {
       this.blur.uniforms.map!.value = this.targets[from]!.texture;
       this.blur.uniforms.step!.value.set((x * 1.6) / 192, (y * 1.6) / 192);

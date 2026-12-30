@@ -1,15 +1,15 @@
-import { Bone, BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, MeshStandardMaterial, Skeleton, SkinnedMesh, type IUniform } from "three";
+import { Bone, BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, type IUniform } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MODEL_FILES } from "./moves";
 import { Rig, type BoneData, type Solved } from "./rig";
 
-type Head = { vertices: number; indices: number; points: number; position: number; fibre: number; keys: string[]; bones: BoneData[] };
+type Head = { vertices: number; indices: number; points: number; order: number; outline: number; position: number; fibre: number; keys: string[]; bones: BoneData[] };
 const STRIDE = 32;
 /** Which parts of the model light up for each layer name in the muscle map. */
 export type Muscles = { main: readonly string[]; help: readonly string[] };
 
 /** The one body every exercise shares. */
-export type Body = { rig: Rig; mesh: SkinnedMesh; uniforms: { effort: IUniform<number> }; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
+export type Body = { rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh; uniforms: { effort: IUniform<number> }; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
 
 export async function loadBody(): Promise<Body> {
   const [head, data] = await Promise.all([
@@ -21,7 +21,9 @@ export async function loadBody(): Promise<Body> {
   const points = new Uint8Array(count * STRIDE);
   MeshoptDecoder.decodeVertexBuffer(points, count, STRIDE, new Uint8Array(data, 0, head.points));
   const index = new Uint32Array(head.indices);
-  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer), head.indices, 4, new Uint8Array(data, head.points));
+  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(index.buffer), head.indices, 4, new Uint8Array(data, head.points, head.order));
+  const light = new Uint32Array(head.outline);
+  MeshoptDecoder.decodeIndexBuffer(new Uint8Array(light.buffer), head.outline, 4, new Uint8Array(data, head.points + head.order));
 
   const view = new DataView(points.buffer);
   const make = <T extends Float32Array | Int8Array | Uint8Array | Uint16Array>(array: T, size: number, read: (at: number, k: number) => number) => {
@@ -50,10 +52,18 @@ export async function loadBody(): Promise<Body> {
   mesh.add(...bones);
   mesh.bind(new Skeleton(bones, rig.bones.map(({ head: at }) => new Matrix4().makeTranslation(-at.x, -at.y, -at.z))), new Matrix4());
   mesh.frustumCulled = false;
-  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.receiveShadow = true;
+  // The light version only throws shadows. It shares its points and bones with the figure and is never seen itself.
+  const simple = new BufferGeometry();
+  simple.setIndex(new BufferAttribute(light, 1));
+  for (const name of ["position", "normal", "skinIndex", "skinWeight"]) simple.setAttribute(name, geometry.getAttribute(name));
+  const outline = new SkinnedMesh(simple, new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  outline.bind(mesh.skeleton, new Matrix4());
+  outline.frustumCulled = false;
+  outline.castShadow = true;
 
   return {
-    rig, mesh, uniforms,
+    rig, mesh, outline, uniforms,
     pose: (solved) => rig.bones.forEach(({ name }, i) => { bones[i]!.position.copy(solved.pos[name]!); bones[i]!.quaternion.copy(solved.rot[name]!); }),
     light: ({ main, help }) => {
       const level = head.keys.map((key) => (main.includes(key) ? 2 : help.includes(key) ? 1 : 0));
@@ -93,18 +103,22 @@ vec3 tone = mix(vec3(.50, .495, .49), vec3(.74, .73, .715), tendon);
 tone *= 1. + line * .42;
 tone = mix(tone, vec3(.43, .42, .415), skin);
 // Face: light stubble, eyebrows, lips and eyes. Hair follows the same strands as its shape.
-vec3 face = vec3(abs(vRest.x), vRest.yz);
-float head = skin * step(6.6, face.y), hair = smoothstep(.2, .8, vLit.z) * head;
-float stubble = head * smoothstep(7.72, 7.45, face.y - .35 * smoothstep(.35, .62, face.x)) * smoothstep(.55, .85, face.z) * (1. - smoothstep(.1, .02, abs(face.y - 7.42)) * smoothstep(.27, .2, face.x) * step(1.3, face.z));
-tone = mix(tone, tone * (.70 + .16 * noise(vRest * 60.)), stubble * .8);
-float arch = 8.335 + .055 * smoothstep(.1, .44, face.x) - .085 * smoothstep(.42, .62, face.x);
-float brow = head * smoothstep(1., .55, abs(face.y - arch) / mix(.062, .034, smoothstep(.2, .58, face.x)) + .25 * noise(vRest * vec3(70., 25., 25.))) * smoothstep(.10, .15, face.x) * smoothstep(.60, .52, face.x) * step(1., face.z);
-tone = mix(tone, vec3(.055, .052, .05), brow * .9);
-float across = vRest.x + .32 * vRest.z + .05 * sin(vRest.z * 5. + vRest.x * 3.);
-float strand = noise(vec3(across * 38., vRest.z * 3., vRest.y * 2.)) * .6 + noise(vec3(across * 90., vRest.z * 5., vRest.y * 3.)) * .4;
+// These are measured on the head before it was sized to the body, so the size is taken out first.
+vec3 full = vec3(vRest.x, 6.6 + (vRest.y + .13 - 6.6) / .93, .6 + (vRest.z - .6) / .93); full.x /= .93;
+vec3 face = vec3(abs(full.x), full.yz);
+float head = skin * step(6.5, vRest.y), hair = smoothstep(.2, .8, vLit.z) * head, ball = step(.5, vLit.w);
+if (head > .01) {
+float stubble = head * smoothstep(7.8, 7.5, face.y - .3 * smoothstep(.35, .62, face.x)) * smoothstep(.55, .85, face.z) * (1. - smoothstep(.1, .02, abs(face.y - 7.47)) * smoothstep(.27, .2, face.x) * step(1.3, face.z));
+tone = mix(tone, tone * (.70 + .16 * noise(full * 60.)), stubble * .42);
+float arch = 8.325 + .035 * smoothstep(.1, .44, face.x) - .06 * smoothstep(.42, .62, face.x);
+float brow = head * smoothstep(1., .55, abs(face.y - arch) / mix(.054, .036, smoothstep(.2, .58, face.x)) + .25 * noise(full * vec3(70., 25., 25.))) * smoothstep(.10, .15, face.x) * smoothstep(.60, .52, face.x) * step(1., face.z);
+tone = mix(tone, vec3(.055, .052, .05), brow * .82);
+float across = full.x + .32 * full.z + .05 * sin(full.z * 5. + full.x * 3.);
+float strand = noise(vec3(across * 38., full.z * 3., full.y * 2.)) * .6 + noise(vec3(across * 90., full.z * 5., full.y * 3.)) * .4;
 tone = mix(tone, vec3(.052, .048, .045) * (.45 + 1.25 * strand), hair * mix(.42, 1., smoothstep(7.95, 8.75, face.y)));
-float ball = step(.5, vLit.w), gaze = distance(face.xy, vec2(.293, 8.222));
+float gaze = distance(face.xy, vec2(.293, 8.222));
 tone = mix(tone, mix(mix(vec3(.02), vec3(.16, .17, .18), smoothstep(.024, .032, gaze)), vec3(.62, .61, .60), smoothstep(.066, .078, gaze)), ball);
+}
 // Close-fitting briefs, cut high so they never cover a thigh muscle. Working glutes show through them.
 float hem = -.55 + .85 * abs(vRest.x), top = 1.15 - .1 * vRest.z;
 float wear = smoothstep(hem - .02, hem + .02, vRest.y) * smoothstep(top + .02, top - .02, vRest.y) * step(abs(vRest.x), 2.35);

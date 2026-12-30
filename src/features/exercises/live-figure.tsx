@@ -22,7 +22,7 @@ let tooSlow = false;
 const isDark = () => { const chosen = document.documentElement.dataset.theme; return chosen ? chosen === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
 
 /** Degrees turned for each pixel dragged, so the near side of the figure keeps up with the finger. */
-const TURN = 0.7;
+const TURN = 1;
 
 /** An exercise performed live in 3D. Tap to pause, drag sideways to turn. A still picture stands in until it is ready. */
 export function LiveFigure({ id, label, primary, secondary, onFail, className = "" }: { id: string; label: string; primary: Muscle[]; secondary: Muscle[]; onFail: () => void; className?: string }) {
@@ -102,7 +102,7 @@ export function LiveFigure({ id, label, primary, secondary, onFail, className = 
         const now = drag.current;
         if (!now) return;
         const by = event.clientX - now.x;
-        if (!now.moved && Math.abs(by) < 4) return;
+        if (!now.moved && Math.abs(by) < 3) return;
         if (!now.moved) { now.moved = dragged.current = true; event.currentTarget.setPointerCapture(event.pointerId); }
         now.speed = now.speed * 0.6 + ((by * TURN) / Math.max(1, event.timeStamp - now.at)) * 1000 * 0.4;
         stage.current?.rotate(by * TURN);

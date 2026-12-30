@@ -13,7 +13,7 @@ export type Move = {
 };
 
 /** Change the number whenever the model changes, so phones fetch the new one. */
-export const MODEL_FILES = ["/figures/model/body.json?v=2", "/figures/model/body.bin?v=2"] as const;
+export const MODEL_FILES = ["/figures/model/body.json?v=3", "/figures/model/body.bin?v=3"] as const;
 /** The first moment of a movement, shown while the model loads. */
 export const stillOf = (id: string, dark: boolean) => `/figures/model/${id}${dark ? "-dark" : ""}.webp`;
 

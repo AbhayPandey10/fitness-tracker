@@ -6,18 +6,28 @@ const bump = (x, y, z, [cx, cy, cz], [rx, ry, rz]) => Math.exp(-(((x - cx) / rx)
 const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const wave = (t) => { const i = Math.floor(t); const f = t - i; const s = f * f * (3 - 2 * f); return hash(i) * (1 - s) + hash(i + 1) * s; };
 
-/** Where, how wide, and which way each part of the face moves. */
+/** Where, how wide, and which way each part of the face moves. Small steps: the plain head already has good bones. */
 const FACE = [
-  { at: [0.6, 7.38, 0.95], size: [0.3, 0.24, 0.34], by: [0.055, -0.05, 0.02] }, // corner of the jaw
-  { at: [0.42, 7.12, 1.2], size: [0.24, 0.17, 0.3], by: [0.07, -0.035, 0.03] }, // jaw line
-  { at: [0.17, 7.03, 1.45], size: [0.17, 0.15, 0.28], by: [0.065, -0.035, 0.085] }, // chin
-  { at: [0, 7.03, 1.5], size: [0.14, 0.14, 0.26], by: [0, -0.03, 0.07] },
-  { at: [0.6, 7.98, 1.12], size: [0.17, 0.13, 0.26], by: [0.04, 0.015, 0.045] }, // cheekbone
-  { at: [0.53, 7.6, 1.25], size: [0.15, 0.15, 0.24], by: [-0.022, 0, -0.015] }, // hollow under it
-  { at: [0.3, 8.41, 1.5], size: [0.24, 0.075, 0.2], by: [0, -0.035, 0.06] }, // brow
-  { at: [0, 7.98, 1.7], size: [0.09, 0.2, 0.2], by: [0, 0, 0.02] }, // bridge of the nose
-  { at: [0, 7.4, 1.6], size: [0.2, 0.05, 0.16], by: [0, -0.006, 0.025] }, // lower lip
+  { at: [0.57, 7.42, 0.9], size: [0.2, 0.16, 0.26], by: [0.015, -0.04, 0] }, // corner of the jaw
+  { at: [0.15, 7.03, 1.45], size: [0.15, 0.13, 0.25], by: [0.045, -0.015, 0.07] }, // chin
+  { at: [0, 7.03, 1.5], size: [0.12, 0.12, 0.24], by: [0, -0.012, 0.055] },
+  { at: [0.6, 8.0, 1.12], size: [0.17, 0.12, 0.26], by: [0.03, 0.01, 0.035] }, // cheekbone
+  { at: [0.5, 7.62, 1.25], size: [0.17, 0.17, 0.26], by: [-0.018, 0, -0.006] }, // softer hollow under it
+  { at: [0.3, 8.41, 1.5], size: [0.24, 0.075, 0.2], by: [0, -0.03, 0.05] }, // brow
+  { at: [0.12, 7.88, 1.68], size: [0.1, 0.16, 0.2], by: [-0.018, 0, 0] }, // narrower nose
+  { at: [0, 7.4, 1.6], size: [0.2, 0.05, 0.16], by: [0, -0.004, 0.018] }, // lower lip
 ];
+
+/** The head is a little smaller than the source, for an athletic build about seven and a half heads tall. */
+export const HEAD = { size: 0.93, drop: 0.13, y: 6.6, z: 0.6 };
+/** Shortens the long lower face, narrows it towards the chin, then sizes the whole head. Works on neck, skin and eyes alike, so nothing separates. */
+export function placeHead([x, y, z]) {
+  const front = smooth(0.55, 1.0, z);
+  const narrow = 1 - 0.065 * smooth(7.85, 7.1, y) * smooth(6.5, 6.95, y) * (0.45 + 0.55 * front);
+  const lift = y > 6.95 ? 0.12 * Math.max(0, 7.78 - y) : 0.0996 * smooth(6.1, 6.95, y);
+  const size = 1 - (1 - HEAD.size) * smooth(6.4, 7.1, y);
+  return [x * narrow * size, HEAD.y + (y + lift - HEAD.y) * size - HEAD.drop * smooth(5.95, 7, y), HEAD.z + (z - HEAD.z) * size];
+}
 
 /** The lowest point of the hair: over the forehead, down to a sideburn, up around the ear, down to the nape. */
 const LINE = [[-0.6, 7.72], [0.0, 7.76], [0.24, 8.3], [0.56, 8.38], [0.72, 8.1], [0.84, 8.12], [1.0, 8.5], [1.16, 8.8], [1.34, 8.86], [2, 8.86]];
@@ -35,7 +45,7 @@ export function shapeHead(position, normal, isSkin, count) {
     if (y < 6 || Math.abs(x) > 1.3) continue;
     const side = Math.sign(x) || 1;
     // A thicker neck, blended into the shoulders and the jaw.
-    const neck = 0.11 * smooth(6.1, 6.6, y) * (1 - smooth(7.2, 7.7, y)) * (1 - smooth(0.75, 1.2, Math.abs(x)));
+    const neck = 0.05 * smooth(6.1, 6.6, y) * (1 - smooth(7.2, 7.7, y)) * (1 - smooth(0.75, 1.2, Math.abs(x)));
     x *= 1 + neck;
     z = 0.55 + (z - 0.55) * (1 + neck * 0.5);
     if (isSkin(i) && y > 6.7) {
@@ -49,7 +59,7 @@ export function shapeHead(position, normal, isSkin, count) {
       }
       // Narrower, more focused eyes.
       const eye = bump(...from, [0.29, 8.22, 1.42], [0.2, 0.085, 0.2]);
-      y += (8.215 - from[1]) * 0.24 * eye;
+      y += (8.215 - from[1]) * 0.2 * eye;
       x = side * sideways;
 
       const line = hairline(from[0], from[2]);
@@ -64,7 +74,7 @@ export function shapeHead(position, normal, isSkin, count) {
         const lock = Math.abs(wave(across * 7.5 + 40) - 0.5) * 2;
         const strand = wave(across * 24 + 9) - 0.5;
         const fade = 0.004 + 0.035 * smooth(8.2, 8.75, from[1]);
-        const height = much * (fade + top * (0.17 + 0.17 * front + 0.1 * (lock - 0.4) + 0.045 * strand));
+        const height = much * (fade + top * (0.1 + 0.13 * front + 0.075 * (lock - 0.4) + 0.035 * strand));
         const [nx, ny, nz] = [normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]];
         const lift = top * 0.6;
         x += height * (nx * (1 - lift) + lift * 0.22);
@@ -72,7 +82,7 @@ export function shapeHead(position, normal, isSkin, count) {
         z += height * (nz * (1 - lift) + lift * (0.05 + 0.4 * front));
       }
     }
-    position[i * 3] = x; position[i * 3 + 1] = y; position[i * 3 + 2] = z;
+    position.set(placeHead([x, y, z]), i * 3);
   }
   return hair;
 }
