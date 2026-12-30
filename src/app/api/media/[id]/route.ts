@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 
 /** A person's own picture or video, for them only. Safari asks for videos in pieces, so ranges are supported. */
-export async function GET(request: Request, { params }: RouteContext<"/api/uploads/[id]">) {
+export async function GET(request: Request, { params }: RouteContext<"/api/media/[id]">) {
   const user = await getUser();
   const file = user && (await db().upload.findFirst({ where: { id: (await params).id, ownerId: user.id } }));
   if (!file) return new Response(null, { status: 404 });

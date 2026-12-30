@@ -39,7 +39,7 @@ export async function saveMedia(userId: string, exerciseId: string, bytes: Buffe
     await tx.upload.deleteMany({ where: { exerciseId } });
     await tx.exerciseMedia.deleteMany({ where: { exerciseId } });
     const upload = await tx.upload.create({ data: { ownerId: userId, exerciseId, type, bytes: new Uint8Array(bytes) }, select: { id: true } });
-    await tx.exerciseMedia.create({ data: { exerciseId, kind: type.startsWith("video") ? "video" : "image", src: `/api/uploads/${upload.id}`, credit: "Added by the person who uses it", licence: "Private" } });
+    await tx.exerciseMedia.create({ data: { exerciseId, kind: type.startsWith("video") ? "video" : "image", src: `/api/media/${upload.id}`, credit: "Added by the person who uses it", licence: "Private" } });
     return "saved" as const;
   }, { timeout: 30_000 });
 }
