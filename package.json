@@ -3,5 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": { "scan": "node scripts/scan.mjs" }
+  "scripts": {
+    "scan": "node scripts/scan.mjs",
+    "designs": "node design/serve.mjs",
+    "designs:check": "node design/check.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/saira": "^6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6"
+  }
 }

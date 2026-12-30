@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atlas direction</title><link rel="stylesheet" href="base.css"><style>
+@font-face{font-family:Schib;src:url(assets/schibsted-grotesk-latin-wght-normal.woff2);font-weight:400 900}
+:root{--plate:#dfe4e3;--paper:#f8f9f8;--ink:#15191a;--mute:#566062;--rule:#c3caca;--act:#0b5547;color-scheme:light}
+body{font-variant-numeric:normal;font-family:Schib,Helvetica,Arial,sans-serif;background:var(--paper);color:var(--ink)}
+#today{padding-bottom:84px}
+.plate{background:var(--plate);padding:14px 18px 0;position:relative}
+.top{display:flex;justify-content:space-between;font-size:15px}
+h1{font-size:clamp(38px,11.4vw,50px);line-height:.98;font-weight:750;letter-spacing:-.035em;margin:12px 0 14px}
+.fig{position:relative;margin-inline:-18px;aspect-ratio:390/382;overflow:hidden}
+.fig img{position:absolute;width:86%;left:9%;top:0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;stroke:var(--ink);stroke-width:1}
+.fig circle{fill:var(--ink);stroke:var(--plate);stroke-width:1.5}
+.lab{position:absolute;font-size:14.5px;line-height:1.2;font-weight:650;min-height:44px;padding-bottom:4px;width:34%;text-align:left;display:flex;flex-direction:column;justify-content:flex-end}
+.lab span{display:block;font-weight:450;font-size:14px;margin-top:2px}
+.lab.r{text-align:right}
+.start{display:flex;justify-content:space-between;align-items:center;background:var(--act);color:#fff;padding:0 18px;height:68px;font-size:20px;font-weight:700}
+.start span{font-weight:450;font-size:15px}
+section{padding:22px 18px 20px;border-bottom:1px solid var(--rule)}
+.left{display:flex;align-items:baseline;gap:9px}
+.left b{font-size:46px;font-weight:750;letter-spacing:-.04em;line-height:1}
+.mac{display:grid;grid-template-columns:76fr 171fr 58fr;gap:3px;margin-top:16px}
+.mac div{border-top:9px solid var(--ink);padding-top:7px;font-size:14px;color:var(--mute);white-space:nowrap}
+.mac b{display:block;color:var(--ink);font-size:19px;line-height:1.15}
+.mac div:first-child{border-color:var(--act)}.mac div:last-child{border-color:#98a3a3}
+.meal{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.meal h2{font-size:22px;letter-spacing:-.02em;line-height:1.15}
+.meal p{color:var(--mute);font-size:15px}
+.btn{border:1.5px solid var(--ink);height:48px;padding:0 18px;font-weight:650;border-radius:3px;grid-row:span 2}
+.water{display:flex;justify-content:space-between;align-items:center;padding-block:12px}
+.credit{padding:16px 18px;color:var(--mute)}
+nav.tabs{background:var(--paper);border-top:1px solid var(--rule);color:var(--mute)}nav.tabs [aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--ink)}
+#player{display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 18px;height:50px;background:var(--plate);font-size:15px}
+.bar a{width:44px;height:44px;display:grid;place-items:center}
+.stage{background:var(--plate);position:relative;flex:1 1 200px;min-height:200px;overflow:hidden;display:grid;place-items:end center;container-type:size}
+.sq{position:relative;width:min(100cqw,100cqh - 40px);aspect-ratio:1}.sq svg{position:absolute;inset:0;overflow:visible;stroke:var(--ink);pointer-events:none}.sq svg path{stroke-width:1px;vector-effect:non-scaling-stroke}.sq circle{fill:var(--ink);stroke:none}
+.stage [data-strip]{width:100%}
+.sq p{position:absolute;bottom:calc(100% + 9px);font-size:15px;font-weight:650;line-height:1}.sq p span{font-weight:450}
+.name{padding:14px 18px 10px;display:flex;justify-content:space-between;gap:10px;align-items:start}
+.name h1{font-size:27px;line-height:1.04;margin:0}
+.tier{flex:none;display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;white-space:nowrap;padding-top:4px}
+.tier svg{flex:none;width:19px;height:21px;stroke:none}
+.sets{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 18px}
+.sets li{border-top:5px solid var(--rule);padding-top:5px;font-size:14px;color:var(--mute)}
+.sets [data-state=done]{border-color:var(--act)}.sets [data-state=now]{border-color:var(--ink);color:var(--ink);font-weight:650}
+.dial{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;margin:0 18px;border-bottom:1px solid var(--rule);height:80px}
+.dial button{height:60px;border:1.5px solid var(--ink);border-radius:3px;display:grid;place-items:center}
+.dial button svg{width:24px;height:24px;stroke-width:2.4}
+.dial div{text-align:center;font-size:17px;color:var(--mute)}
+.dial b{font-variant-numeric:tabular-nums;font-size:54px;line-height:1;letter-spacing:-.045em;font-weight:750;color:var(--ink);margin-right:7px}
+.foot{display:grid;grid-template-columns:104px 1fr;margin-top:12px}
+.rest{background:linear-gradient(var(--ink) 0 0) 0 100%/100% calc(var(--rest,1)*100%) no-repeat #495254;color:#fff;display:grid;align-content:center;padding-left:18px;font-size:14px;line-height:1.15}
+.rest b{font-variant-numeric:tabular-nums;font-size:29px;letter-spacing:-.03em;font-weight:700}
+.go{background:var(--act);color:#fff;height:76px;font-size:22px;font-weight:700}
+</style></head><body><main id="today">
+<div class="plate"><div class="top"><span>Wed 30 December</span><span>6-week streak</span></div><h1>Back and biceps</h1>
+<div class="fig"><img src="assets/back-crop.webp" alt="Back view of the muscular figure. Lats and mid back in red, rear shoulders and forearms in lighter red.">
+<svg viewBox="0 0 390 382" aria-hidden="true"><path d="M18 48H142L196 128M18 108H98L132 124M372 48H268L245 196M18 374H124L193 224"/><path d="M372 104H332L318 158" stroke-dasharray="4 3"/><circle cx="318" cy="158" r="3.500" style="fill:var(--plate);stroke:var(--ink)"/><circle cx="196" cy="128" r="3.500"/><circle cx="132" cy="124" r="3.500"/><circle cx="245" cy="196" r="3.500"/><circle cx="193" cy="224" r="3.500"/></svg>
+<button class="lab" style="left:18px;bottom:87.4%">Backpack row<span>3 × 8–12</span></button><button class="lab" style="left:18px;bottom:71.7%">Face pull<span>3 × 15–20</span></button><button class="lab r" style="right:18px;bottom:87.4%">Pull-up<span>3 × 4–8</span></button><button class="lab r" style="right:18px;bottom:72.8%">Band curl<span>3 × 10–12</span></button><button class="lab" style="left:18px;bottom:2%;width:29%">Straight-arm pulldown<span>3 × 12–15</span></button></div></div>
+<a class="start" href="#player">Start workout<span>15 sets, 48 min</span></a>
+<section><p class="left"><b>1,380</b> kcal left to eat today</p><div class="mac"><div><b>76 g</b>protein</div><div><b>171 g</b>carbs</div><div><b>43 g</b>fat</div></div></section>
+<section class="meal"><h2>Soya curry and rice</h2><button class="btn" data-log>Log lunch</button><p>640 kcal, 35 g protein. Covers nearly half the protein you have left.</p></section>
+<section class="water"><span><b data-litres>1.25</b> of 2.5 L water</span><button class="btn" data-water>Add 250 ml</button></section>
+<p class="credit">Muscle anatomy adapted from BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</p></main>
+<main id="player" hidden><div class="bar"><span>Exercise 2 of 5</span><a href="#today" aria-label="Close workout"><svg viewBox="0 0 24 24" width="24"><path d="M5 5l14 14M19 5L5 19"/></svg></a></div>
+<div class="stage"><div class="sq"><button data-strip aria-label="Pause movement"></button><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 -1.500H42L46 12M92 -1.500H72L66 20"/><circle cx="46" cy="12" r="1.100"/><circle cx="66" cy="20" r="1.100"/></svg><p style="left:14%">Mid back</p><p style="right:8%">Lats</p></div></div>
+<div class="name"><h1>One-arm backpack row</h1><span class="tier"><svg viewBox="0 0 19 21"><path d="M0 0h19v13l-9.500 8L0 13z" fill="#8a5a34"/><path d="M4 8h11M4 12h11" stroke="#fff" stroke-width="2"/></svg>Bronze</span></div>
+<ol class="sets" data-sets><li>12 kg × 11</li><li>last 12 × 10</li><li>last 12 × 9</li></ol>
+<div class="dial"><button data-step="kg:-1" aria-label="Less weight"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><div><b data-v="kg"></b>kg</div><button data-step="kg:1" aria-label="More weight"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button></div>
+<div class="dial"><button data-step="reps:-1" aria-label="Fewer reps"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><div><b data-v="reps"></b>reps</div><button data-step="reps:1" aria-label="More reps"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button></div>
+<div class="foot"><div class="rest" role="timer">Rest<b data-rest></b></div><button class="go" data-finish></button></div></main>
+<nav class="tabs" aria-label="Main"></nav><script src="proto.js"></script><script>const sync=()=>$("nav.tabs").hidden=location.hash==="#player";document.addEventListener("screen",sync);route();paint();tick()</script></body></html>
