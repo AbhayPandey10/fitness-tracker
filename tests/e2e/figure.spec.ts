@@ -16,9 +16,11 @@ test("a live figure loads, pauses and turns", async ({ page }) => {
   await page.mouse.move(area.x + 100, area.y + 100);
   await page.mouse.down();
   await page.mouse.move(area.x + 150, area.y + 100, { steps: 5 });
-  expect(await turn()).toBeCloseTo(start + 50, 0);
+  // It may run a few degrees ahead of a moving finger, and rests exactly under it.
+  expect(Math.abs((await turn()) - start - 50)).toBeLessThanOrEqual(5.1);
+  await expect.poll(turn).toBeCloseTo(start + 50, 0);
   await page.mouse.move(area.x + 100, area.y + 100, { steps: 5 });
-  expect(await turn()).toBeCloseTo(start, 0);
+  await expect.poll(turn).toBeCloseTo(start, 0);
   await page.waitForTimeout(150);
   await page.mouse.up();
   await figure.click();

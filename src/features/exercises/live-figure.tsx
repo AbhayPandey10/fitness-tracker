@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Muscle } from "./catalog";
+import { ahead, settle, type Touch } from "./figure/ahead";
 import { stillOf, type LiveId } from "./figure/live";
 import type { MOVES } from "./figure/moves";
 import type { Stage } from "./figure/stage";
@@ -45,7 +46,7 @@ const TURN = 1;
 export function LiveFigure({ id, label, primary, secondary, onFail, className = "" }: { id: LiveId; label: string; primary: Muscle[]; secondary: Muscle[]; onFail: () => void; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);
   const stage = useRef<Stage | null>(null);
-  const drag = useRef<{ finger: number; x: number; at: number; speed: number; moved: boolean } | null>(null);
+  const drag = useRef<{ finger: number; last: [Touch, Touch, Touch]; speed: number; moved: boolean; guess: number; resting: boolean } | null>(null);
   const dragged = useRef(false);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(true);
@@ -128,13 +129,31 @@ export function LiveFigure({ id, label, primary, secondary, onFail, className = 
     setPlaying(!playing);
     if (taken.current) { taken.current = false; setAttempt((count) => count + 1); } else stage.current?.play(!playing);
   };
+  /** Turns to where the finger is, plus a guess of where it is going. The guess is always given back, so the figure ends exactly under the finger. */
+  const follow = (by: number, guess: number) => {
+    const now = drag.current!;
+    const change = by + guess - now.guess;
+    if (change) stage.current?.rotate(change * TURN);
+    now.guess = guess;
+  };
+  const rest = (time: number) => {
+    const now = drag.current;
+    if (!now) return;
+    const guess = settle(now.guess, time - now.last[2].at);
+    if (guess !== now.guess) follow(0, guess);
+    now.resting = guess !== 0;
+    if (guess) requestAnimationFrame(rest);
+  };
   const still = (dark: boolean) => <span className={`absolute inset-0 bg-contain bg-center bg-no-repeat ${dark ? "still-dark" : "still-light"}`} style={{ backgroundImage: `url(${stillOf(id, dark)})` }} />;
   return (
     <button
       type="button" onClick={toggle} aria-pressed={!playing} aria-label={`${playing ? "Pause" : "Play"} movement. ${label} Drag, or use the arrow keys, to turn the figure.`} data-figure={ready ? "live" : "still"}
       onPointerDown={(event) => {
         if (drag.current && !event.isPrimary) return;
-        drag.current = { finger: event.pointerId, x: event.clientX, at: event.timeStamp, speed: 0, moved: false };
+        // A new press after a lift nobody told us about.
+        if (drag.current) follow(0, 0);
+        const start = { x: event.clientX, at: event.timeStamp };
+        drag.current = { finger: event.pointerId, last: [start, start, start], speed: 0, moved: false, guess: 0, resting: false };
         // Touching a gliding figure catches it, which is not a tap to pause.
         dragged.current = stage.current?.hold() ?? false;
       }}
@@ -142,17 +161,27 @@ export function LiveFigure({ id, label, primary, secondary, onFail, className = 
         const now = drag.current;
         if (now?.finger !== event.pointerId) return;
         // Let go outside the figure, so nobody told us.
-        if (!event.buttons) { drag.current = null; stage.current?.letGo(); return; }
-        const by = event.clientX - now.x;
+        if (!event.buttons) { follow(0, 0); drag.current = null; stage.current?.letGo(); return; }
+        const [, before, last] = now.last;
+        const touch = { x: event.clientX, at: event.timeStamp };
+        const by = touch.x - last.x;
         if (!now.moved && Math.abs(by) < 3) return;
         if (!now.moved) { now.moved = dragged.current = true; event.currentTarget.setPointerCapture(event.pointerId); }
-        now.speed = now.speed * 0.6 + ((by * TURN) / Math.max(1, event.timeStamp - now.at)) * 1000 * 0.4;
-        stage.current?.rotate(by * TURN);
-        now.x = event.clientX;
-        now.at = event.timeStamp;
+        now.speed = now.speed * 0.6 + ((by * TURN) / Math.max(1, touch.at - last.at)) * 1000 * 0.4;
+        now.last = [before, last, touch];
+        follow(by, ahead(before, last, touch));
+        if (now.guess && !now.resting) { now.resting = true; requestAnimationFrame(rest); }
       }}
-      onPointerUp={(event) => { const now = drag.current; if (now?.finger !== event.pointerId) return; drag.current = null; stage.current?.letGo(now.moved && event.timeStamp - now.at < 80 && !isCalm() ? now.speed : 0); }}
-      onPointerCancel={() => { drag.current = null; dragged.current = false; stage.current?.letGo(); }}
+      onPointerUp={(event) => {
+        const now = drag.current;
+        if (now?.finger !== event.pointerId) return;
+        const speed = now.moved && event.timeStamp - now.last[2].at < 80 && !isCalm() ? now.speed : 0;
+        // A glide carries straight on from the guess.
+        if (!speed) follow(0, 0);
+        drag.current = null;
+        stage.current?.letGo(speed);
+      }}
+      onPointerCancel={() => { if (drag.current) follow(0, 0); drag.current = null; dragged.current = false; stage.current?.letGo(); }}
       onKeyDown={(event) => { dragged.current = false; const by = { ArrowLeft: -20, ArrowRight: 20 }[event.key]; if (by) { event.preventDefault(); stage.current?.rotate(by); } }}
       className={`select-none ${className.includes("touch-") ? "" : "touch-pan-y"} ${className}`}
     >
