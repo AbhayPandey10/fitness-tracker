@@ -29,6 +29,12 @@ Eight metals, each with its own cut, so shape alone tells them apart: `TierMark`
 ## Charts
 One series in `action`, unselected bars in `bar-rest`, only the selected value labelled, and a text version for screen readers. Bars start at zero.
 
+## Workout player
+Everything needed for the next set sits in the lower half of one screen that never scrolls: figure, target, two drums, one button. The drums are read from arm's length, so their numbers are the largest thing on the page. They can be dragged, tapped or typed into. Rest takes the place of the button's label and never blocks the next set. On short and sideways screens the figure shrinks first.
+
+## Muscle map
+Front and back views in the same style as the figures. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.
+
 ## Shape and space
 Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 px inside cards, 16 px between cards. Touch targets at least 44 px, main buttons 60 px. Main actions sit in the lower half of the screen.
 
