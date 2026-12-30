@@ -12,7 +12,7 @@ const phone = { viewport: { width: 390, height: 844 } };
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
-  workers: 4,
+  workers: 6,
   timeout: 30_000,
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   // Tests the real production build. Run `npm run build` first.
   webServer: {
-    command: `npx prisma migrate deploy && npx next start -p ${port}`,
+    command: `npx prisma migrate deploy && npx tsx prisma/seed.ts && npx next start -p ${port}`,
     url: `http://localhost:${port}/offline`,
     reuseExistingServer: false,
     timeout: 60_000,
