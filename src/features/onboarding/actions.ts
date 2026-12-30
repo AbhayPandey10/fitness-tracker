@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { generatePlan } from "@/features/plan/engine";
-import { loadLibrary, savePlan } from "@/features/plan/save";
+import { loadLibrary, lockUser, savePlan } from "@/features/plan/save";
 import type { PlanInput } from "@/features/plan/types";
 import { dayIn } from "@/lib/days";
 import { db } from "@/lib/db";
@@ -44,7 +44,7 @@ async function complete(userId: string, today: string, { you, shape, goal, level
   await db().$transaction(
     async (tx) => {
       // One person finishing twice at once must not mix two plans.
-      await tx.$queryRaw`SELECT 1 FROM "user" WHERE id = ${userId} FOR UPDATE`;
+      await lockUser(tx, userId);
       const repeat = (await tx.plan.count({ where: { userId } })) > 0;
       const library = await loadLibrary(tx, userId);
       const known = new Set(library.map((exercise) => exercise.id));

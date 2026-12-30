@@ -22,6 +22,8 @@ const LEVELS: Record<Experience, { aim: number[]; cap: number[]; sets: number[];
   steady: { aim: [2, 3, 3], cap: [4, 4, 5], sets: [3, 4, 4], weeklyMax: 20 },
   advanced: { aim: [3, 3, 4], cap: [5, 5, 6], sets: [4, 4, 5], weeklyMax: 22 },
 };
+/** The hardest tier each level ever meets in a plan. Swaps use the same limit. */
+export const LEVEL_CAP = Object.fromEntries(Object.entries(LEVELS).map(([level, { cap }]) => [level, Math.max(...cap)])) as Record<Experience, number>;
 /** Groups made of several large muscles can take more sets in total. */
 const ROOM: Partial<Record<MuscleGroup, number>> = { back: 1.6, shoulders: 1.6, glutes: 1.3 };
 const MAX_EXERCISES = [[20, 3], [30, 4], [45, 6], [60, 7], [75, 8], [90, 9]] as const;

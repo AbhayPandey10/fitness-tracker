@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Muscle } from "@/features/exercises/catalog";
 import type { Tier } from "@/features/exercises/difficulty";
+import { addDays, type Day } from "@/lib/days";
 import { db } from "@/lib/db";
 import type { PlanSummary } from "./types";
 
@@ -27,12 +28,18 @@ export const getPlan = cache(async (userId: string) => {
 });
 export type PlanView = NonNullable<Awaited<ReturnType<typeof getPlan>>>;
 
-/** One planned workout. The user id is part of the search, so nobody can open someone else's. */
-export async function getWorkout(userId: string, id: string) {
+/** One planned workout from the newest version that has it. The user id is part of the search, so nobody can open someone else's. */
+export async function getWorkout(userId: string, key: string) {
   const workout = await db().plannedWorkout.findFirst({
-    where: { id, version: { plan: { userId } } },
+    where: { key, version: { plan: { userId } } }, orderBy: { version: { number: "desc" } },
     include: { exercises: { orderBy: { position: "asc" }, include: { exercise: { include: { media: { take: 1 } } } } } },
   });
   if (!workout) return null;
   return { ...workout, day: text(workout.day), exercises: workout.exercises.map((item) => ({ ...item, exercise: { ...item.exercise, tier: item.exercise.tier as Tier, primary: item.exercise.primary as Muscle[], secondary: item.exercise.secondary as Muscle[] } })) };
+}
+
+/** Days in the next two weeks without a workout. */
+export async function freeDays(userId: string, today: Day) {
+  const taken = new Set((await getPlan(userId))?.workouts.map((workout) => workout.day));
+  return Array.from({ length: 14 }, (_, index) => addDays(today, index)).filter((day) => !taken.has(day));
 }

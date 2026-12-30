@@ -16,6 +16,7 @@ export async function GET() {
       diet: { omit: { userId: true } },
       measurements: { omit: { id: true, userId: true } },
       exercises: { omit: { ownerId: true } },
+      workouts: { omit: { userId: true }, orderBy: { startedAt: "asc" }, include: { exercises: { omit: { id: true, workoutId: true }, orderBy: { position: "asc" }, include: { sets: { omit: { id: true, exerciseLogId: true }, orderBy: { position: "asc" } } } } } },
       plan: { select: { versions: { omit: { id: true, planId: true }, include: { phases: { omit: { id: true, versionId: true } }, workouts: { omit: { id: true, versionId: true }, include: { exercises: { omit: { id: true, workoutId: true } } } } } } } },
     },
   });
