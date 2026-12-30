@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tape direction</title><link rel="stylesheet" href="base.css"><style>
+@font-face{font-family:Saira;src:url(assets/saira-latin-wdth-normal.woff2);font-weight:100 900;font-stretch:50% 125%}
+:root{--bg:#14231f;--lift:#1e312b;--ink:#eef2ea;--mute:#a4b5ab;--line:#40564d;--mint:#a5dcc0;color-scheme:dark}
+body{font-family:Saira,Helvetica,Arial,sans-serif;font-stretch:88%;background:var(--bg);color:var(--ink)}
+#today{padding-bottom:90px}
+.sum{padding:16px 18px 18px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 14px}
+.sum .d{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--mute);margin-bottom:14px}
+.sum b{font-size:60px;font-weight:500;font-stretch:75%;line-height:.86;letter-spacing:-.02em}
+.sum ul{font-size:15px;line-height:1.35;text-align:right;color:var(--mute)}.sum ul strong{color:var(--ink);font-weight:600}
+.day{position:relative;padding-left:78px;padding-right:18px}
+.day::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62px;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 10px) 100% 0/12px 100% no-repeat,repeating-linear-gradient(var(--ink) 0 1.5px,transparent 1.5px 50px) 100% 0/24px 100% no-repeat,var(--lift)}
+.day article{position:relative;padding:14px 0 26px}
+.day time{position:absolute;left:-70px;top:14px;font-size:15px;font-weight:600;background:var(--lift);padding-right:4px}
+.done{color:var(--mute)}.done b{color:var(--ink);font-weight:550}
+.now{color:var(--bg)}.now::before{content:"";position:absolute;left:-78px;right:-18px;top:0;bottom:12px;background:repeating-linear-gradient(#14231f55 0 1px,transparent 1px 10px) 50px 0/12px 100% no-repeat,repeating-linear-gradient(var(--bg) 0 1.5px,transparent 1.5px 50px) 38px 0/24px 100% no-repeat,var(--mint)}
+.now>*{position:relative}.day .now time{background:none}
+.now h2{font-size:28px;line-height:1.05;font-weight:650;font-stretch:80%}
+.now button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border-top:1px solid #14231f66;text-align:left;font-weight:600;gap:8px;line-height:1.15}
+.now button:first-of-type{margin-top:10px}.now button span{font-weight:500;font-size:15px;white-space:nowrap}.now .why{font-size:15px;padding-top:4px}
+.wo h2{font-size:42px;font-weight:600;font-stretch:72%;line-height:.92;letter-spacing:-.01em}
+.wo p{color:var(--mute);margin-top:6px}
+.wo li{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:10px;height:62px;border-bottom:1px solid var(--line);line-height:1.12}
+.wo img{width:62px;height:62px;object-fit:contain}.wo li span{display:flex;gap:5px}.wo i{width:3px;height:22px;background:var(--mint)}
+.wo small{font-size:14px;color:var(--mute);display:block;margin-top:2px}
+.wo a{display:grid;place-items:center;height:60px;background:var(--ink);color:var(--bg);font-size:20px;font-weight:650;margin-top:16px;border-radius:30px}
+.credit{padding:0 18px 16px 78px;color:var(--mute)}
+nav.tabs{background:var(--lift);color:var(--mute)}nav.tabs [aria-current]{color:var(--mint);font-weight:600}
+#player{display:flex;flex-direction:column;height:100dvh;min-height:620px}
+.restt{height:58px;background:var(--lift);position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 18px;overflow:hidden}
+.restt::before{content:"";position:absolute;inset:0;background:var(--mint);transform:scaleX(var(--rest,1));transform-origin:0 0;transition:transform .25s linear;-webkit-mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 10px) 0 100%/100% 12px no-repeat;mask:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 10px) 0 100%/100% 12px no-repeat}
+.restt b{font-size:30px;font-weight:600;font-stretch:75%;margin-right:8px}.restt a{width:46px;height:46px;display:grid;place-items:center}
+.stage{flex:1 1 0;min-height:130px;position:relative;display:flex;justify-content:center}.stage{container-type:size}.stage [data-strip]{width:min(100cqw,100cqh)}
+.nm{padding:2px 18px 10px;display:flex;justify-content:space-between;align-items:end}
+.nm h1{font-size:30px;font-weight:600;font-stretch:75%;line-height:1}.tier{flex:none;font-size:15px;font-weight:600;color:#e0a878;display:flex;gap:7px;align-items:end;white-space:nowrap}
+.tier i{width:3px;height:9px;background:currentColor;display:inline-block;margin-right:2px}.tier i:nth-child(2){height:15px}
+.meas{background:var(--lift);margin-bottom:3px;padding-top:8px;position:relative}
+.meas .r{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center}
+.meas .r button{height:56px;display:grid;place-items:center}.meas .r svg{width:26px;stroke-width:2.300}
+.meas b{color:var(--ink);font-size:58px;font-weight:600;font-stretch:75%;line-height:.95}.meas .r div{color:var(--mute);font-size:16px}
+.meas .r em{font-style:normal;margin-left:6px}
+.scale{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:44px;display:flex;padding-inline:50%;touch-action:pan-x}
+.scale::-webkit-scrollbar{display:none}
+.scale span{flex:0 0 14px;margin-left:-7px;margin-right:7px;scroll-snap-align:center;position:relative;height:44px;background:linear-gradient(var(--mute) 0 0) 50% 100%/1.5px 12px no-repeat}
+.scale span.m{background-size:1.5px 22px}.scale span.m::after{content:attr(data-n);position:absolute;left:50%;transform:translateX(-50%);top:0;font-size:14px;color:var(--mute)}
+.meas::after{content:"";position:absolute;left:calc(50% - 1.5px);bottom:0;width:3px;height:28px;background:var(--mint)}
+.go{height:74px;background:var(--mint);color:var(--bg);font-size:23px;font-weight:650;flex:none}
+.sets{display:flex;gap:16px;padding:0 18px 12px;font-size:15px;color:var(--mute)}.sets [data-state=now]{color:var(--ink);font-weight:600}.sets [data-state=done]{color:var(--mint)}
+</style></head><body><main id="today"><header class="sum"><p class="d"><span>Wednesday 30 December</span><span>6-week streak</span></p><p><b>1,380</b><br>kcal left today</p><ul><li><strong>76 g</strong> protein</li><li><strong>171 g</strong> carbs</li><li><strong>43 g</strong> fat</li><li><strong><span data-litres>1.25</span> L</strong> water</li></ul></header>
+<div class="day"><article class="done"><time>08:10</time><b>Banana peanut oats</b><br>590 kcal, 26 g protein</article><article class="done"><time>11:00</time><b>Yoghurt bowl</b><br>280 kcal, 18 g protein</article>
+<article class="now"><time>13:05</time><h2>What’s for lunch?</h2><p class="why">High protein first: you have 76 g left</p><button data-log>Tofu rice bowl<span>650 kcal, 38 g</span></button><button data-log>Soya curry and rice<span>640 kcal, 35 g</span></button><button data-log>Chole and roti<span>760 kcal, 33 g</span></button></article>
+<article class="wo"><time>18:30</time><h2>Back and biceps</h2><p>48 min. Each mark is one set.</p><ol><li><img src="assets/pullup-end.webp" alt=""><b>Pull-up<small>4–8 reps, Gold</small></b><span><i></i><i></i><i></i></span></li><li><img src="assets/bprow-end.webp" alt=""><b>Backpack row<small>8–12 reps, Bronze</small></b><span><i></i><i></i><i></i></span></li><li><img src="assets/sarm-end.webp" alt=""><b>Straight-arm pulldown<small>12–15 reps, Bronze</small></b><span><i></i><i></i><i></i></span></li><li><img src="assets/face-end.webp" alt=""><b>Face pull<small>15–20 reps, Iron</small></b><span><i></i><i></i><i></i></span></li><li><img src="assets/curl-end.webp" alt=""><b>Band curl<small>10–12 reps, Iron</small></b><span><i></i><i></i><i></i></span></li></ol><a href="#player">Start workout</a></article><article class="done"><time>20:30</time><b>Dinner</b><br>Options appear after lunch</article></div>
+<p class="credit">Muscle anatomy adapted from BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</p></main>
+<main id="player" hidden><div class="restt" role="timer"><span><b data-rest></b>rest</span><a href="#today" aria-label="Close workout"><svg viewBox="0 0 24 24" width="24"><path d="M5 5l14 14M19 5L5 19"/></svg></a></div><div class="stage"><button data-strip aria-label="Pause movement"></button></div>
+<div class="nm"><h1>One-arm<br>backpack row</h1><span class="tier"><span><i></i><i></i></span>Bronze</span></div><ol class="sets" data-sets><li>12 kg × 11</li><li>last time 12 × 10</li><li>12 × 9</li></ol>
+<div class="meas"><div class="r"><button data-step="kg:-1" aria-label="Less weight"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><div><b data-v="kg"></b><em>kg</em></div><button data-step="kg:1" aria-label="More weight"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button></div><div class="scale" data-scale="kg" aria-hidden="true"></div></div>
+<div class="meas"><div class="r"><button data-step="reps:-1" aria-label="Fewer reps"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button><div><b data-v="reps"></b><em>reps</em></div><button data-step="reps:1" aria-label="More reps"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button></div><div class="scale" data-scale="reps" aria-hidden="true"></div></div><button class="go" data-finish></button></main>
+<nav class="tabs" aria-label="Main"></nav><script src="proto.js"></script><script>
+const PITCH=14;let programmatic=0;
+for(const el of $$("[data-scale]")){const k=el.dataset.scale,n=limits[k][1]/steps[k],every=k==="kg"?10:5;el.innerHTML=Array.from({length:n+1},(_,i)=>`<span${i%every?"":` class="m" data-n="${i*steps[k]}"`}></span>`).join("");
+el.addEventListener("scroll",()=>{if(Date.now()<programmatic)return;const v=Math.round(el.scrollLeft/PITCH)*steps[k];if(v!==state[k]){state[k]=Math.min(limits[k][1],Math.max(0,v));$$(`[data-v=${k}]`).forEach(e=>e.textContent=state[k])}},{passive:true})}
+const align=()=>{programmatic=Date.now()+250;for(const el of $$("[data-scale]"))el.scrollLeft=state[el.dataset.scale]/steps[el.dataset.scale]*PITCH};
+document.addEventListener("paint",align);document.addEventListener("screen",()=>{$("nav.tabs").hidden=location.hash==="#player";align()});route();paint();tick()</script></body></html>
