@@ -6,7 +6,15 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 
 const root = resolve("design/directions");
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain" };
-const index = `<!doctype html><meta name="viewport" content="width=device-width"><title>Design directions</title><body style="font:22px/1.5 system-ui;padding:24px">${["atlas", "interval", "tape"].map((n) => `<p><a href="/${n}.html">${n}</a>`).join("")}`;
+const directions = [
+  ["atlas", "Atlas", "Your workout as an anatomy plate"],
+  ["interval", "Interval", "The whole screen is the rest timer"],
+  ["tape", "Tape", "Your day on one measuring tape"],
+];
+const index = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Design directions</title>
+<style>body{margin:0;padding:24px;background:#cfd3d3;color:#15191a;font:17px/1.4 system-ui}section{margin-bottom:40px}h1{font-size:28px;margin:0}p{margin:4px 0 14px}a{color:inherit;display:inline-block;padding:11px 0}
+.row{display:flex;flex-wrap:wrap;gap:24px}iframe{width:390px;height:844px;max-width:100%;border:0;border-radius:22px;background:#fff}@media(max-width:600px){.row{display:none}}</style>
+${directions.map(([file, name, idea], i) => `<section><h1>${i + 1}. ${name}</h1><p>${idea}. <a href="/${file}.html">Open full screen</a></p><div class="row"><iframe title="${name}, Today" src="/${file}.html"></iframe><iframe title="${name}, workout player" src="/${file}.html#player"></iframe></div></section>`).join("")}`;
 createServer(async (request, response) => {
   try {
     const path = decodeURIComponent(new URL(request.url, "http://local").pathname);
