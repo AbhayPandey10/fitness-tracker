@@ -1,0 +1,36 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { all, remove } from "./store";
+import { loadBundle, syncWorkouts } from "./sync";
+
+/** Sends finished workouts and stores the next one, so it opens without a connection. */
+export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: string }) {
+  const router = useRouter();
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    let live = true;
+    const work = async () => {
+      const { sent, left, reason } = await syncWorkouts();
+      if (!live) return;
+      setNote(left && reason === "refused" ? "A workout on this phone couldn't be saved. It is still here, and we'll keep trying." : left ? "A workout on this phone is waiting to sync." : "");
+      if (sent) router.refresh();
+      for (const bundle of await all("bundles")) if (bundle.owner !== owner || bundle.key !== workoutKey) await remove("bundles", bundle.key);
+      if (!workoutKey) return;
+      const { bundle } = await loadBundle(workoutKey);
+      // The service worker keeps every figure that passes through it.
+      const controller = navigator.serviceWorker?.controller;
+      if (!bundle || !controller) return;
+      controller.postMessage("keep-workout-page");
+      for (const src of new Set(bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src)))) await fetch(src).catch(() => {});
+    };
+    const start = () => void work().catch(() => {});
+    start();
+    window.addEventListener("online", start);
+    return () => {
+      live = false;
+      window.removeEventListener("online", start);
+    };
+  }, [owner, workoutKey, router]);
+  return <p role="status" className="px-1.5 text-note text-mute not-empty:mt-4">{note}</p>;
+}

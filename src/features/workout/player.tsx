@@ -1,0 +1,325 @@
+"use client";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { AnatomyCredit } from "@/components/credit";
+import { Icon } from "@/components/icons";
+import { Sheet } from "@/components/sheet";
+import { MUSCLES } from "@/features/exercises/catalog";
+import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
+import { ExerciseVisual } from "@/features/exercises/exercise-visual";
+import { DifficultyBadge } from "@/features/exercises/tier-badge";
+import { swapPlanned } from "@/features/plan/actions";
+import { effortText } from "@/features/plan/format";
+import { dayIn } from "@/lib/days";
+import { toKg, toShown, unitName } from "@/lib/units";
+import { Drum } from "./drum";
+import { FinishView } from "./finish-view";
+import { clockText, prepareSound, signal, timeNow, useAwake, useClock, useVisibleHeight } from "./hooks";
+import { addSet, editSet, finishSession, isDone, nextOpen, removeSet, setsDone, startSession, stepValue, suggestSet, swapExercise } from "./session";
+import { SetsEditor } from "./sets-editor";
+import { all, get, newId, put, remove, type SessionRecord } from "./store";
+import { loadBundle, syncWorkouts } from "./sync";
+import type { Bundle, ExerciseCard, LoggedSet, Session, Swap } from "./types";
+
+type State = { phase: "loading" } | { phase: "missing"; signedOut: boolean } | { phase: "ready"; bundle: Bundle | null; record: SessionRecord };
+const EFFORT = [{ name: "Easy", left: 4 }, { name: "Hard", left: 2 }, { name: "Max", left: 0 }] as const;
+
+export const PlayerLoading = () => <main className="grid min-h-dvh place-items-center text-mute" aria-busy="true"><p role="status">Opening your workout</p></main>;
+
+/** An unfinished workout on this phone comes first, then one from another device, then a new one. */
+async function openSession(asked: string | null): Promise<State | { redirect: string }> {
+  const active = (await all("sessions").catch(() => [])).filter(({ session }) => session.status === "active" && (!asked || session.plannedKey === asked)).sort((a, b) => b.session.editedAt.localeCompare(a.session.editedAt))[0];
+  const key = asked ?? active?.session.plannedKey;
+  const stored = key ? await get("bundles", key).catch(() => undefined) : undefined;
+  if (active && stored?.owner === active.owner) return { phase: "ready", bundle: stored, record: active };
+  if (!key) return active ? { phase: "ready", bundle: null, record: active } : { phase: "missing", signedOut: false };
+  const { bundle, signedOut } = await loadBundle(key);
+  if (active && (!bundle || bundle.owner === active.owner)) return { phase: "ready", bundle, record: active };
+  if (!bundle) return { phase: "missing", signedOut };
+  if (bundle.log && bundle.log.status !== "active") return { redirect: `/log/${bundle.log.id}` };
+  const session = bundle.log ?? startSession(bundle, newId(), dayIn(bundle.timeZone), new Date().toISOString());
+  const open = nextOpen(session, -1) ?? 0;
+  return { phase: "ready", bundle, record: { id: session.id, owner: bundle.owner, session, dirty: false, at: open, rest: null } };
+}
+
+export function Player() {
+  const asked = useSearchParams().get("key");
+  const router = useRouter();
+  const [state, setState] = useState<State>({ phase: "loading" });
+  useEffect(() => {
+    let live = true;
+    openSession(asked).then(
+      (result) => { if (live) { if ("redirect" in result) router.replace(result.redirect as "/today"); else setState(result); } },
+      () => { if (live) setState({ phase: "missing", signedOut: false }); },
+    );
+    return () => { live = false; };
+  }, [asked, router]);
+
+  if (state.phase === "loading") return <PlayerLoading />;
+  if (state.phase === "missing") {
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-md content-center px-6">
+        <h1 className="text-heading">{state.signedOut ? "You're signed out" : "No workout to open"}</h1>
+        <p className="mt-3 text-mute">{state.signedOut ? "Sign in to continue. Sets you already logged are safe on this phone." : "It isn't on this phone and couldn't be loaded. Check your connection, then try from Today."}</p>
+        <Link href={state.signedOut ? "/sign-in" : "/today"} className="pill press mt-7">{state.signedOut ? "Sign in" : "Go to Today"}</Link>
+      </main>
+    );
+  }
+  return <Live key={state.record.id} bundle={state.bundle} start={state.record} />;
+}
+
+function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }) {
+  const router = useRouter();
+  const [record, setRecord] = useState(start);
+  const [draft, setDraft] = useState<Pick<LoggedSet, "amount" | "loadKg"> | null>(null);
+  const [sheet, setSheet] = useState<"list" | "how" | "swap" | "sets" | "rest">();
+  const [swap, setSwap] = useState<Swap>();
+  const [note, setNote] = useState("");
+  const [timing, setTiming] = useState<number | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const syncing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useAwake();
+  useVisibleHeight();
+
+  const { session, at, rest } = record;
+  const units = bundle?.units ?? "METRIC";
+  const exercise = session.exercises[at]!;
+  const cards = new Map<string, ExerciseCard>((bundle?.exercises ?? []).flatMap((item) => [item, ...item.swaps]).map((card) => [card.exerciseId, card]));
+  const card = cards.get(exercise.exerciseId);
+  const swaps = bundle?.exercises.find((item) => item.exerciseId === exercise.exerciseId || item.swaps.some((other) => other.exerciseId === exercise.exerciseId))?.swaps.filter((item) => !session.exercises.some((other) => other.exerciseId === item.exerciseId)) ?? [];
+  const now = useClock(rest !== null || timing !== null);
+  const left = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
+  const elapsed = timing === null ? 0 : Math.max(0, Math.round((now - timing) / 1000));
+  const values = draft ?? suggestSet(exercise, card);
+  const done = isDone(exercise);
+  const open = nextOpen(session, at);
+  const last = exercise.sets.at(-1);
+
+  /** Every change is stored on the phone first, then sent. */
+  const save = (next: Partial<SessionRecord>, changed?: Session) => {
+    const updated: SessionRecord = { ...record, ...next, ...(changed && { session: { ...changed, editedAt: new Date().toISOString() }, dirty: true }) };
+    setRecord(updated);
+    const stored = updated.dirty || updated.session.exercises.some((item) => item.sets.length) ? put("sessions", updated).catch(() => setNote("This phone couldn't store the change. Stay online so it can sync.")) : Promise.resolve();
+    clearTimeout(syncing.current);
+    if (changed) syncing.current = setTimeout(() => void stored.then(syncWorkouts), 1200);
+    return stored;
+  };
+  useEffect(() => {
+    const send = () => void syncWorkouts();
+    window.addEventListener("online", send);
+    return () => window.removeEventListener("online", send);
+  }, []);
+
+  // Says when the rest is over. If the phone was locked past the end, the timer already shows it, so it stays quiet.
+  const endsAt = rest?.endsAt;
+  useEffect(() => {
+    if (!endsAt || endsAt <= Date.now()) return;
+    const timer = setTimeout(() => { if (Date.now() - endsAt < 1500) signal(); }, endsAt - Date.now());
+    return () => clearTimeout(timer);
+  }, [endsAt]);
+  const target = values.amount;
+  useEffect(() => {
+    if (timing === null) return;
+    const timer = setTimeout(signal, Math.max(0, timing + target * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [timing, target]);
+
+  const leave = () => {
+    router.push("/today");
+    router.refresh();
+  };
+  const goTo = (index: number) => {
+    setDraft(null);
+    setTiming(null);
+    setSheet(undefined);
+    save({ at: index });
+  };
+  const logSet = (amount: number) => {
+    const time = timeNow();
+    prepareSound();
+    navigator.vibrate?.(12);
+    const next = addSet(session, at, { amount, loadKg: exercise.loadType === "bodyweight" ? null : values.loadKg, inReserve: null, doneAt: new Date(time).toISOString() });
+    setDraft(null);
+    setTiming(null);
+    const over = nextOpen(next, at) === null;
+    save({ rest: over || !exercise.restSec ? null : { endsAt: time + exercise.restSec * 1000, seconds: exercise.restSec } }, next);
+  };
+  const press = () => {
+    if (timing !== null) return logSet(Math.max(1, Math.round((timeNow() - timing) / 1000)));
+    if (done) return open === null ? setFinishing(true) : goTo(open);
+    if (exercise.timed) {
+      prepareSound();
+      setTiming(timeNow());
+      return save({ rest: null });
+    }
+    return logSet(Math.max(1, values.amount));
+  };
+  const finish = async (notes: string) => {
+    clearTimeout(syncing.current);
+    const time = new Date().toISOString();
+    await save({ rest: null }, finishSession({ ...session, notes }, time));
+    const { left: waiting } = await syncWorkouts();
+    if (!waiting) leave();
+    return !waiting;
+  };
+  const discard = async () => {
+    clearTimeout(syncing.current);
+    await remove("sessions", record.id);
+    await fetch(`/api/workouts/${record.id}`, { method: "DELETE" }).catch(() => {});
+    leave();
+  };
+  const applySwap = async (choice: Swap, always: boolean) => {
+    const from = exercise.exerciseId;
+    const next = swapExercise(session, at, choice);
+    setDraft(null);
+    setSheet(undefined);
+    setSwap(undefined);
+    setNote("");
+    await save({ at: exercise.sets.length ? at + 1 : at }, next);
+    if (!always || !session.plannedKey) return;
+    // Offline, the workout still changes; only the later weeks need a connection.
+    const reply = await swapPlanned(session.plannedKey, from, choice.exerciseId, true).catch(() => null);
+    setNote(reply?.ok ? "Your later workouts are updated too." : reply?.note ?? "Swapped for today. Your later workouts need a connection to change.");
+  };
+
+  if (finishing) return <FinishView session={session} units={units} onBack={() => setFinishing(false)} onSave={finish} onDiscard={discard} />;
+
+  const amountStep = exercise.timed ? 5 : 1;
+  const heavy = values.loadKg !== null && toShown(values.loadKg, units) >= (units === "IMPERIAL" ? 40 : 20);
+  const loadStep = units === "IMPERIAL" ? (heavy ? 5 : 2.5) : heavy ? 2.5 : 1;
+  const lastSet = card?.last?.sets[exercise.sets.length] ?? card?.last?.sets.at(-1);
+  const amountName = exercise.timed ? "seconds" : "reps";
+  const setNumber = Math.min(exercise.sets.length + 1, exercise.targetSets);
+  const describe = (set: Pick<LoggedSet, "amount" | "loadKg">) => `${set.loadKg !== null ? `${toShown(set.loadKg, units)} ${unitName(units)} × ` : ""}${set.amount}${exercise.timed ? " s" : ""}`;
+  const main = timing !== null ? `Stop at ${clockText(elapsed)}` : done ? (open === null ? "Finish workout" : `Next: ${session.exercises[open]!.name}`) : `${exercise.timed ? "Start" : "Finish"} set ${setNumber}`;
+  const round = "press grid size-11 place-items-center rounded-full bg-card shadow-float";
+
+  return (
+    <main className="fixed inset-x-0 top-[var(--view-top,0px)] flex h-[var(--view-height,100dvh)] flex-col overflow-hidden pt-[env(safe-area-inset-top)] sideways:flex-row">
+      <div className="relative flex min-h-0 grow flex-col sideways:basis-1/2">
+        <div className="relative z-10 flex items-center justify-between gap-3 px-3.5 pt-3">
+          <button type="button" onClick={() => setSheet("list")} className="press flex min-h-11 items-center gap-2.5 rounded-full px-2 text-note font-medium text-mute"><Icon name="list" className="size-5" />Exercise {at + 1} of {session.exercises.length}</button>
+          <Link href="/today" aria-label="Leave workout, your sets are kept" className={round}><Icon name="close" className="size-5" /></Link>
+        </div>
+        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0" />
+        <div className="absolute bottom-3 right-3.5 z-10 grid gap-2">
+          {swaps.length > 0 && timing === null && <button type="button" onClick={() => setSheet("swap")} aria-label="Swap this exercise" className={round}><Icon name="swap" className="size-5" /></button>}
+          {card && <button type="button" onClick={() => setSheet("how")} aria-label="How to do it" className={round}><Icon name="info" className="size-5" /></button>}
+        </div>
+      </div>
+
+      <section className="player-panel mx-auto w-full max-w-lg shrink-0 rounded-t-[2.25rem] bg-card px-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-5 sm:rounded-[2.25rem] sideways:basis-1/2 sideways:overflow-y-auto sideways:rounded-none">
+        <div className="flex items-start justify-between gap-3 px-2">
+          <div>
+            <h1 className="text-[1.625rem] leading-[1.04] tracking-[-0.045em]">{exercise.name}</h1>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-note text-mute">{card && <DifficultyBadge tier={card.tier} />}{card && <span aria-hidden="true">·</span>}<span>{done ? `${exercise.sets.length} sets done` : `Set ${setNumber} of ${exercise.targetSets}`}</span></p>
+          </div>
+          {rest && (
+            <button type="button" onClick={() => setSheet("rest")} aria-label={left ? `Rest, ${left} seconds left. Change` : "Rest is over"} style={{ "--left": left / Math.max(rest.seconds, 1) } as React.CSSProperties}
+              className="timer press flex h-11 shrink-0 items-center rounded-[1.375rem] px-4 text-lg font-semibold tabular-nums tracking-[-0.03em]">{left ? clockText(left) : "Ready"}</button>
+          )}
+        </div>
+        <p role="status" className="sr-only">{rest && !left ? "Rest is over" : ""}</p>
+
+        <div className={`mt-3.5 grid gap-2.5 ${exercise.loadType === "bodyweight" ? "" : "grid-cols-2"}`}>
+          {exercise.loadType !== "bodyweight" && (
+            <Drum key={`load-${at}-${exercise.sets.length}`} label={exercise.loadType === "assist" ? "help" : "weight"} decimal most={units === "IMPERIAL" ? 2200 : 1000}
+              value={values.loadKg === null ? null : toShown(values.loadKg, units)}
+              onChange={(value) => setDraft({ ...values, loadKg: value === null ? null : toKg(value, units) })}
+              step={(value, direction) => stepValue(value, direction, loadStep, card?.owned.map((kg) => toShown(kg, units)))}
+              note={`${unitName(units)}${exercise.loadType === "assist" ? " of help" : ""}${lastSet?.loadKg != null ? `, last time ${toShown(lastSet.loadKg, units)}` : ""}`} />
+          )}
+          <Drum key={`amount-${at}-${exercise.sets.length}`} label={amountName} most={exercise.timed ? 7200 : 999} value={values.amount} onChange={(value) => setDraft({ ...values, amount: Math.max(0, value ?? 0) })}
+            step={(value, direction) => stepValue(value, direction, amountStep)} note={`${amountName}${exercise.perSide ? " each side" : ""}${lastSet ? `, last time ${lastSet.amount}` : ""}`} />
+        </div>
+
+        <div className="my-2.5 flex min-h-11 items-center justify-between gap-2 px-2 text-note">
+          {last ? (
+            <>
+              <button type="button" onClick={() => setSheet("sets")} className="press min-h-11 min-w-11 shrink-0 whitespace-nowrap text-left font-semibold tabular-nums underline decoration-hair underline-offset-4"><span className="sr-only">Change logged sets. Last: </span>{describe(last)}</button>
+              <div role="group" aria-label="How did that set feel?" className="flex gap-1.5">
+                {EFFORT.map(({ name, left: spare }) => (
+                  <button key={name} type="button" aria-pressed={last.inReserve === spare} onClick={() => save({}, editSet(session, at, exercise.sets.length - 1, { inReserve: last.inReserve === spare ? null : spare }))}
+                    className="press min-h-11 rounded-full bg-well px-2.5 font-medium min-[380px]:px-3.5 aria-pressed:bg-action aria-pressed:text-on-action">{name}</button>
+                ))}
+              </div>
+            </>
+          ) : <p className="w-full text-center text-mute">Goal {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}. {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</p>}
+        </div>
+        <button type="button" onClick={press} className="pill press"><span className="truncate tabular-nums">{main}</span></button>
+        <p role="status" className="px-2 text-center text-note text-mute not-empty:pt-2.5">{note}</p>
+      </section>
+
+      <Sheet open={sheet === "list"} onClose={() => setSheet(undefined)} title={session.title}>
+        <ol>
+          {session.exercises.map((item, index) => (
+            <li key={index} className="border-b border-hair last:border-0">
+              <button type="button" onClick={() => goTo(index)} aria-current={index === at ? "step" : undefined} className="press flex min-h-14 w-full items-center gap-3 py-2 text-left">
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-note font-semibold tabular-nums ${isDone(item) ? "bg-action text-on-action" : "bg-well"}`}>{isDone(item) ? <Icon name="check" className="size-4" /> : index + 1}</span>
+                <span className={`grow leading-snug ${index === at ? "font-semibold" : ""}`}>{item.name}</span>
+                <span className="shrink-0 text-note tabular-nums text-mute">{item.sets.length} of {item.targetSets}<span className="sr-only"> sets</span></span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={() => { setSheet(undefined); setTiming(null); setFinishing(true); }} className="pill press mt-5">{open === null ? "Finish workout" : setsDone(session) ? "Finish early" : "Stop here"}</button>
+      </Sheet>
+
+      <Sheet open={sheet === "how"} onClose={() => setSheet(undefined)} title={exercise.name}>
+        {card && (
+          <div className="grid gap-4">
+            <p>{card.instructions}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
+              <dt className="text-mute">Works</dt><dd>{card.primary.map((muscle) => MUSCLES[muscle].name).join(", ")}</dd>
+              {card.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{card.secondary.map((muscle) => MUSCLES[muscle].name).join(", ")}</dd></>}
+              <dt className="text-mute">Avoid</dt><dd>{card.mistakes.join(". ")}</dd>
+            </dl>
+            <p className="border-l-2 border-ink pl-4 text-note">Stop if you feel sharp pain. For chest pain or fainting, stop training and get medical help.</p>
+            {card.media.length > 0 && <AnatomyCredit />}
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === "swap"} onClose={() => { setSheet(undefined); setSwap(undefined); }} title={swap ? swap.name : `Instead of ${exercise.name.toLowerCase()}`}>
+        {swap ? (
+          <div className="grid gap-3">
+            <div className="flex items-center gap-4"><ExerciseThumb media={swap.media[0]} primary={swap.primary} /><div><DifficultyBadge tier={swap.tier} /><p className="mt-1.5 text-note text-mute">{swap.reason}.</p></div></div>
+            <p>{swap.instructions}</p>
+            <button type="button" className="pill press mt-2" onClick={() => applySwap(swap, false)}>Use it today</button>
+            {session.plannedKey && <button type="button" className="pill-quiet press" onClick={() => applySwap(swap, true)}>Use it from now on</button>}
+            <button type="button" className="press min-h-11 font-semibold" onClick={() => setSwap(undefined)}>See other options</button>
+          </div>
+        ) : (
+          <ul>
+            {swaps.map((item) => (
+              <li key={item.exerciseId} className="border-b border-hair last:border-0">
+                <button type="button" onClick={() => setSwap(item)} className="press flex w-full items-center gap-4 py-3 text-left">
+                  <ExerciseThumb media={item.media[0]} primary={item.primary} />
+                  <span><span className="block font-semibold leading-snug">{item.name}</span><DifficultyBadge tier={item.tier} /><span className="mt-1 block text-note text-mute">{item.reason}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === "sets"} onClose={() => setSheet(undefined)} title="Logged sets">
+        <SetsEditor exercise={exercise} units={units} onEdit={(index, change) => save({}, editSet(session, at, index, change))} onRemove={(index) => { if (exercise.sets.length === 1) setSheet(undefined); void save({}, removeSet(session, at, index)); }} />
+        {done && <button type="button" className="pill-quiet press mt-5 w-full" onClick={() => { setSheet(undefined); void save({}, { ...session, exercises: session.exercises.map((item, index) => (index === at ? { ...item, targetSets: Math.min(20, item.sets.length + 1) } : item)) }); }}>Do one more set</button>}
+      </Sheet>
+
+      <Sheet open={sheet === "rest"} onClose={() => setSheet(undefined)} title="Rest">
+        {rest && (
+          <>
+            <p className="text-center text-display font-semibold tabular-nums tracking-[-0.05em]">{clockText(left)}</p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {[-15, 30].map((seconds) => <button key={seconds} type="button" className="pill-quiet press" onClick={() => { const end = Math.max(timeNow(), rest.endsAt) + seconds * 1000; void save({ rest: { endsAt: end, seconds: Math.max(1, Math.round((end - timeNow()) / 1000), rest.seconds) } }); }}>{seconds > 0 ? `Add ${seconds} s` : `Take off ${-seconds} s`}</button>)}
+            </div>
+            <button type="button" className="pill press mt-2.5" onClick={() => { setSheet(undefined); void save({ rest: null }); }}>Skip rest</button>
+          </>
+        )}
+      </Sheet>
+    </main>
+  );
+}

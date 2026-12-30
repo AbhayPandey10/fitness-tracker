@@ -22,6 +22,9 @@
   --shade-1: light-dark(#1b1c1e0f, #00000066);
   --shade-2: light-dark(#1b1c1e26, #000000a6);
   --torso: url(/figures/torso-soft.webp);
+  --drum: light-dark(#f6f6f5, #202022);
+  --drum-edge: light-dark(#dededc, #111112);
+  --timer: light-dark(#d6d4d1, #56544f);
   --bar-rest: light-dark(#b9b9b8, #4a4a4e);
   --body-light: light-dark(#dddcda, #a3a19e);
   --body-gap: light-dark(#efefee, #161617);
@@ -41,6 +44,10 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp); }
 }
+
+/* Short screens: small phones, and phones on their side. */
+@custom-variant short (@media (max-height: 700px));
+@custom-variant sideways (@media (max-height: 500px) and (orientation: landscape));
 
 @theme inline {
   --color-page: var(--page);
@@ -152,7 +159,22 @@
   mask-image: linear-gradient(#000 44%, transparent 74%);
 }
 
+/* The drums: light falls into a recess, and the neighbouring values fade over its edge. */
+.drum { background: linear-gradient(var(--drum-edge), var(--drum) 24% 76%, var(--drum-edge)); box-shadow: inset 0 1px 3px var(--shade-1), 0 1px 0 var(--edge); }
+.drum-ghost { position: absolute; width: 100%; text-align: center; pointer-events: none; font-size: 1.75rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.05em; color: var(--mute); opacity: 0.5; }
+.drum-ghost-up { top: -0.5rem; mask-image: linear-gradient(transparent 20%, #000); }
+.drum-ghost-down { bottom: -0.5rem; mask-image: linear-gradient(#000, transparent 80%); }
+@media (max-height: 700px) { .drum-ghost { display: none; } }
+
+.player-panel { box-shadow: inset 0 1px 0 var(--edge), 0 -20px 50px -20px var(--shade-2); }
+.timer { background: linear-gradient(90deg, var(--timer) calc(var(--left) * 100%), var(--well) 0); }
+
+/* Each frame of a strip is held for an equal time, there and back. */
+@keyframes strip { to { background-position: 100% 0; } }
+.strip { animation: strip 1.8s steps(var(--frames), jump-none) infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) {
+  .strip { animation: none !important; background-position: 100% 0; }
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
