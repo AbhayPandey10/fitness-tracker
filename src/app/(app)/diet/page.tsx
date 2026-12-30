@@ -10,7 +10,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Diet" initial={name.charAt(0).toUpperCase()} />
-      <EmptyState title="No targets yet">Your calories, macros and meal options will show here once your diet is set up.</EmptyState>
+      <EmptyState title="Not available yet">It will work out your calories, macros and meals from the food answers in your setup.</EmptyState>
     </>
   );
 }

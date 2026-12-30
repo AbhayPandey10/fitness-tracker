@@ -16,7 +16,7 @@ export function OwnTools({ id, archived, hasMedia }: { id: string; archived: boo
   const run = (task: () => Promise<{ ok: boolean; note: string }>) =>
     start(async () => {
       setReply(null);
-      setReply(await task().catch(() => ({ ok: false, note: "That didn’t work. Check your connection and try again." })));
+      setReply(await task().catch(() => ({ ok: false, note: "That didn't work. Check your connection and try again." })));
       setAsking(false);
       router.refresh();
     });
@@ -33,7 +33,7 @@ export function OwnTools({ id, archived, hasMedia }: { id: string; archived: boo
       <input ref={input} type="file" hidden aria-label="Photo or video" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) send(file); }} />
       <div className="mt-4 flex flex-wrap gap-2.5">
         <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => input.current?.click()}>{hasMedia ? "Change photo or video" : "Add a photo or video"}</button>
-        {hasMedia && <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => run(async () => ((await fetch(`/api/exercises/${id}/media`, { method: "DELETE" })).ok ? { ok: true, note: "Removed." } : { ok: false, note: "That didn’t work. Try again." }))}>Remove it</button>}
+        {hasMedia && <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => run(async () => ((await fetch(`/api/exercises/${id}/media`, { method: "DELETE" })).ok ? { ok: true, note: "Removed." } : { ok: false, note: "That didn't work. Try again." }))}>Remove it</button>}
         {!archived && <Link href={`/exercises/${id}/edit`} className="pill-quiet press bg-card shadow-float">Edit</Link>}
         {archived ? <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => run(() => restoreExercise(id))}>Bring it back</button>
           : !asking && <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => { setReply(null); setAsking(true); }}>Archive</button>}

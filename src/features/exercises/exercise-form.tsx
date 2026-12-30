@@ -74,9 +74,9 @@ export function ExerciseForm({ id = null, start: first, library }: { id?: string
         </div>
 
         <div>
-          <div className="grid grid-cols-[1fr_auto] items-end gap-4">
-            <h2 className="text-title">What it works</h2>
-            <MuscleMap primary={picked.primary} secondary={picked.secondary} className="-my-2 size-28" />
+          <div className="grid grid-cols-[1fr_auto] items-center gap-4">
+            <div><h2 className="text-title">What it works</h2><p className="mt-1 text-note text-mute">The muscles you choose turn red.</p></div>
+            <MuscleMap primary={picked.primary} secondary={picked.secondary} className="aspect-[13/12] w-32" />
           </div>
           <div className="mt-4 grid gap-6">
             <Fold title="Main muscles" name="primary" open count={picked.primary.length}><Chips name="primary" options={muscles} values={first.primary ?? []} /></Fold>
@@ -132,7 +132,7 @@ export function ExerciseForm({ id = null, start: first, library }: { id?: string
           </div>
         </div>
 
-        <Question title="Joints it loads" name="joints" hint="It’s left out of plans for anyone who marks one of these as sore.">
+        <Question title="Joints it loads" name="joints" hint="It's left out of plans for anyone who marks one of these as sore.">
           <Chips name="joints" options={Object.entries(JOINTS).map(([value, label]) => ({ value, label }))} values={first.joints ?? []} />
         </Question>
         <div data-question>

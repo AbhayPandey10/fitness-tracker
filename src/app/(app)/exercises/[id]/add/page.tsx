@@ -32,9 +32,9 @@ export default async function AddPage({ params, searchParams }: PageProps<"/exer
   const back = <Link href={`/exercises/${exercise.id}`} aria-label="Back to the exercise" className="press -ml-2 grid size-11 place-items-center"><Icon name="back" /></Link>;
   const best = suggestPlace(situation, exercise.id, options, input.minutes);
   if (!best) {
-    const why = next.length === 0 ? "There are no upcoming workouts in your plan." : next.every((workout) => workout.exercises.some((item) => item.exerciseId === exercise.id)) ? "It’s already in all your upcoming workouts."
-      : exercise.joints.some((joint) => input.limitations.includes(joint)) ? "It loads something you asked to work around, so it stays out of your plan." : input.avoid.includes(exercise.id) ? "You asked to leave this exercise out of your plan." : "It needs equipment you haven’t listed.";
-    return <header className="pt-3">{back}<h1 className="mt-2 px-1.5 text-heading">It doesn’t fit your plan</h1><p className="mt-3 px-1.5 text-mute">{why}</p><Link href="/onboarding" className="pill press mt-6">Change my answers</Link></header>;
+    const why = next.length === 0 ? "There are no upcoming workouts in your plan." : next.every((workout) => workout.exercises.some((item) => item.exerciseId === exercise.id)) ? "It's already in all your upcoming workouts."
+      : exercise.joints.some((joint) => input.limitations.includes(joint)) ? "It loads something you asked to work around, so it stays out of your plan." : input.avoid.includes(exercise.id) ? "You asked to leave this exercise out of your plan." : "It needs equipment you haven't listed.";
+    return <header className="pt-3">{back}<h1 className="mt-2 px-1.5 text-heading">It doesn&apos;t fit your plan</h1><p className="mt-3 px-1.5 text-mute">{why}</p><Link href="/onboarding" className="pill press mt-6">Change my answers</Link></header>;
   }
 
   const asked = await searchParams;
@@ -73,9 +73,9 @@ export default async function AddPage({ params, searchParams }: PageProps<"/exer
           <dt className="text-mute">Workout length</dt><dd className="text-right font-medium">{once.minutes[0] === once.minutes[1] ? `${once.minutes[0]} min, no change` : `${once.minutes[0]} to ${once.minutes[1]} min`}</dd>
           {once.sets.map(({ group, from, to }) => <div key={group} className="contents"><dt className="text-mute">{GROUP_NAMES[group]} sets that week</dt><dd className="text-right font-medium">{sets(from)} to {sets(to)}</dd></div>)}
         </dl>
-        {once.minutes[1] > input.minutes + 2 && <p className="mt-3 border-l-2 border-ink pl-4">That’s longer than the {input.minutes} minutes you asked for.</p>}
+        {once.minutes[1] > input.minutes + 2 && <p className="mt-3 border-l-2 border-ink pl-4">That&apos;s longer than the {input.minutes} minutes you asked for.</p>}
       </section>
-      <AddButtons choice={choice} title={day.title} count={always.count} />
+      <AddButtons choice={choice} count={always.count} />
     </>
   );
 }

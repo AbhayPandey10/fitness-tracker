@@ -82,7 +82,7 @@ export function Library({ rows }: { rows: LibraryRow[] }) {
       )}
       {list.length > shown && <button type="button" className="pill-quiet press mt-4 w-full bg-card shadow-float" onClick={() => setShown(shown + PAGE * 2)}>Show more</button>}
       <div className="mt-6 px-1.5">
-        <p className="text-mute">{list.length ? "Can’t find it?" : "Nothing matches. Try another name, clear the filters, or add it yourself."}</p>
+        <p className="text-mute">{list.length ? "Can't find it?" : "Nothing matches. Try another name, clear the filters, or add it yourself."}</p>
         <Link href={fresh} className={`${list.length ? "pill-quiet bg-card shadow-float" : "pill"} press mt-3`}>{filters.q.trim() && filters.q.trim().length <= 24 ? `Add “${filters.q.trim()}”` : "Add an exercise"}</Link>
       </div>
 

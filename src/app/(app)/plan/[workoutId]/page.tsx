@@ -45,7 +45,7 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
                   <ExerciseThumb media={exercise.media[0]} primary={exercise.primary} />
                   <span className="min-w-0 grow">
                     <span className="block font-semibold leading-snug">{exercise.name}</span>
-                    <span className="mt-1 block"><span className="text-xl font-semibold tabular-nums tracking-tight">{dose.amount}</span> <span className="text-note text-mute">{dose.unit}</span></span>
+                    <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className="whitespace-nowrap text-xl font-semibold tabular-nums tracking-tight">{dose.amount}</span> <span className="whitespace-nowrap text-note text-mute">{dose.unit}</span></span>
                     <span className="mt-1 block"><DifficultyBadge tier={exercise.tier} /></span>
                   </span>
                   <Icon name="back" className="size-4 shrink-0 -rotate-90 text-mute transition-transform group-open:rotate-90" />

@@ -82,7 +82,7 @@ test("find an exercise, add a new one, put it in the plan, and archive it", asyn
   await page.getByRole("link", { name: "Nothing, add it as an extra" }).tap();
   await expect(page.getByText(/^\d+ to \d+ min$/)).toBeVisible();
   await expect(page.getByText("Shoulders sets that week")).toBeVisible();
-  await page.getByRole("button", { name: /^Every .* workout \(\d+\)$/ }).tap();
+  await page.getByRole("button", { name: /^Add to all \d+$/ }).tap();
   await expect(page).toHaveURL(/\/plan\/[^/]+$/);
   await expect(page.getByText("Wall lateral hold")).toBeVisible();
 

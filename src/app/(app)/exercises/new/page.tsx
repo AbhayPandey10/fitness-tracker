@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: PageProps<"/exercises/new">
       <header className="px-1.5 pb-7 pt-3">
         <Link href="/exercises" aria-label="Back" className="press -ml-3.5 grid size-11 place-items-center"><Icon name="back" /></Link>
         <h1 className="mt-2 text-heading">Add an exercise</h1>
-        <p className="mt-2.5 text-mute">Once it’s saved, plans, swaps and logging can all use it. Only you can see it.</p>
+        <p className="mt-2.5 text-mute">Once it&apos;s saved, plans, swaps and logging can all use it. Only you can see it.</p>
       </header>
       <div className="px-1.5"><ExerciseForm start={start} library={library} /></div>
       <AnatomyCredit className="mt-8 px-1.5" />

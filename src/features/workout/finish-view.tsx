@@ -5,7 +5,16 @@ import { toShown, unitName, type Units } from "@/lib/units";
 import { setsDone, setsPlanned } from "./session";
 import type { LoggedExercise, Session } from "./types";
 
-export const setText = (exercise: LoggedExercise, units: Units) => exercise.sets.map((set) => `${set.loadKg !== null ? `${toShown(set.loadKg, units)} ${unitName(units)} × ` : ""}${set.amount}${exercise.timed ? " s" : ""}`).join(", ");
+/** The sets on one line. Without any weights the unit comes once, at the end. Mixed sets each say their own. */
+export const setText = (exercise: LoggedExercise, units: Units) => {
+  const reps = (count: number) => `${count} ${count === 1 ? "rep" : "reps"}`;
+  const bare = !exercise.timed && exercise.sets.every((set) => set.loadKg === null);
+  const last = exercise.sets.length - 1;
+  return exercise.sets.map((set, index) => {
+    if (set.loadKg !== null) return `${toShown(set.loadKg, units)} ${unitName(units)} × ${set.amount}${exercise.timed ? " s" : ""}`;
+    return exercise.timed ? `${set.amount} s` : bare && index < last ? `${set.amount}` : reps(set.amount);
+  }).join(", ");
+};
 
 /** The last look before a workout is saved: what was done, and room for a note. */
 export function FinishView({ session, units, onBack, onSave, onDiscard }: { session: Session; units: Units; onBack: () => void; onSave: (notes: string) => Promise<boolean>; onDiscard: () => void }) {

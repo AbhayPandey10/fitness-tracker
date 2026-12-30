@@ -42,11 +42,11 @@ export default async function Today() {
         ) : finished ? (
           <section className="card px-5 pb-1 pt-5"><h2 className="text-title">Next up</h2><WorkoutRow workout={next} today={today} status={status(next.key)} /></section>
         ) : (
-          <section className="card relative h-[27rem] overflow-hidden p-[1.375rem]">
+          <section className="card relative h-[27rem] short:h-[21.75rem] overflow-hidden p-[1.375rem]">
             {/* A figure from this very workout, so the muscles shown are always the ones being trained. */}
-            {next.figure && <ExerciseFigure name={next.figure.name} media={next.figure.media[0]!} className="absolute -right-10 top-12 w-[19rem]" />}
+            {next.figure && <ExerciseFigure name={next.figure.name} media={next.figure.media[0]!} className="absolute -right-10 top-12 w-[19rem] short:-right-8 short:top-10 short:w-[13.5rem]" />}
             <p className="relative text-note font-medium text-mute">{training ? `Week ${next.week}` : `Rest day. Next up ${formatDay(next.day, { weekday: "long" })}`}</p>
-            <h2 className="relative mt-1.5 max-w-[8ch] text-[2.125rem] leading-[0.98]">{next.title}</h2>
+            <h2 className="relative mt-1.5 max-w-[8ch] text-[2.125rem] leading-[0.98] short:text-[1.75rem]">{next.title}</h2>
             <div className="absolute inset-x-[1.375rem] bottom-[1.375rem]">
               <Link href={`/plan/${next.key}`} aria-label="See the exercises" className="press mb-3 block rounded-3xl bg-card p-3.5 shadow-float">
                 <dl className="grid grid-cols-3 text-center">
@@ -60,7 +60,7 @@ export default async function Today() {
         {missed && missed.key !== next?.key && <section className="card px-5 pb-1 pt-5"><h2 className="text-title">Missed</h2><p className="mt-1 text-note text-mute">Move it to a free day, do it now, or skip it.</p><WorkoutRow workout={missed} today={today} /></section>}
       </div>
       <KeepReady owner={id} workoutKey={next?.key} />
-      <AnatomyCredit className="mt-6 px-1.5" />
+      {(!plan || (next?.figure && !finished)) && <AnatomyCredit className="mt-6 px-1.5" />}
     </>
   );
 }
