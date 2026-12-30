@@ -2,7 +2,7 @@ import { CapsuleGeometry, CatmullRomCurve3, Group, Mesh, MeshStandardMaterial, T
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Solved } from "./rig";
 
-const tube = (points: number[][], radius: number, closed = false) => new TubeGeometry(new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)), closed, "catmullrom", 0.35), 64, radius, 10, closed);
+const tube = (points: number[][], radius: number, closed = false) => new TubeGeometry(new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)), closed, "catmullrom", 0.35), 28, radius, 6, closed);
 
 /** Rounds a box into a full, slightly heavy bag: fuller low down, narrower at the top. */
 function soften(geometry: BufferGeometry, height: number) {
@@ -31,12 +31,12 @@ function backpack() {
     bag.add(mesh);
     return mesh;
   };
-  add(soften(new RoundedBoxGeometry(2.5, 3.7, 1.35, 10, 0.55), 3.7), fabric);
-  add(soften(new RoundedBoxGeometry(1.95, 1.75, 0.6, 8, 0.28), 1.75), panel, 0, -0.68, 0.72);
+  add(soften(new RoundedBoxGeometry(2.5, 3.7, 1.35, 5, 0.55), 3.7), fabric);
+  add(soften(new RoundedBoxGeometry(1.95, 1.75, 0.6, 4, 0.28), 1.75), panel, 0, -0.68, 0.72);
   // Zips, a pull tab, a carry loop and the two shoulder straps against the chest.
   add(tube([[-1.12, -0.5, 0.5], [-1.1, 0.7, 0.47], [-0.78, 1.42, 0.38], [0, 1.6, 0.34], [0.78, 1.42, 0.38], [1.1, 0.7, 0.47], [1.12, -0.5, 0.5]], 0.035), trim);
   add(tube([[-0.8, -0.16, 0.96], [0, -0.1, 1], [0.8, -0.16, 0.96]], 0.03), trim);
-  add(new CapsuleGeometry(0.045, 0.2, 4, 10), metal, 0.78, -0.3, 1);
+  add(new CapsuleGeometry(0.045, 0.2, 2, 6), metal, 0.78, -0.3, 1);
   add(tube([[-0.34, 1.72, -0.18], [-0.28, 2.08, -0.2], [0, 2.18, -0.2], [0.28, 2.08, -0.2], [0.34, 1.72, -0.18]], 0.075), trim);
   for (const side of [-1, 1]) add(tube([[side * 0.5, 1.5, -0.5], [side * 0.72, 0.9, -0.82], [side * 0.78, -0.2, -0.86], [side * 0.9, -1.3, -0.6]], 0.13), trim);
   return bag;

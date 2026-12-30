@@ -1,12 +1,12 @@
 // Turns the full anatomy model (83 MB, git-ignored) into one small enough for a phone.
-// Usage: node scripts/figure-model.mjs <folder with ec.bin and m.json> [triangles] [folder to write]
+// Usage: node scripts/figure-model.mjs <folder with ec.bin and m.json> [triangles] [folder to write] [triangles on phones]
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { placeHead, shapeHead } from "./figure-head.mjs";
 
-const [from, wanted = "90000", to = "public/figures/model"] = process.argv.slice(2);
+const [from, wanted = "90000", to = "public/figures/model", phoneTriangles = "16000"] = process.argv.slice(2);
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const model = JSON.parse(readFileSync(`${from}/m.json`, "utf8"));
 const file = readFileSync(`${from}/ec.bin`);
@@ -442,15 +442,23 @@ for (let i = 0; i < count * 3; i++) { least = Math.min(least, position[i]); most
 if (most > 10 || least < -10) throw new Error(`The model is bigger than the packing allows: ${least} to ${most}`);
 
 // Phones show the figure a third as large, so a lighter set of triangles over the same points looks the same there and draws far faster.
-const PHONE = 30000;
-const looks = new Float32Array(vertices * 6);
-for (let v = 0; v < vertices; v++) looks.set(guide.subarray(source[v] * 6, source[v] * 6 + 6), v * 6);
-const [phone] = MeshoptSimplifier.simplifyWithAttributes(simple, small.attributes.position.array, 3, looks, 6, [0.4, 0.4, 0.4, 1.2, 1.2, 0.15], null, PHONE * 3, 1);
+// The head is cut on its own, or the body's larger muscles would take the detail the face needs. `compact` in lean.ts splits it the same way.
+const HEAD_PHONE = 5500;
+const looks = new Float32Array(vertices * 7);
+for (let v = 0; v < vertices; v++) looks.set([...guide.subarray(source[v] * 6, source[v] * 6 + 6), hair[source[v]]], v * 7);
+const onHead = (v) => position[source[v] * 3 + 1] > 6.5 && (key[source[v]] === id("skin") || key[source[v]] === id("eyes"));
+const split = [[], []];
+for (let t = 0; t < simple.length; t += 3) { const corners = [...simple.subarray(t, t + 3)]; split[corners.every(onHead) ? 1 : 0].push(...corners); }
+const phone = Uint32Array.from(split.flatMap((part, i) => [...MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(part), small.attributes.position.array, 3, looks, 7, [0.4, 0.4, 0.4, 1.2, 1.2, 0.15, 0.5], null, (i ? HEAD_PHONE : Number(phoneTriangles) - HEAD_PHONE) * 3, 1, ["LockBorder"])[0]]));
+// Draw neighbours after each other, so fewer points are worked out twice. This renumbers the points, so number them back.
+const [moved] = MeshoptEncoder.reorderMesh(phone, true, false);
+const back = new Map([...moved].flatMap((to, v) => (to === 0xffffffff ? [] : [[to, v]])));
+phone.forEach((to, i) => { phone[i] = back.get(to); });
 console.log(`${phone.length / 3} triangles on phones`);
 const encode = (list) => MeshoptEncoder.encodeIndexBuffer(new Uint8Array(list.buffer, list.byteOffset, list.length * 4), list.length, 4);
-const [points, order, shadow, pocket] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), encode(simple), encode(outline), encode(phone)];
+const [points, order, shadow, phoneOrder] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), encode(simple), encode(outline), encode(phone)];
 mkdirSync(to, { recursive: true });
-writeFileSync(`${to}/body.bin`, Buffer.concat([points, order, shadow, pocket]));
+writeFileSync(`${to}/body.bin`, Buffer.concat([points, order, shadow, phoneOrder]));
 const short = (list) => list.map((value) => Number(value.toFixed(4)));
 writeFileSync(`${to}/body.json`, JSON.stringify({ vertices, indices: simple.length, points: points.length, order: order.length, outline: outline.length, shadow: shadow.length, phone: phone.length, position: POSITION, fibre: FIBRE, edge: EDGE, keys, bones: model.bones.map(({ n: name, p, h, t }) => ({ name, parent: p, head: short(h), tail: short(t) })) }));
-console.log(`${((points.length + order.length + shadow.length) / 1e6).toFixed(2)} MB`);
+console.log(`${((points.length + order.length + shadow.length + phoneOrder.length) / 1e6).toFixed(2)} MB`);

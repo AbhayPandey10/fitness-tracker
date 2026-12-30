@@ -1,6 +1,7 @@
 import { Bone, BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, type IUniform } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MODEL_FILES } from "./live";
+import { compact, leanSurface, lamps, type Lamps } from "./lean";
 import { Rig, type BoneData, type Solved } from "./rig";
 
 type Head = { vertices: number; indices: number; points: number; order: number; outline: number; shadow: number; phone: number; position: number; fibre: number; edge: number; keys: string[]; bones: BoneData[] };
@@ -9,7 +10,7 @@ const STRIDE = 32;
 export type Muscles = { main: readonly string[]; help: readonly string[] };
 
 /** The one body every exercise shares. */
-export type Body = { rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh; uniforms: Record<"effort" | "pixel" | "night", IUniform<number>>; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
+export type Body = { rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh | null; uniforms: Record<"effort" | "pixel" | "night", IUniform<number>>; lamps: Lamps; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
 
 /** `phone` loads the lighter set of triangles. */
 export async function loadBody(phone: boolean): Promise<Body> {
@@ -33,8 +34,8 @@ export async function loadBody(phone: boolean): Promise<Body> {
     for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) array[i * size + k] = read(i * STRIDE, k);
     return array;
   };
-  const geometry = new BufferGeometry();
-  geometry.setIndex(phone ? triangles(head.phone, third) : triangles(head.indices, head.points, head.order));
+  let geometry = new BufferGeometry();
+  if (!phone) geometry.setIndex(triangles(head.indices, head.points, head.order));
   geometry.setAttribute("position", new Float32BufferAttribute(make(new Float32Array(count * 3), 3, (o, k) => view.getInt16(o + k * 2, true) * head.position), 3));
   geometry.setAttribute("fibre", new Float32BufferAttribute(make(new Float32Array(count * 4), 4, (o, k) => (k === 3 ? 1 - view.getUint8(o + 7) : view.getInt16(o + 8 + k * 2, true) * head.fibre)), 4));
   geometry.setAttribute("normal", new BufferAttribute(make(new Int8Array(count * 4), 4, (o, k) => (k === 3 ? 0 : view.getInt8(o + 16 + k))), 4, true));
@@ -42,40 +43,45 @@ export async function loadBody(phone: boolean): Promise<Body> {
   geometry.setAttribute("edge", new BufferAttribute(make(new Int8Array(count * 2), 2, (o, k) => view.getInt8(o + 14 + k)), 2, true));
   geometry.setAttribute("skinIndex", new BufferAttribute(make(new Uint16Array(count * 4), 4, (o, k) => view.getUint8(o + 24 + k)), 4));
   geometry.setAttribute("skinWeight", new BufferAttribute(make(new Uint8Array(count * 4), 4, (o, k) => view.getUint8(o + 28 + k)), 4, true));
-  const lit = new BufferAttribute(new Uint8Array(count * 4), 4, true);
+  // Which muscle each point belongs to, and how much hair it has.
+  geometry.setAttribute("kind", new BufferAttribute(make(new Uint8Array(count * 2), 2, (o, k) => view.getUint8(o + (k ? 19 : 6))), 2));
+  if (phone) geometry = compact(geometry, triangles(head.phone, third).array as Uint32Array);
+  const kind = geometry.getAttribute("kind");
+  geometry.deleteAttribute("kind");
+  const lit = new BufferAttribute(new Uint8Array(kind.count * 4), 4, true);
   geometry.setAttribute("lit", lit);
-  const muscle = make(new Uint8Array(count), 1, (o) => view.getUint8(o + 6));
-
-  const hair = make(new Uint8Array(count), 1, (o) => view.getUint8(o + 19));
   const eye = head.keys.indexOf("eyes");
 
   const rig = new Rig(head.bones);
   const bones = rig.bones.map(({ name }) => { const bone = new Bone(); bone.name = name; return bone; });
   const uniforms = { effort: { value: 0 }, pixel: { value: 0.05 }, night: { value: 0 }, reach: { value: head.edge } };
-  const mesh = new SkinnedMesh(geometry, surface(uniforms));
+  const lights = lamps();
+  const mesh = new SkinnedMesh(geometry, phone ? leanSurface({ ...uniforms, ...lights }) : surface(uniforms));
   mesh.add(...bones);
   mesh.bind(new Skeleton(bones, rig.bones.map(({ head: at }) => new Matrix4().makeTranslation(-at.x, -at.y, -at.z))), new Matrix4());
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
-  // The light version only throws shadows. It shares its points and bones with the figure and is never seen itself.
+  return {
+    rig, mesh, outline: phone ? null : shadowOf(mesh, triangles(head.outline, second, head.shadow)), uniforms, lamps: lights,
+    pose: (solved) => rig.bones.forEach(({ name }, i) => { bones[i]!.position.copy(solved.pos[name]!); bones[i]!.quaternion.copy(solved.rot[name]!); }),
+    light: ({ main, help }) => {
+      const level = head.keys.map((key) => (main.includes(key) ? 2 : help.includes(key) ? 1 : 0));
+      for (let i = 0; i < kind.count; i++) { const value = level[kind.getX(i)]; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, kind.getY(i) / 255, kind.getX(i) === eye ? 1 : 0); }
+      lit.needsUpdate = true;
+    },
+  };
+}
+
+/** A light version that only throws shadows. It shares its points and bones with the figure and is never seen itself. */
+function shadowOf(mesh: SkinnedMesh, triangles: BufferAttribute) {
   const simple = new BufferGeometry();
-  simple.setIndex(triangles(head.outline, second, head.shadow));
-  for (const name of ["position", "normal", "skinIndex", "skinWeight"]) simple.setAttribute(name, geometry.getAttribute(name));
+  simple.setIndex(triangles);
+  for (const name of ["position", "normal", "skinIndex", "skinWeight"]) simple.setAttribute(name, mesh.geometry.getAttribute(name));
   const outline = new SkinnedMesh(simple, new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   outline.bind(mesh.skeleton, new Matrix4());
   outline.frustumCulled = false;
   outline.castShadow = true;
-  outline.visible = !phone;
-
-  return {
-    rig, mesh, outline, uniforms,
-    pose: (solved) => rig.bones.forEach(({ name }, i) => { bones[i]!.position.copy(solved.pos[name]!); bones[i]!.quaternion.copy(solved.rot[name]!); }),
-    light: ({ main, help }) => {
-      const level = head.keys.map((key) => (main.includes(key) ? 2 : help.includes(key) ? 1 : 0));
-      for (let i = 0; i < count; i++) { const value = level[muscle[i]!]; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, hair[i]! / 255, muscle[i] === eye ? 1 : 0); }
-      lit.needsUpdate = true;
-    },
-  };
+  return outline;
 }
 
 /**

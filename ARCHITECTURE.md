@@ -60,11 +60,15 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 | `moves.ts`, `moves/` | The movements. Loaded with the drawing code, only when a figure appears. |
 | `rig.ts` | Turns a pose into the place of every bone. Pure maths, tested in `tests/unit/figure.test.ts`. |
 | `props.ts` | Things held or stood on. Each is built once and used again. |
-| `body.ts`, `stage.ts` | The model and its surface; the light, camera, timing and drawing. |
+| `body.ts`, `stage.ts` | The model and its full surface; the light, camera, timing and drawing. |
+| `lean.ts` | The same surface for phones. **Change the look in both `body.ts` and `lean.ts`.** |
+| `ahead.ts` | Guesses a few degrees ahead of a moving finger, to make up for the time a picture takes. The guess is always given back. |
 | `../live-figure.tsx` | Loading, touch, and falling back. |
 
 - **There is one stage for the whole app**, because phones allow few drawing surfaces. It moves to the newest figure, and any other figure shows its still until tapped.
-- **Phones draw less.** Touch screens get 30,000 triangles instead of 90,000 (same points, second list in `body.bin`), no shadows from one body part on another, and a slightly lower sharpness. The floor shadow is a 64 by 64 grid of blobs worked out from the bones, and the light is a few plain lamps, so there is one drawing pass. Test speed on a real phone: a laptop hides the cost.
+- **Phones draw less.** A mid-range phone needed 64 ms a picture for the full surface and about 11 ms for this one. Touch screens get 16,000 triangles instead of 90,000, a third of them in the face. Light and colour are worked out once per point, and each pixel only draws the lines. No body part shades another, and the floor shadow is a 64 by 64 grid of blobs worked out from the bones.
+- **At most two pictures wait for the graphics chip.** More would only show older ones, and the figure would trail the finger.
+- **Test speed on a real phone.** A laptop hides the cost, even with its slow chip.
 - **It draws only while seen**, and slow phones get less sharpness, then the strip. Slow computers lose the shadow in between. Nothing changes in the middle of a drag.
 - **If the phone takes the drawing surface back**, a new stage is made. Three quick losses in a row bring the strip.
 - **Offline:** the Today screen stores the model, code and stills for the next workout's live exercises. Raise `VERSION` in `live.ts` whenever the model or its look changes, or phones keep the old files.

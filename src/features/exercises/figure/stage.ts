@@ -40,11 +40,12 @@ export class Stage {
   private closed = false;
   private width = 0;
   private height = 0;
-  private readonly sharpest = Math.min(this.phone ? 1.75 : 2, devicePixelRatio);
+  private readonly sharpest = Math.min(this.phone ? 1.5 : 2, devicePixelRatio);
   private quality = 2;
   private first = 0;
   private settled = false;
   private slow: number[] = [];
+  private readonly sent: { mark: WebGLSync; at: number }[] = [];
   /** Called when the phone takes the drawing surface back, which happens after a long time in the background. */
   onLost: () => void = () => {};
   /** Called when even the simplest drawing is too slow to look smooth. */
@@ -74,7 +75,7 @@ export class Stage {
     const loading = loadBody(stage.phone);
     try { stage.body = await loading; } catch (error) { stage.close(); throw error; }
     // Roughly the space he fills. Working it out exactly would visit every point.
-    for (const part of [stage.body.mesh, stage.body.outline]) { part.boundingSphere = new Sphere(new Vector3(0, 9, 0), 14); stage.holder.add(part); }
+    for (const part of [stage.body.mesh, stage.body.outline]) if (part) { part.boundingSphere = new Sphere(new Vector3(0, 9, 0), 14); stage.holder.add(part); }
     return stage;
   }
 
@@ -106,7 +107,10 @@ export class Stage {
   /** Prepares everything before the first picture, so the movement never starts with a stutter. */
   async warm() {
     await this.renderer.compileAsync(this.scene, this.camera);
-    if (this.closed) return;
+    if (this.closed || this.lost) return;
+    // A phone that can't build the surface would show an empty floor, so say so and let the strip take over.
+    const gl = this.renderer.getContext();
+    if (this.renderer.info.programs?.some(({ program }) => !gl.getProgramParameter(program as WebGLProgram, gl.LINK_STATUS))) throw new Error("The surface could not be built");
     this.draw();
   }
 
@@ -118,6 +122,7 @@ export class Stage {
     this.rim.intensity = dark ? 3.2 : 0.9;
     this.floor.strength = dark ? 0.75 : 0.42;
     this.body.uniforms.night.value = dark ? 1 : 0;
+    this.body.lamps.power.value.set(this.key.intensity, this.rim.intensity, this.side.intensity, this.sky.intensity);
     if (this.shown) this.draw();
   }
 
@@ -140,6 +145,7 @@ export class Stage {
     this.last = 0;
     const step = (now: number) => {
       this.frame = requestAnimationFrame(step);
+      if (this.behind(now)) return;
       const gap = this.last ? now - this.last : 0;
       this.last = now;
       // Before drawing, because changing the sharpness wipes the picture.
@@ -147,6 +153,7 @@ export class Stage {
       if (!this.frame) return;
       // After a pause in drawing, carry on from the same place instead of jumping.
       this.advance(Math.min(gap, 50) / 1000);
+      this.mark(now);
       if (!this.playing && Math.abs(this.spin) < 0.01) this.stop();
     };
     this.frame = requestAnimationFrame(step);
@@ -154,6 +161,20 @@ export class Stage {
   stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+  }
+
+  /** True while two pictures wait for the graphics chip. Sending more only builds a queue, and the figure falls behind the finger. */
+  private behind(now: number) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    // A mark that never comes back must not freeze the figure.
+    while (this.sent[0] && (now - this.sent[0].at > 500 || gl.getSyncParameter(this.sent[0].mark, gl.SYNC_STATUS) === gl.SIGNALED)) gl.deleteSync(this.sent.shift()!.mark);
+    return this.sent.length > 1;
+  }
+  private mark(now: number) {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (mark) this.sent.push({ mark, at: now });
+    gl.flush();
   }
 
   /** Turns the figure by hand. `speed` carries on after the finger lifts. */
@@ -266,6 +287,7 @@ export class Stage {
     from(this.key, -48, 24);
     from(this.rim, 152, 12);
     from(this.side, -75, 5);
+    for (const name of ["key", "rim", "side"] as const) this.body.lamps[name].value.copy(this[name].position).sub(this.centre).normalize();
     this.canvas.dataset.turn = this.turn.toFixed(1);
   }
 
@@ -290,9 +312,9 @@ export class Stage {
     if (this.quality > 1.25) return this.sharpen(Math.max(1.25, this.quality - 0.5));
     if (!this.phone && this.renderer.shadowMap.autoUpdate) return this.shade(false);
     if (middle > 55) return this.onSlow();
-    // Battery savers limit every page to 30 pictures a second. Drawing less didn't help, so bring the quality back.
+    // Battery savers limit every page to 30 pictures a second. If drawing less changed nothing at just that rate, bring the quality back.
     this.settled = true;
-    if (middle > this.first * 0.85) { if (!this.phone) this.shade(true); this.sharpen(this.sharpest); }
+    if ([this.first, middle].every((gap) => gap > 30 && gap < 37)) { if (!this.phone) this.shade(true); this.sharpen(this.sharpest); }
   }
   /** Skips the shadow pass. Removing the shadow from the light instead would rebuild every material mid-movement. */
   private shade(on: boolean) {
