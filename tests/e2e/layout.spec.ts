@@ -73,6 +73,23 @@ for (const scheme of ["light", "dark"] as const) {
     await visit(mine);
   });
 
+  test(`the exercise library fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(90_000);
+    const where = `${scheme}-${browserName}`;
+    await calm(page);
+    await signUp(page);
+    await page.goto("/exercises");
+    await inspect(page, "exercises", where);
+    await page.goto("/exercises/pull-up");
+    await inspect(page, "exercise", where);
+    await page.goto("/exercises/new?name=Wall%20hold");
+    await page.locator("[name=primary][value=side_delts]").check();
+    await inspect(page, "exercise_form", where);
+    await onboard(page);
+    await page.goto("/exercises/band-lateral-raise/add");
+    await inspect(page, "exercise_add", where);
+  });
+
   test(`onboarding fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
     test.setTimeout(90_000);
     await calm(page);

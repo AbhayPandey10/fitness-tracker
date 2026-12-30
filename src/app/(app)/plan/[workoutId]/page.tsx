@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnatomyCredit } from "@/components/credit";
 import { Icon } from "@/components/icons";
-import { MUSCLES } from "@/features/exercises/catalog";
+import { muscleList } from "@/features/exercises/catalog";
 import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
 import { DifficultyBadge } from "@/features/exercises/tier-badge";
 import { effortText, formatDose, restText } from "@/features/plan/format";
@@ -21,7 +21,6 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
   if (!workout) notFound();
   const today = dayIn(profile.timeZone);
   const [log, free] = [(await logsByKey(id)).get(workout.key), await freeDays(id, today)];
-  const names = (muscles: (keyof typeof MUSCLES)[]) => muscles.map((muscle) => MUSCLES[muscle].name).join(", ");
   return (
     <>
       <header className="pb-5 pt-3">
@@ -54,12 +53,13 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
                 <div className="grid gap-3 pb-5">
                   <p>{exercise.instructions}</p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
-                    <dt className="text-mute">Works</dt><dd>{names(exercise.primary)}</dd>
-                    {exercise.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{names(exercise.secondary)}</dd></>}
+                    <dt className="text-mute">Works</dt><dd>{muscleList(exercise.primary)}</dd>
+                    {exercise.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{muscleList(exercise.secondary)}</dd></>}
                     <dt className="text-mute">Rest</dt><dd>{restText(item.restSec)}</dd>
                     <dt className="text-mute">Effort</dt><dd>{exercise.timed ? "Stop before your form slips" : effortText(item.inReserve)}</dd>
                     <dt className="text-mute">Avoid</dt><dd>{exercise.mistakes.join(". ")}</dd>
                   </dl>
+                  <Link href={`/exercises/${exercise.id}`} className="press inline-flex min-h-11 items-center justify-self-start font-semibold underline underline-offset-4">More about this exercise</Link>
                 </div>
               </details>
             </li>

@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { saveStep } from "./actions";
 import type { Errors } from "./steps";
 
-const ErrorContext = createContext<Errors>({});
+export const ErrorContext = createContext<Errors>({});
 
 export function StepForm({ step, last, editing, children }: { step: string; last: boolean; editing: boolean; children: React.ReactNode }) {
   const [errors, setErrors] = useState<Errors>({});

@@ -11,6 +11,8 @@ const paths = {
   check: <path d="m5 12.500 4.500 4.500L19 7.500" />,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5.500M12 7.500v.1" /></>,
   swap: <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4" />,
+  search: <><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></>,
+  filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1" />,
 } as const;
 

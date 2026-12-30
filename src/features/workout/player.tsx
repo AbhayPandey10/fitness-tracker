@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnatomyCredit } from "@/components/credit";
 import { Icon } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
-import { MUSCLES } from "@/features/exercises/catalog";
+import { muscleList } from "@/features/exercises/catalog";
 import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
 import { ExerciseVisual } from "@/features/exercises/exercise-visual";
 import { DifficultyBadge } from "@/features/exercises/tier-badge";
@@ -202,7 +202,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
           <button type="button" onClick={() => setSheet("list")} className="press flex min-h-11 items-center gap-2.5 rounded-full px-2 text-note font-medium text-mute"><Icon name="list" className="size-5" />Exercise {at + 1} of {session.exercises.length}</button>
           <Link href="/today" aria-label="Leave workout, your sets are kept" className={round}><Icon name="close" className="size-5" /></Link>
         </div>
-        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0" />
+        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} secondary={card?.secondary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0" />
         <div className="absolute bottom-3 right-3.5 z-10 grid gap-2">
           {swaps.length > 0 && timing === null && <button type="button" onClick={() => setSheet("swap")} aria-label="Swap this exercise" className={round}><Icon name="swap" className="size-5" /></button>}
           {card && <button type="button" onClick={() => setSheet("how")} aria-label="How to do it" className={round}><Icon name="info" className="size-5" /></button>}
@@ -271,12 +271,12 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
           <div className="grid gap-4">
             <p>{card.instructions}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
-              <dt className="text-mute">Works</dt><dd>{card.primary.map((muscle) => MUSCLES[muscle].name).join(", ")}</dd>
-              {card.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{card.secondary.map((muscle) => MUSCLES[muscle].name).join(", ")}</dd></>}
+              <dt className="text-mute">Works</dt><dd>{muscleList(card.primary)}</dd>
+              {card.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{muscleList(card.secondary)}</dd></>}
               <dt className="text-mute">Avoid</dt><dd>{card.mistakes.join(". ")}</dd>
             </dl>
             <p className="border-l-2 border-ink pl-4 text-note">Stop if you feel sharp pain. For chest pain or fainting, stop training and get medical help.</p>
-            {card.media.length > 0 && <AnatomyCredit />}
+            {(!card.media[0] || card.media[0].kind === "strip") && <AnatomyCredit />}
           </div>
         )}
       </Sheet>
@@ -300,6 +300,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
                 </button>
               </li>
             ))}
+            <li className="pt-4"><Link href="/exercises/new" className="pill-quiet press w-full">Can’t find it? Add it</Link></li>
           </ul>
         )}
       </Sheet>
