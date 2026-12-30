@@ -55,8 +55,11 @@ test("change one answer mid-plan, see the effect, and keep every logged workout"
   await page.goto("/today");
   await page.getByRole("link", { name: "See the exercises" }).tap();
   await page.getByRole("link", { name: /Start workout|Do it today/ }).tap();
+  // The page before also has a main button, so wait for the workout itself.
+  const steps = page.getByRole("button", { name: /Exercise 1 of/ });
+  await expect(steps).toBeVisible();
   await page.locator("main .pill").tap();
-  await page.getByRole("button", { name: /Exercise 1 of/ }).tap();
+  await steps.tap();
   await page.getByRole("button", { name: "Finish early" }).tap();
   await page.getByRole("button", { name: "Save workout" }).tap();
   await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
