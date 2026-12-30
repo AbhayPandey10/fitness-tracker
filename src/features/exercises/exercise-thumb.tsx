@@ -1,16 +1,14 @@
-import { MUSCLES, type Muscle } from "./catalog";
+import type { Muscle } from "./catalog";
+import { MuscleThumb } from "./muscle-map";
 
 type Media = { kind: string; src: string; frames: number };
+const frame = "size-24 shrink-0 rounded-[1.375rem] bg-well";
 
-/** Small finish position for lists. Without a figure it names the muscles, and never shows a different exercise. */
+/** Small finish position for lists. Without a figure it shows the muscles, and never a different exercise. */
 export function ExerciseThumb({ media, primary }: { media?: Media; primary: Muscle[] }) {
-  if (media?.kind !== "strip") {
-    return <span aria-hidden="true" className="grid size-24 shrink-0 place-items-center rounded-[1.375rem] bg-well p-2 text-center text-[0.8125rem] font-medium leading-tight text-mute">{MUSCLES[primary[0]!].name}</span>;
-  }
-  return (
-    <span aria-hidden="true" className="block size-24 shrink-0 rounded-[1.375rem] bg-well bg-no-repeat"
-      style={{ backgroundImage: `url(${media.src.replace("/exercises/", "/exercises/small/")})`, backgroundSize: "contain" }} />
-  );
+  if (media?.kind === "image") return <span aria-hidden="true" className={`block bg-cover bg-center ${frame}`} style={{ backgroundImage: `url(${media.src})` }} />;
+  if (media?.kind !== "strip") return <MuscleThumb primary={primary} className={frame} />;
+  return <span aria-hidden="true" className={`block bg-contain bg-no-repeat ${frame}`} style={{ backgroundImage: `url(${media.src.replace("/exercises/", "/exercises/small/")})` }} />;
 }
 
 /** The finish position, large. */

@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MUSCLE_FILES } from "@/features/exercises/muscle-map";
 import { all, remove } from "./store";
 import { loadBundle, syncWorkouts } from "./sync";
 
@@ -22,7 +23,7 @@ export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: s
       const controller = navigator.serviceWorker?.controller;
       if (!bundle || !controller) return;
       controller.postMessage("keep-workout-page");
-      for (const src of new Set(bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src)))) await fetch(src).catch(() => {});
+      for (const src of new Set([...MUSCLE_FILES, ...bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src))])) await fetch(src).catch(() => {});
     };
     const start = () => void work().catch(() => {});
     start();
