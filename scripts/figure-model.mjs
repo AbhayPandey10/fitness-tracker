@@ -4,28 +4,33 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
+import { shapeHead } from "./figure-head.mjs";
 
 const [from, wanted = "110000"] = process.argv.slice(2);
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const model = JSON.parse(readFileSync(`${from}/m.json`, "utf8"));
 const file = readFileSync(`${from}/ec.bin`);
 const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
-const [count, faces] = new Uint32Array(buffer, 0, 2);
+const [bodyCount, faces] = new Uint32Array(buffer, 0, 2);
 let at = 8;
-const take = (Kind, size) => { const part = new Kind(buffer, at, size); at += part.byteLength; return part; };
-const position = take(Float32Array, count * 3);
-const normal = take(Float32Array, count * 3);
-const info = take(Float32Array, count * 8);
-const weight = take(Float32Array, count * 8);
-const index = take(Uint32Array, faces * 3);
-const joint = take(Uint8Array, count * 8);
+const eyes = model.eyes;
+const count = bodyCount + eyes.v.length;
+/** Reads one list and leaves room at the end for the eyes. */
+const take = (Kind, size) => { const part = new Kind(count * size); part.set(new Kind(buffer, at, bodyCount * size)); at += bodyCount * size * Kind.BYTES_PER_ELEMENT; return part; };
+const position = take(Float32Array, 3);
+const normal = take(Float32Array, 3);
+const info = take(Float32Array, 8);
+const weight = take(Float32Array, 8);
+const index = new Uint32Array(buffer, at, faces * 3);
+at += index.byteLength;
+const joint = take(Uint8Array, 8);
 
 // The source calls these "other". Split them by the bones that move them.
-const keys = [...model.keys, "forearms", "adductors"];
+const keys = [...model.keys, "forearms", "adductors", "eyes"];
 const id = (name) => keys.indexOf(name);
 const share = (vertex, pattern) => { let sum = 0; for (let j = 0; j < 8; j++) if (pattern.test(model.bones[joint[vertex * 8 + j]].n)) sum += weight[vertex * 8 + j]; return sum; };
 const key = new Uint8Array(count);
-for (let i = 0; i < count; i++) {
+for (let i = 0; i < bodyCount; i++) {
   key[i] = info[i * 8];
   if (key[i] !== id("other")) continue;
   const [lower, upper] = [share(i, /^lowerarm/), share(i, /^upperarm/)];
@@ -34,10 +39,41 @@ for (let i = 0; i < count; i++) {
   else if (share(i, /^upperleg/) > 0.35 && x < 1.15 && y > -5 && y < 0.9) key[i] = id("adductors");
 }
 
+const hair = shapeHead(position, normal, (i) => key[i] === id("skin"), bodyCount);
+eyes.v.forEach((point, i) => { const v = bodyCount + i; position.set(point, v * 3); key[v] = id("eyes"); weight[v * 8] = 1; joint[v * 8] = eyes.w[i][0][0]; });
+const eyeIndex = Uint32Array.from(eyes.f, (v) => v + bodyCount);
+
+// The head changed shape, so its surface directions are worked out again.
+{
+  const near = (v) => position[v * 3 + 1] > 6 && Math.abs(position[v * 3]) < 1.4;
+  const sums = new Map();
+  const name = (v) => `${position[v * 3].toFixed(4)},${position[v * 3 + 1].toFixed(4)},${position[v * 3 + 2].toFixed(4)}`;
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  const used = new Set();
+  for (const list of [index, eyeIndex]) for (let t = 0; t < list.length; t += 3) {
+    if (!near(list[t]) || !near(list[t + 1]) || !near(list[t + 2])) continue;
+    a.fromArray(position, list[t] * 3); b.fromArray(position, list[t + 1] * 3).sub(a); c.fromArray(position, list[t + 2] * 3).sub(a);
+    b.cross(c);
+    for (let k = 0; k < 3; k++) { const v = list[t + k]; used.add(v); const at = name(v); const sum = sums.get(at); if (sum) sum.add(b); else sums.set(at, b.clone()); }
+  }
+  for (const v of used) { const sum = sums.get(name(v)); if ((key[v] === id("skin") || key[v] === id("eyes")) && sum.lengthSq() > 0) a.copy(sum).normalize().toArray(normal, v * 3); }
+}
+
 // Keep detail where the surface turns, in the grooves, and where one muscle meets the next.
 const guide = new Float32Array(count * 6);
+const HEAD_SHARE = 0.24;
 for (let i = 0; i < count; i++) guide.set([normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2], info[i * 8 + 3], info[i * 8 + 1], key[i] / 4], i * 6);
-const [simple, error] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(index), position, 3, guide, 6, [0.35, 0.35, 0.35, 0.5, 0.4, 0.5], null, Number(wanted) * 3, 1);
+// The face gets its own share of the triangles, because that is where people look.
+const parts = [[], []];
+for (let t = 0; t < index.length; t += 3) { const face = [index[t], index[t + 1], index[t + 2]]; parts[face.every((v) => key[v] === id("skin") && position[v * 3 + 1] > 6.6) ? 0 : 1].push(...face); }
+let error = 0;
+const reduced = parts.map((part, i) => {
+  const [list, off] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, guide, 6, [0.35, 0.35, 0.35, 0.5, 0.4, 0.5], null, Math.round(Number(wanted) * (i ? 1 - HEAD_SHARE : HEAD_SHARE)) * 3, 1, ["LockBorder"]);
+  error = Math.max(error, off);
+  return list;
+});
+const simple = new Uint32Array(reduced[0].length + reduced[1].length + eyeIndex.length);
+simple.set(reduced[0]); simple.set(reduced[1], reduced[0].length); simple.set(eyeIndex, reduced[0].length + reduced[1].length);
 const [remap, vertices] = MeshoptEncoder.reorderMesh(simple, true, true);
 const source = new Uint32Array(vertices);
 for (let i = 0; i < count; i++) if (remap[i] !== 0xffffffff) source[remap[i]] = i;
@@ -84,11 +120,11 @@ for (let t = 0; t < simple.length; t += 3) {
   }
 }
 
-/** Every value for a point packed into 32 bytes: position 6, spare 2, fibre 6, spare 2, normal 4, looks 4, joints 4, weights 4. */
+/** Every value for a point packed into 32 bytes: position 6, spare 2, fibre 6, spare 2, normal 3, hair 1, looks 4, joints 4, weights 4. */
 const STRIDE = 32;
 const packed = new Uint8Array(vertices * STRIDE);
 const view = new DataView(packed.buffer);
-const POSITION = 9.5 / 32767;
+const POSITION = 10 / 32767;
 const FIBRE = 0.025;
 for (let v = 0; v < vertices; v++) {
   const s = source[v];
@@ -100,7 +136,8 @@ for (let v = 0; v < vertices; v++) {
   }
   view.setUint8(o + 6, key[s]);
   view.setUint8(o + 7, seam[v]);
-  [key[s] === id("skin") ? 1 : 0, Math.max(info[s * 8 + 1], key[s] === id("tendon") || key[s] === id("bone") ? 1 : 0), info[s * 8 + 3], shade[v]].forEach((value, k) => view.setUint8(o + 20 + k, Math.round(Math.min(1, Math.max(0, value)) * 255)));
+  view.setUint8(o + 19, Math.round(hair[s] * 255) || 0);
+  [key[s] === id("skin") || key[s] === id("eyes") ? 1 : 0, Math.max(info[s * 8 + 1], key[s] === id("tendon") || key[s] === id("bone") ? 1 : 0), info[s * 8 + 3], shade[v]].forEach((value, k) => view.setUint8(o + 20 + k, Math.round(Math.min(1, Math.max(0, value)) * 255)));
   const best = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => [weight[s * 8 + j], joint[s * 8 + j]]).sort((a, b) => b[0] - a[0]).slice(0, 4);
   const total = best.reduce((sum, [w]) => sum + w, 0);
   const rounded = best.map(([w]) => Math.round((w / total) * 255));
@@ -109,7 +146,7 @@ for (let v = 0; v < vertices; v++) {
 }
 let lowest = 9, highest = -9;
 for (let i = 0; i < count * 3; i++) { lowest = Math.min(lowest, position[i]); highest = Math.max(highest, position[i]); }
-if (highest > 9.5 || lowest < -9.5) throw new Error(`The model is bigger than the packing allows: ${lowest} to ${highest}`);
+if (highest > 10 || lowest < -10) throw new Error(`The model is bigger than the packing allows: ${lowest} to ${highest}`);
 
 const [points, order] = [MeshoptEncoder.encodeVertexBuffer(packed, vertices, STRIDE), MeshoptEncoder.encodeIndexBuffer(new Uint8Array(simple.buffer, 0, simple.length * 4), simple.length, 4)];
 const to = "public/figures/model";

@@ -40,6 +40,9 @@ export async function loadBody(): Promise<Body> {
   geometry.setAttribute("lit", lit);
   const muscle = make(new Uint8Array(count), 1, (o) => view.getUint8(o + 6));
 
+  const hair = make(new Uint8Array(count), 1, (o) => view.getUint8(o + 19));
+  const eye = head.keys.indexOf("eyes");
+
   const rig = new Rig(head.bones);
   const bones = rig.bones.map(({ name }) => { const bone = new Bone(); bone.name = name; return bone; });
   const uniforms = { effort: { value: 0 } };
@@ -54,7 +57,7 @@ export async function loadBody(): Promise<Body> {
     pose: (solved) => rig.bones.forEach(({ name }, i) => { bones[i]!.position.copy(solved.pos[name]!); bones[i]!.quaternion.copy(solved.rot[name]!); }),
     light: ({ main, help }) => {
       const level = head.keys.map((key) => (main.includes(key) ? 2 : help.includes(key) ? 1 : 0));
-      for (let i = 0; i < count; i++) { const value = level[muscle[i]!]; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, 0, 0); }
+      for (let i = 0; i < count; i++) { const value = level[muscle[i]!]; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, hair[i]! / 255, muscle[i] === eye ? 1 : 0); }
       lit.needsUpdate = true;
     },
   };
@@ -66,14 +69,14 @@ function surface(uniforms: Record<string, IUniform>) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec4 fibre, looks, lit;\nvarying vec3 vRest;\nvarying vec4 vFibre, vLooks;\nvarying vec2 vLit;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position; vFibre = fibre; vLooks = looks; vLit = lit.xy;");
+      .replace("#include <common>", "#include <common>\nattribute vec4 fibre, looks, lit;\nvarying vec3 vRest;\nvarying vec4 vFibre, vLooks;\nvarying vec4 vLit;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position; vFibre = fibre; vLooks = looks; vLit = lit;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
 uniform float effort;
 varying vec3 vRest;
 varying vec4 vFibre, vLooks;
-varying vec2 vLit;
+varying vec4 vLit;
 float redness;
 float spot(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
@@ -89,9 +92,19 @@ float line = (noise(vFibre.xyz) - .5) * fine * (1. - .6 * tendon);
 vec3 tone = mix(vec3(.50, .495, .49), vec3(.74, .73, .715), tendon);
 tone *= 1. + line * .42;
 tone = mix(tone, vec3(.43, .42, .415), skin);
-// Close-cropped hair with a soft edge.
-float hair = smoothstep(8.35, 8.95, vRest.y + smoothstep(1.0, -.5, vRest.z) * .95) * smoothstep(1.5, 1.1, vRest.z) * step(7.4, vRest.y) * skin;
-tone = mix(tone, vec3(.16, .157, .155), hair * .85);
+// Face: light stubble, eyebrows, lips and eyes. Hair follows the same strands as its shape.
+vec3 face = vec3(abs(vRest.x), vRest.yz);
+float head = skin * step(6.6, face.y), hair = smoothstep(.2, .8, vLit.z) * head;
+float stubble = head * smoothstep(7.72, 7.45, face.y - .35 * smoothstep(.35, .62, face.x)) * smoothstep(.55, .85, face.z) * (1. - smoothstep(.1, .02, abs(face.y - 7.42)) * smoothstep(.27, .2, face.x) * step(1.3, face.z));
+tone = mix(tone, tone * (.70 + .16 * noise(vRest * 60.)), stubble * .8);
+float arch = 8.335 + .055 * smoothstep(.1, .44, face.x) - .085 * smoothstep(.42, .62, face.x);
+float brow = head * smoothstep(1., .55, abs(face.y - arch) / mix(.062, .034, smoothstep(.2, .58, face.x)) + .25 * noise(vRest * vec3(70., 25., 25.))) * smoothstep(.10, .15, face.x) * smoothstep(.60, .52, face.x) * step(1., face.z);
+tone = mix(tone, vec3(.055, .052, .05), brow * .9);
+float across = vRest.x + .32 * vRest.z + .05 * sin(vRest.z * 5. + vRest.x * 3.);
+float strand = noise(vec3(across * 38., vRest.z * 3., vRest.y * 2.)) * .6 + noise(vec3(across * 90., vRest.z * 5., vRest.y * 3.)) * .4;
+tone = mix(tone, vec3(.052, .048, .045) * (.45 + 1.25 * strand), hair * mix(.42, 1., smoothstep(7.95, 8.75, face.y)));
+float ball = step(.5, vLit.w), gaze = distance(face.xy, vec2(.293, 8.222));
+tone = mix(tone, mix(mix(vec3(.02), vec3(.16, .17, .18), smoothstep(.024, .032, gaze)), vec3(.62, .61, .60), smoothstep(.066, .078, gaze)), ball);
 // Close-fitting briefs, cut high so they never cover a thigh muscle. Working glutes show through them.
 float hem = -.55 + .85 * abs(vRest.x), top = 1.15 - .1 * vRest.z;
 float wear = smoothstep(hem - .02, hem + .02, vRest.y) * smoothstep(top + .02, top - .02, vRest.y) * step(abs(vRest.x), 2.35);
@@ -105,7 +118,7 @@ redness = main * (1. - .5 * tendon);
 // Folds are darker, and warmer where the muscle is red.
 float deep = mix(.30, 1., smoothstep(.12, .92, open)) * (1. - .42 * groove);
 diffuseColor.rgb = tone * mix(vec3(deep), vec3(deep * .35 + .65 * sqrt(deep), deep, deep), redness * .6);`)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(.52, .40, redness), .66, max(skin * .6, wear * (1. - redness)));")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(.52, .40, redness), .66, max(skin * .6, wear * (1. - redness)));\nroughnessFactor = mix(mix(roughnessFactor, .42, hair), .12, ball);")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += redness * vec3(.16, .010, .004) * (.25 + .75 * effort);");
   };
   return material;
