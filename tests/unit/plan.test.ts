@@ -13,7 +13,7 @@ const byId = new Map(library.map((exercise) => [exercise.id, exercise]));
 const at = (place: "home" | "gym") => EQUIPMENT_IDS.filter((item) => (EQUIPMENT[item].where as readonly string[]).includes(place));
 const days = (place: "home" | "gym", ...weekdays: number[]) => weekdays.map((weekday) => ({ weekday, place }));
 
-/** The example person from the brief: slim, wants a V-shape, trains at home with one 25 kg band. */
+/** A made-up person: slim, wants a V-shape, trains at home with one 25 kg band. */
 const example: PlanInput = {
   age: 19, experience: "new", goal: "v_taper", priorityGroups: ["shoulders", "back"], days: days("home", 1, 2, 4, 5), minutes: 45,
   equipment: { home: ["band", "door_anchor", "backpack", "chair", "table", "step", "towel"], gym: [] }, bandKg: [25], limitations: [], avoid: [], startsOn: "2026-12-30",

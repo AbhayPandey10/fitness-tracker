@@ -40,7 +40,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       }
       // The default time zone stays if this fails, and can be changed in settings.
       if (creating) await saveTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => {});
-      router.replace("/today");
+      router.replace(creating ? "/onboarding" : "/today");
       router.refresh();
     } catch {
       setError(explain({ status: 0 }));
