@@ -29,6 +29,7 @@ model User {
   exercises     Exercise[]
   plan          Plan?
   workouts      WorkoutLog[]
+  uploads       Upload[]
 
   @@map("user")
 }
@@ -247,6 +248,7 @@ model Exercise {
   createdAt    DateTime          @default(now()) @db.Timestamptz
   updatedAt    DateTime          @updatedAt @db.Timestamptz
   media        ExerciseMedia[]
+  uploads      Upload[]
   planned      PlannedExercise[]
   logged       ExerciseLog[]
 
@@ -258,7 +260,7 @@ model ExerciseMedia {
   id         String   @id @default(cuid())
   exerciseId String
   exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
-  /// strip, video or model
+  /// strip, image, video or model
   kind       String
   src        String
   frames     Int      @default(1)
@@ -267,6 +269,21 @@ model ExerciseMedia {
 
   @@unique([exerciseId, src])
   @@map("exercise_media")
+}
+
+/// A person's own picture or video. Kept in the database, so it is private, backed up and works on any host.
+model Upload {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  type       String
+  bytes      Bytes
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@index([exerciseId])
+  @@map("upload")
 }
 
 // Plans. A version is never edited after it is saved; a change makes a new version, so it can be undone.

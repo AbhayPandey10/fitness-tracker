@@ -56,7 +56,7 @@ export async function getBundle(user: { id: string; profile: { units: Bundle["un
   const workout = await db().plannedWorkout.findFirst({ where: { key, version: { plan: { userId } } }, orderBy: { version: { number: "desc" } }, include: { version: { select: { number: true } }, exercises: { orderBy: { position: "asc" } } } });
   if (!workout || !(await isCurrent(userId, key, workout.version.number))) return null;
   const [library, input, log] = await Promise.all([
-    loadLibrary(db(), userId), loadPlanInput(db(), userId, dayIn(profile.timeZone)),
+    loadLibrary(db(), userId, workout.exercises.map((item) => item.exerciseId)), loadPlanInput(db(), userId, dayIn(profile.timeZone)),
     db().workoutLog.findFirst({ where: { userId, plannedKey: key, status: { not: "skipped" } }, orderBy: { startedAt: "desc" }, include: logWith }),
   ]);
   const place = workout.location as Place;

@@ -1,6 +1,4 @@
-import { loadTypeOf } from "./catalog";
-import { difficultyScore, difficultyTier } from "./difficulty";
-import { exerciseSchema } from "./schema";
+import { derive, exerciseSchema } from "./schema";
 
 const list = (cell: string, separator = ",") => cell.split(separator).map((part) => part.trim()).filter(Boolean);
 
@@ -24,8 +22,4 @@ export function parseExercises(text: string) {
     });
 }
 
-/** Values worked out from the entry, never typed in by hand. */
-export function derive(exercise: { needs: string[]; strength: number; skill: number; stability: number; mobility: number }) {
-  return { loadType: loadTypeOf(exercise.needs), score: difficultyScore(exercise), tier: difficultyTier(exercise) };
-}
 export type StarterExercise = ReturnType<typeof parseExercises>[number];

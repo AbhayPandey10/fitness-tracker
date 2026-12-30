@@ -13,9 +13,9 @@ const text = (value: Date) => value.toISOString().slice(0, 10);
 export type KeyedWorkout = DraftWorkout & { key: string };
 type Version = { startsOn: Day; weeks: number; engineVersion: number; summary: PlanSummary; phases: Omit<DraftPhase, "weeklySets">[]; workouts: KeyedWorkout[] };
 
-/** Shared exercises and the person's own, without archived ones. */
-export async function loadLibrary(tx: Prisma.TransactionClient, userId: string) {
-  const rows = await tx.exercise.findMany({ where: { archivedAt: null, OR: [{ ownerId: null }, { ownerId: userId }] } });
+/** Shared exercises and the person's own, without archived ones unless they are named in `keep`. */
+export async function loadLibrary(tx: Prisma.TransactionClient, userId: string, keep: string[] = []) {
+  const rows = await tx.exercise.findMany({ where: { AND: [{ OR: [{ archivedAt: null }, { id: { in: keep } }] }, { OR: [{ ownerId: null }, { ownerId: userId }] }] } });
   // The database keeps these lists as text. They were checked against the fixed lists before they were saved.
   return rows as unknown as LibraryExercise[];
 }
