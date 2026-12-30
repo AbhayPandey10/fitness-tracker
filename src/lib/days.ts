@@ -38,3 +38,6 @@ export function weekOf(day: Day): Day[] {
 export function formatDay(day: Day, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 }
+
+/** 1 is Monday, 7 is Sunday. */
+export const weekdayOf = (day: Day) => ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
