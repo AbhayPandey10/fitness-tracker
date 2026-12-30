@@ -4,6 +4,8 @@ import { Field } from "@/components/field";
 import { Sheet } from "@/components/sheet";
 import { SubmitButton } from "@/components/submit-button";
 import { authClient } from "@/lib/auth-client";
+import { clearPhone } from "@/features/workout/store";
+import { syncWorkouts } from "@/features/workout/sync";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/lib/password";
 
 type Failure = { status: number; code?: string } | null;
@@ -16,7 +18,7 @@ function explain(error: NonNullable<Failure>) {
 }
 
 export function Account({ email }: { email: string }) {
-  const [open, setOpen] = useState<"password" | "delete">();
+  const [open, setOpen] = useState<"password" | "delete" | "unsaved">();
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,7 +50,14 @@ export function Account({ email }: { email: string }) {
     action(new FormData(event.currentTarget));
   };
   // A full page load clears everything the browser was holding for this account.
-  const leave = () => window.location.replace("/");
+  const leave = () => void clearPhone().finally(() => window.location.replace("/"));
+  async function signOut() {
+    setBusy(true);
+    const { left } = await syncWorkouts().catch(() => ({ left: 0 }));
+    setBusy(false);
+    if (left) setOpen("unsaved");
+    else await run(() => authClient.signOut(), leave);
+  }
 
   return (
     <section className="card px-6 py-3">
@@ -56,7 +65,7 @@ export function Account({ email }: { email: string }) {
       <p className="truncate border-b border-hair py-3.5 text-mute">{email}</p>
       <button type="button" className={`${row} border-b border-hair`} onClick={() => show("password")}>Change password</button>
       <a href="/api/export" download className={`${row} border-b border-hair`}>Download my data</a>
-      <button type="button" className={`${row} border-b border-hair`} disabled={busy} onClick={() => run(() => authClient.signOut(), leave)}>Sign out</button>
+      <button type="button" className={`${row} border-b border-hair`} disabled={busy} onClick={signOut}>Sign out</button>
       <button type="button" className={`${row} text-danger`} onClick={() => show("delete")}>Delete account</button>
       <p role="status" className="text-mute not-empty:pb-3">{note}</p>
       {!open && <p role="alert" className="text-danger not-empty:pb-3">{error}</p>}
@@ -80,6 +89,13 @@ export function Account({ email }: { email: string }) {
           <p role="alert" className="text-danger empty:hidden">{error}</p>
           <SubmitButton busy={busy}>Change password</SubmitButton>
         </form>
+      </Sheet>
+
+      <Sheet open={open === "unsaved"} onClose={close} title="A workout isn't saved yet">
+        <p className="text-mute">It is only on this phone. Connect to the internet and try again to keep it.</p>
+        <button type="button" className="pill press mt-5" onClick={() => { close(); void signOut(); }}>Try again</button>
+        <button type="button" disabled={busy} className="press mt-2 min-h-12 w-full font-semibold text-danger" onClick={() => run(() => authClient.signOut(), leave)}>Sign out and lose it</button>
+        <p role="alert" className="text-danger empty:hidden">{error}</p>
       </Sheet>
 
       <Sheet open={open === "delete"} onClose={close} title="Delete your account?">

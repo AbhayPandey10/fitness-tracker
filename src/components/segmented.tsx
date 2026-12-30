@@ -1,6 +1,6 @@
 "use client";
 
-type Props<T extends string> = { legend: string; name: string; options: readonly { value: T; label: string }[] } & (
+type Props<T extends string> = { legend: string; name: string; disabled?: boolean; options: readonly { value: T; label: string }[] } & (
   | { value: T; onChange: (value: T) => void }
   | { defaultValue: T }
 );
@@ -9,9 +9,9 @@ type Props<T extends string> = { legend: string; name: string; options: readonly
  * A short choice shown as one sliding control. Radio buttons underneath, so it works with a keyboard.
  * Pass `value` to control it, or `defaultValue` inside a form that reads its own fields.
  */
-export function Segmented<T extends string>({ legend, name, options, ...state }: Props<T>) {
+export function Segmented<T extends string>({ legend, name, options, disabled, ...state }: Props<T>) {
   return (
-    <fieldset>
+    <fieldset disabled={disabled}>
       <legend className="mb-2 font-semibold">{legend}</legend>
       <div className="grid auto-cols-fr grid-flow-col rounded-[1.625rem] bg-well p-1 shadow-[inset_0_1px_3px_var(--shade-1)]">
         {options.map((option) => (

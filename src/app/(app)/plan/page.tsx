@@ -8,6 +8,8 @@ import { getPlan } from "@/features/plan/queries";
 import { SetupCard } from "@/features/plan/setup-card";
 import { WeekChart } from "@/features/plan/week-chart";
 import { WorkoutRow } from "@/features/plan/workout-row";
+import { UndoChange } from "@/features/plan/undo-change";
+import { logsByKey } from "@/features/workout/server";
 import { addDays, dayIn, formatDay } from "@/lib/days";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -23,6 +25,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
     return <><PageHeader title="Plan" initial={initial} /><SetupCard started={started} /><AnatomyCredit className="mt-6 px-1.5" /></>;
   }
   const today = dayIn(profile.timeZone);
+  const logs = await logsByKey(id);
   const asked = Number((await searchParams).week);
   const week = Number.isInteger(asked) && asked >= 1 && asked <= plan.weeks.length ? asked : weekNumber(plan.startsOn, today, plan.weeks.length);
   const phase = plan.phases.find((item) => week <= item.lastWeek)!;
@@ -36,6 +39,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
     <>
       <PageHeader title="Plan" note={`${plan.weeks.length} weeks from ${formatDay(plan.startsOn, { day: "numeric", month: "long" })}`} initial={initial} />
       <div className="px-1.5"><WeekChart plan={plan} selected={week} /></div>
+      {plan.number > 1 && <UndoChange reason={plan.reason} />}
       <section className="card mt-6 px-5 pb-2 pt-5">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -45,7 +49,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
           <div className="flex gap-2">{step(week - 1, "Previous week")}{step(week + 1, "Next week", "rotate-180")}</div>
         </div>
         <p className="mt-3 text-note text-mute">{plan.weeks[week - 1]!.recovery ? "Half the sets and easier effort, so your body can catch up. Don't skip it." : phase.aim}</p>
-        <div className="mt-1">{workouts.map((workout) => <WorkoutRow key={workout.id} workout={workout} today={today} />)}</div>
+        <div className="mt-1">{workouts.map((workout) => <WorkoutRow key={workout.key} workout={workout} today={today} status={logs.get(workout.key)?.status} />)}</div>
       </section>
       <section className="mt-8 px-1.5">
         <h2 className="text-title">Why this suits you</h2>

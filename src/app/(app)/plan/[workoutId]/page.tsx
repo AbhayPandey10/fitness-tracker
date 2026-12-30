@@ -7,16 +7,20 @@ import { MUSCLES } from "@/features/exercises/catalog";
 import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
 import { DifficultyBadge } from "@/features/exercises/tier-badge";
 import { effortText, formatDose, restText } from "@/features/plan/format";
-import { getWorkout } from "@/features/plan/queries";
-import { formatDay } from "@/lib/days";
+import { freeDays, getWorkout } from "@/features/plan/queries";
+import { Reschedule } from "@/features/plan/reschedule";
+import { logsByKey } from "@/features/workout/server";
+import { dayIn, formatDay } from "@/lib/days";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Workout" };
 
 export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutId]">) {
-  const { id } = await requireUser();
+  const { id, profile } = await requireUser();
   const workout = await getWorkout(id, (await params).workoutId);
   if (!workout) notFound();
+  const today = dayIn(profile.timeZone);
+  const [log, free] = [(await logsByKey(id)).get(workout.key), await freeDays(id, today)];
   const names = (muscles: (keyof typeof MUSCLES)[]) => muscles.map((muscle) => MUSCLES[muscle].name).join(", ");
   return (
     <>
@@ -26,6 +30,11 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
         <p className="mt-2 px-1.5 text-mute">{formatDay(workout.day, { weekday: "long", day: "numeric", month: "long" })}. About {workout.minutes} minutes{workout.location === "gym" ? " at the gym" : ""}, with a 5 minute warm-up.</p>
         {workout.recovery && <p className="mt-3 border-l-2 border-ink pl-4">Recovery week: fewer sets and easier effort on purpose.</p>}
       </header>
+      <div className="mb-5">
+        {log && log.status !== "skipped" && log.status !== "active" ? <Link href={`/log/${log.id}`} className="pill press">See what you did</Link>
+          : log?.status !== "skipped" && <Link href={`/workout?key=${workout.key}`} className="pill press">{log ? "Continue workout" : workout.day === today ? "Start workout" : "Do it today"}</Link>}
+        {(!log || log.status === "skipped") && <Reschedule workoutKey={workout.key} days={free} today={today} skipped={log?.status === "skipped"} />}
+      </div>
       <ol className="card px-5">
         {workout.exercises.map((item) => {
           const { exercise } = item;

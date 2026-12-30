@@ -17,6 +17,8 @@ const read = (): Theme => {
 
 export function Appearance() {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
+  // A tap before the scripts run would be thrown away, so the choice waits for them.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   function choose(next: Theme) {
     if (next === "system") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = next;
@@ -30,7 +32,7 @@ export function Appearance() {
   }
   return (
     <div className="card p-6">
-      <Segmented legend="Appearance on this device" name="theme" value={theme} options={options} onChange={choose} />
+      <Segmented legend="Appearance on this device" name="theme" disabled={!ready} value={theme} options={options} onChange={choose} />
     </div>
   );
 }
