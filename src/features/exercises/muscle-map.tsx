@@ -9,13 +9,14 @@ const LAYERS: Record<Muscle, { file: string; back?: boolean; legs?: boolean } | 
 };
 /** Every layer, so the phone can store them all for use without a connection. */
 export const MUSCLE_FILES = ["body", ...new Set(Object.values(LAYERS).flatMap((layer) => layer?.file ?? []))].map((file) => `/figures/muscles/${file}.webp`);
+/** The parts of the 3D figure to light up. */
+export const partsOf = (muscles: Muscle[]) => [...new Set(muscles.flatMap((muscle) => LAYERS[muscle]?.file ?? []))];
 const names = (muscles: Muscle[]) => muscles.map((muscle) => MUSCLES[muscle].name.toLowerCase()).join(", ");
 
 function Layers({ primary, secondary, style }: { primary: Muscle[]; secondary: Muscle[]; style: React.CSSProperties }) {
-  const files = (muscles: Muscle[]) => [...new Set(muscles.flatMap((muscle) => LAYERS[muscle]?.file ?? []))];
-  const main = files(primary);
+  const main = partsOf(primary);
   const layer = (file: string, opacity = 1) => <span key={file} className="absolute inset-0 bg-no-repeat" style={{ ...style, opacity, backgroundImage: `url(/figures/muscles/${file}.webp)` }} />;
-  return <>{layer("body")}{files(secondary).filter((file) => !main.includes(file)).map((file) => layer(file, 0.45))}{main.map((file) => layer(file))}</>;
+  return <>{layer("body")}{partsOf(secondary).filter((file) => !main.includes(file)).map((file) => layer(file, 0.45))}{main.map((file) => layer(file))}</>;
 }
 
 /** Front and back of the body with the working muscles in red and helpers in lighter red. */

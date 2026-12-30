@@ -49,7 +49,7 @@ Past and logged workouts are never touched by any of them.
 ## Exercises people add
 Private rows in the same table (`ownerId`), checked by the same `exerciseSchema`, with the tier worked out by the same rubric. Plans, swaps and logs treat them like any other. Archiving hides one and swaps it out of upcoming workouts. Pictures and videos are kept in the database (`Upload`), so they are private and need no file storage. Pictures are redrawn on arrival, which removes hidden location data. Videos are stored as they are.
 
-`ExerciseVisual` shows a strip, picture or video. Without one it shows a muscle map built from the exercise's muscles. The library's "No figure yet" filter lists what is missing.
+`ExerciseVisual` shows a live 3D figure, a strip, picture or video. The live figure (`src/features/exercises/figure`) is one shared model, posed by the short descriptions in `moves.ts` and drawn on the phone. `scripts/figure-model.mjs` shrinks the full model and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads. Phones that can't draw it smoothly get the strip instead. Without one it shows a muscle map built from the exercise's muscles. The library's "No figure yet" filter lists what is missing.
 
 ## How to add things
 - **An exercise:** add a row to `prisma/data/exercises-upper.txt` or `-lower.txt`, run `npm run check`, then `npm run db:seed`. Difficulty, load type and tier are worked out from the row.

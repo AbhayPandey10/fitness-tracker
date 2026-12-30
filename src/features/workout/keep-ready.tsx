@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MODEL_FILES, MOVES, stillOf } from "@/features/exercises/figure/moves";
 import { MUSCLE_FILES } from "@/features/exercises/muscle-map";
 import { all, remove } from "./store";
 import { loadBundle, syncWorkouts } from "./sync";
@@ -23,7 +24,11 @@ export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: s
       const controller = navigator.serviceWorker?.controller;
       if (!bundle || !controller) return;
       controller.postMessage("keep-workout-page");
-      for (const src of new Set([...MUSCLE_FILES, ...bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src))])) await fetch(src).catch(() => {});
+      const strips = bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src));
+      const moving = Object.keys(MOVES).filter((id) => strips.includes(`/figures/exercises/${id}.webp`));
+      if (moving.length) await import("@/features/exercises/figure/stage").catch(() => {});
+      const figures = moving.length ? [...MODEL_FILES, ...moving.flatMap((id) => [stillOf(id, false), stillOf(id, true)])] : [];
+      for (const src of new Set([...MUSCLE_FILES, ...figures, ...strips])) await fetch(src).catch(() => {});
     };
     const start = () => void work().catch(() => {});
     start();

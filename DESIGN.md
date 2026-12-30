@@ -46,6 +46,7 @@ Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 p
 - Short tasks open in a bottom `Sheet`; long ones get a page.
 - Empty screens say what will appear and why it is empty. No fake data or dead buttons.
 - Forms let the browser hold the values and use `SubmitButton`, so slow connections do not lose typing.
+- Live figures lower slowly, hold, press up faster and rest, so the movement also teaches the tempo. The camera never follows them. Tap pauses, dragging sideways turns.
 - Wherever a figure appears, show `AnatomyCredit`.
 
 ## Writing

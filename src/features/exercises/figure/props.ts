@@ -1,0 +1,59 @@
+import { CapsuleGeometry, CatmullRomCurve3, Group, Mesh, MeshStandardMaterial, TubeGeometry, Vector3, type BufferGeometry } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import type { Solved } from "./rig";
+
+const fabric = new MeshStandardMaterial({ color: "#2f3338", roughness: 0.86 });
+const panel = new MeshStandardMaterial({ color: "#3b4046", roughness: 0.8 });
+const trim = new MeshStandardMaterial({ color: "#17191b", roughness: 0.6 });
+const metal = new MeshStandardMaterial({ color: "#b9bdc0", roughness: 0.3, metalness: 0.8 });
+
+const tube = (points: number[][], radius: number, closed = false) => new TubeGeometry(new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)), closed, "catmullrom", 0.35), 64, radius, 10, closed);
+
+/** Rounds a box into a full, slightly heavy bag: fuller low down, narrower at the top. */
+function soften(geometry: BufferGeometry, height: number) {
+  const at = geometry.attributes.position!;
+  for (let i = 0; i < at.count; i++) {
+    const y = at.getY(i) / (height / 2);
+    const [width, depth] = [1 - 0.1 * Math.max(0, y) ** 2 - 0.05 * Math.max(0, -y) ** 3, 1 - 0.3 * Math.max(0, y) ** 2 + 0.07 * Math.max(0, -y)];
+    at.setX(i, at.getX(i) * width);
+    at.setZ(i, at.getZ(i) * depth);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function backpack() {
+  const bag = new Group();
+  const add = (geometry: BufferGeometry, material: MeshStandardMaterial, x = 0, y = 0, z = 0) => {
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    bag.add(mesh);
+    return mesh;
+  };
+  add(soften(new RoundedBoxGeometry(2.5, 3.7, 1.35, 10, 0.55), 3.7), fabric);
+  add(soften(new RoundedBoxGeometry(1.95, 1.75, 0.6, 8, 0.28), 1.75), panel, 0, -0.68, 0.72);
+  // Zips, a pull tab, a carry loop and the two shoulder straps against the chest.
+  add(tube([[-1.12, -0.5, 0.5], [-1.1, 0.7, 0.47], [-0.78, 1.42, 0.38], [0, 1.6, 0.34], [0.78, 1.42, 0.38], [1.1, 0.7, 0.47], [1.12, -0.5, 0.5]], 0.035), trim);
+  add(tube([[-0.8, -0.16, 0.96], [0, -0.1, 1], [0.8, -0.16, 0.96]], 0.03), trim);
+  add(new CapsuleGeometry(0.045, 0.2, 4, 10), metal, 0.78, -0.3, 1);
+  add(tube([[-0.34, 1.72, -0.18], [-0.28, 2.08, -0.2], [0, 2.18, -0.2], [0.28, 2.08, -0.2], [0.34, 1.72, -0.18]], 0.075), trim);
+  for (const side of [-1, 1]) add(tube([[side * 0.5, 1.5, -0.5], [side * 0.72, 0.9, -0.82], [side * 0.78, -0.2, -0.86], [side * 0.9, -1.3, -0.6]], 0.13), trim);
+  return bag;
+}
+
+export type Prop = { object: Group; place: (body: Solved) => void };
+export const PROPS: Record<"backpack-chest", () => Prop> = {
+  "backpack-chest": () => {
+    const object = backpack();
+    const middle = new Vector3();
+    return {
+      object,
+      place: (body) => {
+        middle.addVectors(body.palm.L, body.palm.R).multiplyScalar(0.5);
+        object.position.copy(middle).add(new Vector3(0, 0.1, -0.12));
+        object.quaternion.identity().slerp(body.rot.spine01!, 0.55);
+      },
+    };
+  },
+};

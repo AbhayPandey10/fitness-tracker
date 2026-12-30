@@ -181,6 +181,15 @@
 @keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
 .sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
 
+/* The still that stands in for a live figure follows the theme. */
+.still-dark { display: none; }
+:root[data-theme="dark"] .still-dark { display: block; }
+:root[data-theme="dark"] .still-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .still-dark { display: block; }
+  :root:not([data-theme="light"]) .still-light { display: none; }
+}
+
 /* Plan reveal: the weeks rise once, from left to right. */
 @keyframes bar-grow { from { transform: scaleY(0); } }
 .bar-grow { transform-origin: bottom; animation: bar-grow 600ms var(--ease-settle) backwards; }
