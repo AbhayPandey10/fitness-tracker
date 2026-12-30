@@ -30,7 +30,8 @@ async function inspect(page: Page, name: string, where: string) {
       if (document.documentElement.scrollWidth > innerWidth) found.push(`sideways scroll of ${document.documentElement.scrollWidth}`);
       for (const el of document.querySelectorAll<HTMLElement>("a, button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=hidden]), label:has([type=radio], [type=checkbox])")) {
         const box = el.getBoundingClientRect();
-        if (!box.width) continue;
+        // Things inside a closed section still have a size, but nobody can see or tap them.
+        if (!box.width || !el.checkVisibility()) continue;
         const label = `${el.textContent || el.getAttribute("aria-label")}`.trim().slice(0, 60);
         if (Math.round(box.height) < 44 || Math.round(box.width) < 44) found.push(`small target: ${label} ${box.width}x${box.height}`);
         // Something invisible on top would swallow the tap. Floating bars are allowed to cover a scrolling page.
