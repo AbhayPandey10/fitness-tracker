@@ -2,6 +2,18 @@ import { randomInt } from "node:crypto";
 import sharp from "sharp";
 import { expect, onboard, signUp, test } from "./helpers";
 
+test("the library opens from Today and Plan before there is a plan", async ({ page }) => {
+  await signUp(page);
+  for (const path of ["/today", "/plan"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: /All exercises/ }).tap();
+    await expect(page.getByRole("heading", { level: 1, name: "Exercises" })).toBeVisible();
+  }
+  await page.locator('a[href="/exercises/backpack-squat"]').tap();
+  await expect(page.getByRole("heading", { level: 1, name: "Backpack squat" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add to my plan" })).toHaveCount(0);
+});
+
 test("find an exercise, add a new one, put it in the plan, and archive it", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await signUp(page);
