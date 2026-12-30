@@ -33,7 +33,7 @@ One series in `action`, unselected bars in `bar-rest`, only the selected value l
 Everything needed for the next set sits in the lower half of one screen that never scrolls: figure, target, two drums, one button. The drums are read from arm's length, so their numbers are the largest thing on the page. They can be dragged, tapped or typed into. Rest takes the place of the button's label and never blocks the next set. On short and sideways screens the figure shrinks first.
 
 ## The figure
-A lean, athletic man drawn like an anatomy plate: near-white muscle, darker towards each edge, a crisp dark line of uneven weight between muscles, and tapered pen strokes that follow the real fibres. Knees and tendons are plain and pale. Working muscles are deep red with dark strokes and lighter crests; helpers are a pale red. He always wears grey sports shorts to mid-thigh, thin enough to show the muscles working under them. The face and hair stay as they are.
+A lean, athletic man drawn like an anatomy plate: near-white muscle, darker towards each edge, a crisp dark line of uneven weight between muscles, and tapered pen strokes that follow the real fibres. Knees and tendons are plain and pale. Working muscles are deep red with dark strokes and lighter crests; helpers are a pale red. He wears no clothes, so every muscle shows, and the hips are smooth and plain. The face and hair stay as they are.
 
 Lines are sized from the screen pixel, so they stay fine and steady. After a change to the model or its look, raise the version in `figure/live.ts`, then run `scripts/figure-stills.mts` and `scripts/figure-pictures.mts` and raise the `?v=` beside the pictures they draw. Time it on a slow graphics chip, not a gaming one.
 

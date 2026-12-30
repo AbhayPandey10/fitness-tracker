@@ -101,7 +101,7 @@ uniform float effort, pixel, night;
 varying vec3 vRest;
 varying vec4 vFibre, vLooks, vLit;
 varying vec2 vEdge;
-float redness, wear, skin;
+float redness, skin;
 float spot(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) {
   vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -159,11 +159,6 @@ tone = mix(tone, vec3(.052, .048, .045) * (.45 + 1.25 * strand), hair * mix(.42,
 float gaze = distance(face.xy, vec2(.293, 8.222));
 tone = mix(tone, mix(mix(vec3(.02), vec3(.16, .17, .18), smoothstep(.024, .032, gaze)), vec3(.62, .61, .60), smoothstep(.066, .078, gaze)), ball);
 }
-// Grey sports shorts to the middle of the thigh, thin enough to show the muscles working under them.
-float hem = -1.02 + .16 * abs(vRest.x), top = 1.72 - .12 * vRest.z;
-float cut = max(.008, pixel * .5);
-wear = smoothstep(hem - cut, hem + cut, vRest.y) * smoothstep(top + cut, top - cut, vRest.y) * step(abs(vRest.x), 2.45);
-float band = wear * max(smoothstep(hem + .045 + cut, hem + .045 - cut, vRest.y), smoothstep(top - .10 - cut, top - .10 + cut, vRest.y));
 float main = smoothstep(.3, .7, vLit.x), help = smoothstep(.3, .7, vLit.y);
 float glow = smoothstep(.02, .42, inside) * (.55 + .7 * drift) + tint * .35;
 vec3 red = mix(vec3(.16, .010, .006), vec3(.54, .062, .032), smoothstep(0., .55, glow));
@@ -174,20 +169,18 @@ tone = mix(tone, red, main * (1. - .8 * tendon));
 redness = main * (1. - .8 * tendon);
 vec3 ink = mix(vec3(.085), vec3(.09, .006, .004), max(redness, help * .6));
 tone *= mix(1., .50, rimward * (1. - .6 * redness));
-tone = mix(tone, ink, stroke * mix(.34, .66, redness) * (1. - .45 * wear) * (1. - .35 * tendon));
-tone = mix(tone, ink * .6, seam * .55 * (1. - .35 * wear));
+tone = mix(tone, ink, stroke * mix(.34, .66, redness) * (1. - .35 * tendon));
+tone = mix(tone, ink * .6, seam * .55);
 tone *= 1. - .8 * crease * mix(.35, 1., skin);
-tone = mix(tone, tone * .52 + vec3(.060, .061, .063), wear);
-tone = mix(tone, vec3(.075), band * .55);
 // Folds are darker, and warmer where the muscle is red.
 float deep = mix(.28, 1., smoothstep(.06, .76, open));
 diffuseColor.rgb = tone * mix(vec3(deep), vec3(deep * .35 + .65 * sqrt(deep), deep, deep), redness * .6);`)
-      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(.50, .47, redness), .66, max(skin * .6, wear * .8));\nroughnessFactor = mix(mix(roughnessFactor, .42, vLit.z * skin), .12, step(.5, vLit.w));")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(mix(.50, .47, redness), .66, skin * .6);\nroughnessFactor = mix(mix(roughnessFactor, .42, vLit.z * skin), .12, step(.5, vLit.w));")
       .replace("#include <emissivemap_fragment>", `// The outline of every form falls into shade, as a pencil would draw it.
 float facing = saturate(dot(normal, normalize(vViewPosition)));
 float turned = pow(1. - facing, 2.2) * (1. - .55 * smoothstep(.0, 1., vLit.w));
 diffuseColor.rgb *= mix(1., .42, turned * mix(1., .55, night));
-totalEmissiveRadiance += redness * (1. - .5 * wear) * vec3(.10, .008, .003) * (.25 + .75 * effort);`);
+totalEmissiveRadiance += redness * vec3(.10, .008, .003) * (.25 + .75 * effort);`);
   };
   return material;
 }

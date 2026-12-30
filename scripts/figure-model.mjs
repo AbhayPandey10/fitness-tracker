@@ -263,7 +263,7 @@ soften(full, 1, 10);
   for (let v = 0; v < bodyCount; v++) if (!skin[v]) for (let k = 0; k < 3; k++) position[v * 3 + k] -= normal[v * 3 + k] * 0.012 * Math.exp(-((belly[v] / 0.045) ** 2)) * (1 - front[v]) * (mass[v] < 0 ? 1 : 0.35);
 }
 
-// 5. Shorts smooth the muscles under them, as stretched cloth does.
+// 5. Smooth the hips a little and keep them plain.
 const cloth = new Float32Array(count).map((_, v) => { const y = position[v * 3 + 1]; return v < bodyCount && Math.abs(position[v * 3]) < 2.6 ? 0.5 * smooth(-1.15, -0.9, y) * smooth(2, 1.75, y) : 0; });
 soften(position, 3, 9, 1, cloth);
 const seat = new Float32Array(count).map((_, v) => { const [x, y] = [Math.abs(position[v * 3]), position[v * 3 + 1]]; return v < bodyCount ? smooth(0.6, 0.3, x) * smooth(-0.9, -0.6, y) * smooth(0.95, 0.6, y) : 0; });

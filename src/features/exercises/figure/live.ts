@@ -4,7 +4,7 @@ export type LiveId = (typeof LIVE)[number];
 export const isLive = (id: string | undefined): id is LiveId => LIVE.some((one) => one === id);
 
 /** Raise this whenever the model or its look changes, so phones fetch the new files. */
-const VERSION = 7;
+const VERSION = 8;
 export const MODEL_FILES = [`/figures/model/body.json?v=${VERSION}`, `/figures/model/body.bin?v=${VERSION}`] as const;
 /** The first moment of a movement, shown while the model loads. */
 export const stillOf = (id: LiveId, dark: boolean) => `/figures/model/${id}${dark ? "-dark" : ""}.webp?v=${VERSION}`;

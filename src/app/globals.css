@@ -21,7 +21,7 @@
   --edge: light-dark(#ffffff, #ffffff14);
   --shade-1: light-dark(#1b1c1e0f, #00000066);
   --shade-2: light-dark(#1b1c1e26, #000000a6);
-  --torso: url(/figures/torso-soft.webp?v=3);
+  --torso: url(/figures/torso-soft.webp?v=4);
   --drum: light-dark(#f6f6f5, #202022);
   --drum-edge: light-dark(#dededc, #111112);
   --timer: light-dark(#d6d4d1, #56544f);
@@ -40,9 +40,9 @@
   --tier-legendary: light-dark(#2c7a4b, #6cc792);
 }
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp?v=3); }
+:root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp?v=4); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp?v=3); }
+  :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp?v=4); }
 }
 
 /* Short screens: small phones, and phones on their side. */

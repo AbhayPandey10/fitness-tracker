@@ -77,7 +77,7 @@ highp float noise(highp vec3 x) {
 highp float spot(highp vec2 p) { p = fract(p * vec2(.3183099, .3678794) + .1) * 17.; return fract(p.x * p.y * (p.x + p.y)); }
 #endif
 void main() {
-  float skin = vPart.x, tendon = vPart.y, drift = vShade.z, flesh = 1. - skin, redness = 0., wear = 0.;
+  float skin = vPart.x, tendon = vPart.y, drift = vShade.z, flesh = 1. - skin, redness = 0.;
   vec3 tone = vShade.w * vec3(1., 1., .994);
   // Distance to the edge of this muscle. One of the two values changes sign exactly on the edge.
   highp vec2 gap = abs(vEdge.xy), blur = fwidth(vEdge.xy);
@@ -109,10 +109,6 @@ void main() {
   float swell = mix(spot(vec2(row, at)), spot(vec2(row, at + 1.)), f * f * (3. - 2. * f));
   highp float nib = max(min(.26 * mix(.24, 1., rimward) * smoothstep(.25, .85, swell + .22 * rimward + .06), span * 1.1), 1e-4), drawn = max(nib, span * .6);
   float stroke = (1. - smoothstep(drawn - span * .5, drawn + span * .5, abs(fract(across) - .5))) * min(1., nib / drawn) * (1. - smoothstep(.36, .62, span)) * smoothstep(.5, 1., vFibre.w) * flesh;
-  // Grey sports shorts, thin enough to show the muscles working under them.
-  highp float hem = -1.02 + .16 * abs(vRest.x), top = 1.72 - .12 * vRest.z, cut = max(.008, pixel * .5);
-  wear = smoothstep(hem - cut, hem + cut, vRest.y) * (1. - smoothstep(top - cut, top + cut, vRest.y)) * step(abs(vRest.x), 2.45);
-  float band = wear * max(1. - smoothstep(hem + .045 - cut, hem + .045 + cut, vRest.y), smoothstep(top - .10 - cut, top - .10 + cut, vRest.y));
   float full = 1. - .8 * tendon, main = smoothstep(.3, .7, vPart.z) * full, help = smoothstep(.3, .7, vPart.w);
   float glow = smoothstep(.02, .42, inside) * (.55 + .7 * drift);
   vec3 red = mix(vec3(.16, .010, .006), vec3(.54, .062, .042), smoothstep(0., .55, glow));
@@ -122,16 +118,14 @@ void main() {
   redness = main;
   vec3 ink = mix(vec3(.085), vec3(.09, .006, .004), max(redness, help * .6));
   tone *= 1. - .5 * rimward * (1. - .6 * redness);
-  tone = mix(tone, ink, stroke * mix(.34, .66, redness) * (1. - .45 * wear) * (1. - .35 * tendon));
-  tone = mix(tone, ink * .6, seam * .55 * (1. - .35 * wear)) * vEdge.z;
-  tone = mix(tone, tone * .52 + vec3(.060, .061, .063), wear);
-  tone = mix(tone, vec3(.075), band * .55);
+  tone = mix(tone, ink, stroke * mix(.34, .66, redness) * (1. - .35 * tendon));
+  tone = mix(tone, ink * .6, seam * .55) * vEdge.z;
 #endif
   // Folds are darker, and warmer where the muscle is red.
   // Smoothed triangle edges can push a value just past its range.
   float deep = max(vRest.w, 0.);
   tone *= mix(vec3(deep), vec3(deep * .35 + .65 * sqrt(deep), deep, deep), redness * .6);
-  gl_FragColor = vec4(max(tone * vShade.x + vShade.y + redness * (1. - .5 * wear) * vec3(.10, .008, .003) * (.25 + .75 * effort), 0.), 1.);
+  gl_FragColor = vec4(max(tone * vShade.x + vShade.y + redness * vec3(.10, .008, .003) * (.25 + .75 * effort), 0.), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

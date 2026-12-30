@@ -8,7 +8,7 @@ const LAYERS: Record<Muscle, { file: string; back?: boolean; legs?: boolean } | 
   hamstrings: { file: "hams", back: true, legs: true }, calves: { file: "calves", back: true, legs: true },
 };
 /** Raise this whenever scripts/figure-pictures.mts draws new pictures, so phones fetch them. */
-const fileOf = (name: string) => `/figures/muscles/${name}.webp?v=3`;
+const fileOf = (name: string) => `/figures/muscles/${name}.webp?v=4`;
 /** Every layer, so the phone can store them all for use without a connection. */
 export const MUSCLE_FILES = ["body", ...new Set(Object.values(LAYERS).flatMap((layer) => layer?.file ?? []))].map(fileOf);
 /** The parts of the 3D figure to light up. */
