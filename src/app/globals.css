@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Design tokens. The rules behind them are in DESIGN.md. Components use tokens, never raw colours. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#e9e9e8, #0b0b0c);
+  --page-top: light-dark(#f4f4f3, #131314);
+  --card: light-dark(#fbfbfa, #171718);
+  --card-top: light-dark(#fbfbfa, #1b1b1d);
+  --well: light-dark(#ebeae8, #252527);
+  --raised: light-dark(#ffffff, #3b3b3e);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2385868a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  --ink: light-dark(#1b1c1e, #f4f2ee);
+  --mute: light-dark(#5f6165, #a5a39f);
+  --hair: light-dark(#0000001a, #ffffff1a);
+  --field-edge: light-dark(#85868a, #77767a);
+  --action: light-dark(#17181a, #ddd7cb);
+  --action-top: light-dark(#303236, #f3eee4);
+  --on-action: light-dark(#ffffff, #121110);
+  --danger: light-dark(#a3271b, #ff9c8f);
+  --edge: light-dark(#ffffff, #ffffff14);
+  --shade-1: light-dark(#1b1c1e0f, #00000066);
+  --shade-2: light-dark(#1b1c1e26, #000000a6);
+  --torso: url(/figures/torso-soft.webp);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp); }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-well: var(--well);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-hair: var(--hair);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-instrument), "Helvetica Neue", Arial, sans-serif;
+
+  --text-note: 0.9375rem;
+  --text-note--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.45;
+  --text-title: 1.3125rem;
+  --text-title--line-height: 1.15;
+  --text-heading: 2.125rem;
+  --text-heading--line-height: 1;
+  --text-display: clamp(2.75rem, 13vw, 5.25rem);
+  --text-display--line-height: 0.94;
+
+  --radius-card: 2rem;
+  --radius-control: 1.25rem;
+  --shadow-card: 0 1px 1px var(--shade-1), 0 6px 12px -4px var(--shade-1), 0 24px 40px -16px var(--shade-2);
+  --shadow-float: 0 0 0 1px var(--shade-1), 0 14px 30px -8px var(--shade-2);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html { background: var(--page); -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100dvh;
+    background: linear-gradient(var(--page-top), var(--page) 60rem) var(--page);
+    color: var(--ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  /* Long words and emails must shrink or wrap, never widen the page. */
+  * { min-width: 0; }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; }
+  button, a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+}
+
+@utility card {
+  border-radius: var(--radius-card);
+  background: linear-gradient(var(--card-top), var(--card));
+  box-shadow: inset 0 1px 0 var(--edge), var(--shadow-card);
+}
+@utility press {
+  transition: transform 180ms var(--ease-settle), opacity 180ms;
+  &:active { transform: scale(0.97); }
+}
+@utility pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.75rem;
+  padding-inline: 1.5rem;
+  border-radius: 2rem;
+  background: linear-gradient(var(--action-top), var(--action));
+  color: var(--on-action);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 1px 0 #ffffff33, 0 10px 20px -8px var(--shade-2);
+}
+@utility pill-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border-radius: 1.5rem;
+  background: var(--well);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--edge);
+}
+@utility field {
+  width: 100%;
+  min-height: 3.5rem;
+  padding-inline: 1.125rem;
+  border: 1px solid var(--field-edge);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  &:is(select) {
+    appearance: none;
+    padding-right: 3rem;
+    text-overflow: ellipsis;
+    background: var(--chevron) right 1rem center / 1.25rem no-repeat var(--card);
+  }
+}
+@utility torso {
+  background: var(--torso) center top / contain no-repeat;
+  aspect-ratio: 880 / 1080;
+  mask-image: linear-gradient(#000 44%, transparent 74%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
+.sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
