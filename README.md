@@ -1,13 +1,13 @@
 # Fitness Tracker
 
-A phone-first fitness and diet app that adjusts workouts and meals to what you log. In development: accounts, settings and the installable app shell work; plans, workouts and food logging are next.
+A phone-first fitness and diet app that adjusts workouts and meals to what you log. In development: accounts, the installable app shell, onboarding and personalised 12-week training plans work. Logging workouts and food is next.
 
 ## Set up
 Needs Node.js 22 or newer and PostgreSQL 18 programs installed.
 
 ```
 npm install
-npm run db:setup     # private local database in .data with its tables, and a .env with fresh secrets
+npm run db:setup     # private local database in .data with tables and exercises, and a .env with fresh secrets
 npm run dev          # http://localhost:3000
 ```
 
@@ -21,6 +21,6 @@ Run `npm run phone`, then open `http://<this computer's address>:3000` with the 
 | `npm run build && npm run e2e` | Full tests at phone sizes in Chromium and WebKit, on a separate test database |
 | `npm run scan` | Looks for secrets and private files before a push |
 
-`npm run db:stop` stops the local database.
+`npm run db:seed` reloads the exercise library after `prisma/data` changes. `npm run db:stop` stops the local database.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [DESIGN.md](DESIGN.md) and [CREDITS.md](CREDITS.md).
