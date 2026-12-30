@@ -7,7 +7,17 @@ export async function GET() {
   if (!user) return Response.json({ error: "Sign in first" }, { status: 401 });
   const data = await db().user.findUniqueOrThrow({
     where: { id: user.id },
-    select: { name: true, email: true, createdAt: true, profile: { select: { units: true, timeZone: true, createdAt: true, updatedAt: true } } },
+    select: {
+      name: true, email: true, createdAt: true,
+      profile: { omit: { userId: true } },
+      goals: { omit: { id: true, userId: true } },
+      setup: { omit: { userId: true } },
+      equipment: { omit: { userId: true } },
+      diet: { omit: { userId: true } },
+      measurements: { omit: { id: true, userId: true } },
+      exercises: { omit: { ownerId: true } },
+      plan: { select: { versions: { omit: { id: true, planId: true }, include: { phases: { omit: { id: true, versionId: true } }, workouts: { omit: { id: true, versionId: true }, include: { exercises: { omit: { id: true, workoutId: true } } } } } } } },
+    },
   });
   return new Response(JSON.stringify({ exportedAt: new Date(), version: 1, ...data }, null, 2), {
     headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="fitness-tracker-export.json"', "Cache-Control": "no-store" },

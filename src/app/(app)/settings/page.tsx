@@ -19,6 +19,7 @@ export default async function Settings() {
       </header>
       <div className="grid gap-4">
         <ProfileForm initial={{ name, units: profile.units, timeZone: profile.timeZone }} timeZones={allTimeZones()} />
+        <Link href="/onboarding/you" className="card press flex min-h-16 items-center px-6 font-semibold">Goals, equipment and diet</Link>
         <Appearance />
         <Account email={email} />
       </div>

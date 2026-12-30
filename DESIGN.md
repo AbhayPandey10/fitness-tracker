@@ -23,6 +23,12 @@ Tokens live in `src/app/globals.css`. Use them by name; never write a raw colour
 ## Type
 Instrument Sans, one variable file. Headings 600 with tight tracking; body 17 px. Sizes: `note` 15, `body` 17, `title` 21, `heading` 34, `display` 44 to 84. Legal credits may use 12 px. Inputs are never under 16 px, or iPhones zoom in. Numbers that change in place use tabular figures.
 
+## Difficulty tiers
+Eight metals, each with its own cut, so shape alone tells them apart: `TierMark`. The name is always written beside it. No tier colour may come near the working-muscle red.
+
+## Charts
+One series in `action`, unselected bars in `bar-rest`, only the selected value labelled, and a text version for screen readers. Bars start at zero.
+
 ## Shape and space
 Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 px inside cards, 16 px between cards. Touch targets at least 44 px, main buttons 60 px. Main actions sit in the lower half of the screen.
 

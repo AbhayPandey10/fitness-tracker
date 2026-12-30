@@ -22,6 +22,19 @@
   --shade-1: light-dark(#1b1c1e0f, #00000066);
   --shade-2: light-dark(#1b1c1e26, #000000a6);
   --torso: url(/figures/torso-soft.webp);
+  --bar-rest: light-dark(#b9b9b8, #4a4a4e);
+  --body-light: light-dark(#dddcda, #a3a19e);
+  --body-gap: light-dark(#efefee, #161617);
+  --body-shade: light-dark(#94949a, #4b4b50);
+  /* Tier metals. None of them may come near the red used for working muscles. */
+  --tier-iron: light-dark(#6d7075, #8d9096);
+  --tier-bronze: light-dark(#97663a, #b98554);
+  --tier-silver: light-dark(#8d959f, #bcc4ce);
+  --tier-gold: light-dark(#b98a1d, #dcae45);
+  --tier-platinum: light-dark(#4f8f8b, #86c4bf);
+  --tier-diamond: light-dark(#3f7fc0, #7fb6ec);
+  --tier-master: light-dark(#6a55a8, #a593e0);
+  --tier-legendary: light-dark(#2c7a4b, #6cc792);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp); }
@@ -140,8 +153,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
 @keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
 .sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
+
+/* Plan reveal: the weeks rise once, from left to right. */
+@keyframes bar-grow { from { transform: scaleY(0); } }
+.bar-grow { transform-origin: bottom; animation: bar-grow 600ms var(--ease-settle) backwards; }
