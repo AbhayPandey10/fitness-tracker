@@ -1,0 +1,38 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon } from "./icons";
+
+const tabs = [
+  { href: "/today", label: "Today", icon: "today" },
+  { href: "/plan", label: "Plan", icon: "plan" },
+  { href: "/diet", label: "Diet", icon: "diet" },
+  { href: "/progress", label: "Progress", icon: "progress" },
+  { href: "/coach", label: "Coach", icon: "coach" },
+] as const;
+
+/** A floating bar in thumb reach on phones, and a rail on the left on wide screens. */
+export function TabBar() {
+  const pathname = usePathname();
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-3.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-5 rounded-[2.125rem] bg-card px-1.5 shadow-float lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:w-24 lg:-translate-y-1/2 lg:grid-cols-1 lg:px-0 lg:py-2"
+    >
+      {tabs.map(({ href, label, icon }) => {
+        const current = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={current ? "page" : undefined}
+            className={`press grid h-[4.125rem] content-center justify-items-center gap-1 rounded-3xl text-[0.8125rem] leading-none lg:h-20 ${current ? "font-semibold text-ink" : "text-mute"}`}
+          >
+            <Icon name={icon} className="size-[1.4375rem]" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
