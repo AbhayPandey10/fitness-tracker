@@ -2,6 +2,7 @@ import "server-only";
 import { EQUIPMENT, type Equipment, type LoadType, type Muscle } from "@/features/exercises/catalog";
 import type { Tier } from "@/features/exercises/difficulty";
 import { loadPlanInput } from "@/features/plan/context";
+import { isCurrent } from "@/features/plan/queries";
 import { loadLibrary } from "@/features/plan/save";
 import { suggestSwaps } from "@/features/plan/swaps";
 import type { LibraryExercise, Place } from "@/features/plan/types";
@@ -52,8 +53,8 @@ export async function loadCards(userId: string, ids: string[], place: Place) {
 /** One planned workout from the current plan with everything the player needs offline. */
 export async function getBundle(user: { id: string; profile: { units: Bundle["units"]; timeZone: string } }, key: string): Promise<Bundle | null> {
   const { id: userId, profile } = user;
-  const workout = await db().plannedWorkout.findFirst({ where: { key, version: { plan: { userId } } }, orderBy: { version: { number: "desc" } }, include: { exercises: { orderBy: { position: "asc" } } } });
-  if (!workout) return null;
+  const workout = await db().plannedWorkout.findFirst({ where: { key, version: { plan: { userId } } }, orderBy: { version: { number: "desc" } }, include: { version: { select: { number: true } }, exercises: { orderBy: { position: "asc" } } } });
+  if (!workout || !(await isCurrent(userId, key, workout.version.number))) return null;
   const [library, input, log] = await Promise.all([
     loadLibrary(db(), userId), loadPlanInput(db(), userId, dayIn(profile.timeZone)),
     db().workoutLog.findFirst({ where: { userId, plannedKey: key, status: { not: "skipped" } }, orderBy: { startedAt: "desc" }, include: logWith }),

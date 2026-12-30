@@ -38,7 +38,7 @@ export default async function Today() {
           </section>
         )}
         {!plan ? <SetupCard started={(await db().onboardingDraft.count({ where: { userId: id } })) > 0} /> : !next ? (
-          <section className="card p-6"><h2 className="text-title">Plan complete</h2><p className="mt-2 text-mute">You reached the end of this plan. Check your answers and build the next one.</p><Link href="/onboarding/you" className="pill press mt-5">Build my next plan</Link></section>
+          <section className="card p-6"><h2 className="text-title">Plan complete</h2><p className="mt-2 text-mute">You reached the end of this plan. Check your answers and build the next one.</p><Link href="/onboarding" className="pill press mt-5">Build my next plan</Link></section>
         ) : finished ? (
           <section className="card px-5 pb-1 pt-5"><h2 className="text-title">Next up</h2><WorkoutRow workout={next} today={today} status={status(next.key)} /></section>
         ) : (

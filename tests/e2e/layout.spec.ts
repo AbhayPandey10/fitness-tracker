@@ -73,17 +73,31 @@ for (const scheme of ["light", "dark"] as const) {
     await visit(mine);
   });
 
-  test(`onboarding and the plan fit and are accessible in ${scheme}`, async ({ page, browserName }) => {
+  test(`onboarding fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(90_000);
+    await calm(page);
+    await signUp(page);
+    await onboard(page, (step) => inspect(page, `setup_${step}`, `${scheme}-${browserName}`));
+  });
+
+  test(`the plan fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
     test.setTimeout(90_000);
     await calm(page);
     await signUp(page);
     const where = `${scheme}-${browserName}`;
-    await onboard(page, (step) => inspect(page, `setup_${step}`, where));
+    await onboard(page);
     await inspect(page, "ready", where);
     for (const path of ["/today", "/plan", "/plan?week=9"]) {
       await page.goto(path);
       await inspect(page, `planned_${path.replace(/\W/g, "")}`, where);
     }
+    await page.goto("/onboarding/limits");
+    await page.getByLabel("Knee").check();
+    await page.getByRole("button", { name: "Save" }).tap();
+    await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
+    await inspect(page, "answers", where);
+    await page.getByRole("link", { name: "See what changes" }).tap();
+    await inspect(page, "review", where);
     await page.goto("/today");
     await page.getByRole("link", { name: "See the exercises" }).tap();
     await expect(page.getByRole("link", { name: "Back to the plan" })).toBeVisible();

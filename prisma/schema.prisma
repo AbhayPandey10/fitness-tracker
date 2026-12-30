@@ -122,11 +122,13 @@ model Profile {
   @@map("profile")
 }
 
-/// Unfinished or last submitted onboarding answers, so a person can stop and come back.
+/// Onboarding answers as they are typed, so a person can stop and come back.
 model OnboardingDraft {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   answers   Json
+  /// The answers the current plan was made from. Different from `answers` while changes wait to be applied.
+  applied   Json?
   updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@map("onboarding_draft")

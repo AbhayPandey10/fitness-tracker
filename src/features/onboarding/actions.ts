@@ -1,15 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { generatePlan } from "@/features/plan/engine";
-import { loadLibrary, lockUser, savePlan } from "@/features/plan/save";
-import type { PlanInput } from "@/features/plan/types";
+import type { Mode } from "@/features/plan/adjust";
 import { dayIn } from "@/lib/days";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { checkStep, crossCheck, isComplete, isStep, nextOpenStep, readDraft, STEPS, type Answers, type Entries, type Errors } from "./steps";
+import { applyAnswers, previewChange } from "./apply";
+import { checkStep, crossCheck, isComplete, isStep, nextOpenStep, readDraft, STEPS, type Entries, type Errors } from "./steps";
 
-/** Saves one step, then moves on. The last step builds the plan. */
+/** Saves one step, then moves on. The last step builds the first plan. Later edits wait on the overview until they are applied. */
 export async function saveStep(step: string, form: Entries): Promise<{ errors: Errors }> {
   const user = await requireUser();
   if (!isStep(step)) return { errors: { form: "That step doesn't exist." } };
@@ -20,54 +19,41 @@ export async function saveStep(step: string, form: Entries): Promise<{ errors: E
   const answers = { ...draft, [step]: result.value };
   await db().onboardingDraft.upsert({ where: { userId: user.id }, create: { userId: user.id, answers }, update: { answers } });
 
+  const editing = !!saved?.applied && isComplete(answers);
   const next = STEPS[STEPS.indexOf(step) + 1];
-  if (next) redirect(`/onboarding/${next}`);
+  if (next && !editing) redirect(`/onboarding/${next}`);
   if (!isComplete(answers)) redirect(`/onboarding/${nextOpenStep(answers)}`);
   const problem = crossCheck(answers);
   if (problem) redirect(`/onboarding/${problem.step}`);
+  if (editing) redirect("/onboarding");
 
-  await complete(user.id, dayIn(user.profile.timeZone), answers);
+  await applyAnswers(user.id, dayIn(user.profile.timeZone), answers, "restart");
   revalidatePath("/", "layout");
   redirect("/plan/ready");
 }
 
-async function complete(userId: string, today: string, { you, shape, goal, level, week, place, limits, food, meals }: Answers) {
-  const day = new Date(`${today}T00:00:00Z`);
-  const bornOn = new Date(day);
-  bornOn.setUTCFullYear(bornOn.getUTCFullYear() - you.age);
-  const gymDays = place.location === "gym" ? week.days : place.location === "both" ? place.gymDays.filter((item) => week.days.includes(item)) : [];
-  const equipment = [
-    ...(place.location === "gym" ? [] : place.home.map((item) => ({ item, location: "home" }))),
-    ...(place.location === "home" ? [] : place.gym.map((item) => ({ item, location: "gym" }))),
-  ];
+/** `none` saves the answers and leaves the plan alone. */
+export async function applyChanges(mode: Mode | "none"): Promise<{ note: string }> {
+  const user = await requireUser();
+  const today = dayIn(user.profile.timeZone);
+  const [draft, preview] = await Promise.all([db().onboardingDraft.findUnique({ where: { userId: user.id } }), previewChange(user.id, today)]);
+  const answers = readDraft(draft?.answers);
+  if (!preview || !isComplete(answers)) redirect("/onboarding");
+  const problem = crossCheck(answers);
+  if (problem) redirect(`/onboarding/${problem.step}`);
+  if (!["none", "adjust", "rebuild", "restart"].includes(mode)) return { note: "Choose what to do with your plan." };
+  // Answers may have changed in another tab. A plan must never keep exercises that no longer fit.
+  if (mode === "none" && preview.mode !== "none") return { note: "These answers change your plan. Reload to see how." };
+  await applyAnswers(user.id, today, answers, preview.mode === "restart" ? "restart" : mode);
+  revalidatePath("/", "layout");
+  redirect(mode === "restart" ? "/plan/ready" : mode === "none" ? "/settings" : "/plan");
+}
 
-  await db().$transaction(
-    async (tx) => {
-      // One person finishing twice at once must not mix two plans.
-      await lockUser(tx, userId);
-      const repeat = (await tx.plan.count({ where: { userId } })) > 0;
-      const library = await loadLibrary(tx, userId);
-      const known = new Set(library.map((exercise) => exercise.id));
-      const avoid = limits.avoid.filter((id) => known.has(id));
-
-      await tx.profile.update({ where: { userId }, data: { units: you.units, sex: you.sex, bornOn, heightCm: you.heightCm, physique: shape.physique, experience: level.experience, activity: level.activity, onboardedAt: new Date() } });
-      const measured = { weightKg: you.weightKg, waistCm: shape.waistCm, bodyFatPct: shape.bodyFatPct };
-      await tx.measurement.upsert({ where: { userId_day: { userId, day } }, create: { userId, day, ...measured }, update: measured });
-      await tx.goal.create({ data: { userId, type: goal.goal, priorityGroups: goal.priorityGroups, targetWeightKg: goal.targetWeightKg } });
-      const setup = { location: place.location, days: week.days, gymDays, minutes: week.minutes, limitations: limits.limitations, avoidExerciseIds: avoid };
-      await tx.trainingSetup.upsert({ where: { userId }, create: { userId, ...setup }, update: setup });
-      await tx.userEquipment.deleteMany({ where: { userId } });
-      await tx.userEquipment.createMany({ data: equipment.map(({ item, location }) => ({ userId, item, location, kg: location === "home" && item in place.kg ? place.kg[item as keyof typeof place.kg] : [] })) });
-      const diet = { ...food, ...meals };
-      await tx.dietProfile.upsert({ where: { userId }, create: { userId, ...diet }, update: diet });
-
-      const input: PlanInput = {
-        age: you.age, experience: level.experience, goal: goal.goal, priorityGroups: goal.priorityGroups, minutes: week.minutes, startsOn: today, avoid, limitations: limits.limitations,
-        days: week.days.map((weekday) => ({ weekday, place: gymDays.includes(weekday) ? "gym" : "home" })),
-        equipment: { home: place.home, gym: place.gym }, bandKg: place.home.includes("band") ? place.kg.band : [],
-      };
-      await savePlan(tx, userId, generatePlan(input, library), today, repeat ? "You changed your answers" : "Your first plan");
-    },
-    { timeout: 20_000 },
-  );
+/** Puts the answers back to the ones the plan was made from. */
+export async function discardChanges() {
+  const user = await requireUser();
+  const draft = await db().onboardingDraft.findUnique({ where: { userId: user.id } });
+  if (draft?.applied) await db().onboardingDraft.update({ where: { userId: user.id }, data: { answers: draft.applied } });
+  revalidatePath("/", "layout");
+  redirect("/settings");
 }

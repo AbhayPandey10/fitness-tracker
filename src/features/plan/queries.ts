@@ -32,10 +32,16 @@ export type PlanView = NonNullable<Awaited<ReturnType<typeof getPlan>>>;
 export async function getWorkout(userId: string, key: string) {
   const workout = await db().plannedWorkout.findFirst({
     where: { key, version: { plan: { userId } } }, orderBy: { version: { number: "desc" } },
-    include: { exercises: { orderBy: { position: "asc" }, include: { exercise: { include: { media: { take: 1 } } } } } },
+    include: { version: { select: { number: true } }, exercises: { orderBy: { position: "asc" }, include: { exercise: { include: { media: { take: 1 } } } } } },
   });
-  if (!workout) return null;
+  if (!workout || !(await isCurrent(userId, key, workout.version.number))) return null;
   return { ...workout, day: text(workout.day), exercises: workout.exercises.map((item) => ({ ...item, exercise: { ...item.exercise, tier: item.exercise.tier as Tier, primary: item.exercise.primary as Muscle[], secondary: item.exercise.secondary as Muscle[] } })) };
+}
+
+/** Workouts dropped by a plan change can only still be opened if they were logged. */
+export async function isCurrent(userId: string, key: string, version: number) {
+  const newest = await db().planVersion.findFirst({ where: { plan: { userId } }, orderBy: { number: "desc" }, select: { number: true } });
+  return newest?.number === version || (await db().workoutLog.count({ where: { userId, plannedKey: key } })) > 0;
 }
 
 /** Days in the next two weeks without a workout. */

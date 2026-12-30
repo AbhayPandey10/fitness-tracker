@@ -1,7 +1,7 @@
 import { MUSCLES } from "@/features/exercises/catalog";
 import { tierIndex, type Tier } from "@/features/exercises/difficulty";
 import { isAllowed, LEVEL_CAP, mainGroups } from "./engine";
-import type { LibraryExercise, PlanInput, Place } from "./types";
+import type { LibraryExercise, PlanInput } from "./types";
 
 /** Movements close enough to stand in for each other. */
 const FAMILIES = [

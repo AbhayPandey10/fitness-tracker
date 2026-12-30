@@ -55,7 +55,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
         <h2 className="text-title">Why this suits you</h2>
         <ul className="mt-3 grid gap-3 text-mute">{plan.summary.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
         {plan.summary.notes.map((note) => <p key={note} className="mt-3 border-l-2 border-ink pl-4">{note}</p>)}
-        <Link href="/onboarding/you" className="pill-quiet press mt-6 bg-card shadow-float">Change my answers</Link>
+        <Link href="/onboarding" className="pill-quiet press mt-6 bg-card shadow-float">Change my answers</Link>
       </section>
     </>
   );
