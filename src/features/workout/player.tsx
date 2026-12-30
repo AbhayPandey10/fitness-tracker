@@ -202,7 +202,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
           <button type="button" onClick={() => setSheet("list")} className="press flex min-h-11 items-center gap-2.5 rounded-full px-2 text-note font-medium text-mute"><Icon name="list" className="size-5" />Exercise {at + 1} of {session.exercises.length}</button>
           <Link href="/today" aria-label="Leave workout, your sets are kept" className={round}><Icon name="close" className="size-5" /></Link>
         </div>
-        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} secondary={card?.secondary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0" />
+        <ExerciseVisual key={exercise.exerciseId} name={exercise.name} media={card?.media ?? []} primary={card?.primary ?? []} secondary={card?.secondary ?? []} className="mx-auto aspect-square min-h-0 w-auto max-w-full grow basis-0 touch-none" />
         <div className="absolute bottom-3 right-3.5 z-10 grid gap-2">
           {swaps.length > 0 && timing === null && <button type="button" onClick={() => setSheet("swap")} aria-label="Swap this exercise" className={round}><Icon name="swap" className="size-5" /></button>}
           {card && <button type="button" onClick={() => setSheet("how")} aria-label="How to do it" className={round}><Icon name="info" className="size-5" /></button>}

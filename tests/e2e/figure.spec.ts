@@ -9,6 +9,18 @@ test("a live figure loads, pauses and turns", async ({ page }) => {
   const figure = page.locator("[data-figure]");
   await expect(figure).toHaveAttribute("data-figure", "live", { timeout: 20_000 });
   await expect(figure).toHaveAccessibleName(/^Pause movement\. Backpack squat\. Working muscles in red: quads, glutes/);
+  // It must follow the finger during the drag, while the movement is playing, not only afterwards.
+  const turn = async () => Number(await figure.locator("canvas").getAttribute("data-turn"));
+  const area = (await figure.boundingBox())!;
+  const start = await turn();
+  await page.mouse.move(area.x + 100, area.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(area.x + 150, area.y + 100, { steps: 5 });
+  expect(await turn()).toBeCloseTo(start + 35, 0);
+  await page.mouse.move(area.x + 100, area.y + 100, { steps: 5 });
+  expect(await turn()).toBeCloseTo(start, 0);
+  await page.waitForTimeout(150);
+  await page.mouse.up();
   await figure.click();
   await expect(figure).toHaveAccessibleName(/^Play movement/);
   const before = await figure.screenshot();

@@ -147,7 +147,8 @@ export class Stage {
   rotate(degrees: number, speed = 0) {
     this.turn += degrees;
     this.spin = speed;
-    if (!this.frame) { this.aim(); this.draw(); }
+    this.aim();
+    if (!this.frame) this.draw();
     if (speed) this.start();
   }
 
@@ -230,6 +231,7 @@ export class Stage {
     from(this.key, -48, 24);
     from(this.rim, 152, 12);
     this.scene.environmentRotation.y = yaw;
+    this.canvas.dataset.turn = this.turn.toFixed(1);
   }
 
   private draw() {
