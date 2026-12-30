@@ -1,0 +1,36 @@
+# private to the owner, never published
+/website-prompt.md
+/references/
+/.private-patterns
+/tools/
+/uploads/
+/.data/
+*.dump
+*.sqlite*
+
+# dependencies and builds
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# logs and test output
+*.log
+logs/
+/test-results/
+/playwright-report/
+/.screens/
+
+# secrets
+.env*
+!.env.example
+*.pem
+
+# machine-specific
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+.vercel/
