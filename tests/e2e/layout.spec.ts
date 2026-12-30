@@ -9,6 +9,7 @@ const sizes = [
   { width: 430, height: 932 },
   { width: 844, height: 390 },
   { width: 1280, height: 800 },
+  { width: 1366, height: 650 },
 ];
 
 for (const scheme of ["light", "dark"] as const) {
@@ -28,6 +29,12 @@ for (const scheme of ["light", "dark"] as const) {
             for (const el of document.querySelectorAll<HTMLElement>("a, button, input:not([type=radio]), select")) {
               const box = el.getBoundingClientRect();
               if (box.width && (box.height < 44 || box.width < 44)) found.push(`small target: ${el.textContent || el.getAttribute("aria-label")} ${box.width}x${box.height}`);
+              // Something invisible on top would swallow the tap. The floating tab bar is allowed to cover a scrolling page.
+              for (const part of [0.1, 0.5, 0.9]) {
+                const y = box.y + box.height * part;
+                const top = box.width && y > 0 && y < innerHeight ? document.elementFromPoint(box.x + box.width / 2, y) : null;
+                if (top && !el.contains(top) && !top.closest("nav")) found.push(`covered: ${el.textContent || el.getAttribute("aria-label")} by ${top.className}`);
+              }
               if (el.matches("input, select") && parseFloat(getComputedStyle(el).fontSize) < 16) found.push("input text under 16px");
             }
             return found;

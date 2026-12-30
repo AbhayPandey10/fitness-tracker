@@ -132,6 +132,8 @@
   }
 }
 @utility torso {
+  /* The picture is larger than it looks, so it must never catch taps meant for something under it. */
+  pointer-events: none;
   background: var(--torso) center top / contain no-repeat;
   aspect-ratio: 880 / 1080;
   mask-image: linear-gradient(#000 44%, transparent 74%);

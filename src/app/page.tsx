@@ -7,7 +7,7 @@ export default async function Landing() {
   if (await getUser()) redirect("/today");
   return (
     <main className="mx-auto grid min-h-dvh max-w-6xl grid-rows-[auto_1fr_auto] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
-      <header className="flex items-center justify-between">
+      <header className="relative z-10 flex items-center justify-between">
         <p className="font-semibold tracking-tight">Fitness Tracker</p>
         <Link href="/sign-in" className="press -mr-3 grid min-h-11 place-items-center px-3 font-semibold">Sign in</Link>
       </header>
