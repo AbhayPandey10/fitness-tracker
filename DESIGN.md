@@ -42,6 +42,16 @@ Every exercise that had a picture strip now has a live figure. The strips only s
 ## Muscle map
 Front and back views drawn from the live figure. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.
 
+## Food
+The day is one bar cut into its meals. Eaten meals are filled with `action`, the meal being chosen shows its size in `bar-rest`, and later meals are the empty recess. `DayBar` is the only food chart; no ring, no colour per nutrient, no pictures of food. A meal's name appears in the bar only where it fits whole.
+
+- Order of size: energy left, then the next meal's name, then its energy, protein and minutes. Carbs, fat and fibre stay quiet.
+- The next meal is the only raised meal, and its best match is already open, so logging takes one tap for the first option and two for any other. Earlier meals that were never logged wait together as small buttons above it.
+- After logging, the page returns to the top, where the numbers move, the meal is ticked with Undo beside it, and the next meal has new options. Undo stays until the next change; nothing times out.
+- Being over is stated plainly in `ink`, never in `danger`, with one kind sentence and no advice to eat less or move more.
+- Rough numbers say "about". Portions use `Portion`, in the same recess as the drums.
+- Names of foods are never cut off, because words such as "without egg" matter for safety.
+
 ## Shape and space
 Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 px inside cards, 16 px between cards. Touch targets at least 44 px, main buttons 60 px. Main actions sit in the lower half of the screen.
 

@@ -203,3 +203,20 @@
 .slider { appearance: none; width: 100%; height: 2.75rem; background: linear-gradient(var(--bar-rest), var(--bar-rest)) center / 100% 4px no-repeat; cursor: pointer; border-radius: 1rem; touch-action: pan-y; }
 .slider::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: linear-gradient(var(--action-top), var(--action)); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
 .slider::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
+
+/* The day's energy as one recess, cut into its meals. A name shows only where it fits whole. */
+.day-bar { position: relative; display: flex; gap: 2px; height: 3.25rem; padding: 3px; border-radius: 1.125rem; background: linear-gradient(var(--drum-edge), var(--drum) 30% 80%, var(--drum-edge)); box-shadow: inset 0 1px 3px var(--shade-1), 0 1px 0 var(--edge); }
+.day-bar[data-small] { height: 1.5rem; border-radius: 0.75rem; }
+.day-part { display: flex; flex-wrap: wrap; justify-content: center; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 0.3rem; color: var(--mute); transition: flex-grow 600ms var(--ease-settle), background-color 320ms; }
+.day-part[data-state="later"] { border-radius: 0; }
+.sr-only + .day-part { border-top-left-radius: 0.9375rem; border-bottom-left-radius: 0.9375rem; }
+.day-part:last-child { border-top-right-radius: 0.9375rem; border-bottom-right-radius: 0.9375rem; }
+.day-bar[data-small] .sr-only + .day-part { border-top-left-radius: 0.5625rem; border-bottom-left-radius: 0.5625rem; }
+.day-bar[data-small] .day-part:last-child { border-top-right-radius: 0.5625rem; border-bottom-right-radius: 0.5625rem; }
+.day-part[data-state="eaten"] { background: linear-gradient(var(--action-top), var(--action)); color: var(--on-action); }
+.day-part[data-state="chosen"] { background: var(--bar-rest); color: var(--ink); }
+.day-part[data-state="later"]:not(:last-child) { box-shadow: 1px 0 0 var(--hair); }
+.day-part[data-empty] { flex-basis: 3px; background: var(--bar-rest); }
+/* A name that is too wide wraps to a second line, which is cut off, so it is shown whole or not at all. */
+.day-part::before { content: ""; width: 0; height: 100%; }
+.day-name { align-self: center; flex: none; padding-inline: 0.125rem; font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 2.875rem; font-weight: 500; white-space: nowrap; }

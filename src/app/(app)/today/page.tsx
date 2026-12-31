@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AnatomyCredit } from "@/components/credit";
 import { PageHeader } from "@/components/page-header";
 import { WeekStrip } from "@/components/week-strip";
+import { FoodCard } from "@/features/diet/food-card";
 import { ExerciseFigure } from "@/features/exercises/exercise-thumb";
 import { getPlan } from "@/features/plan/queries";
 import { SetupCard } from "@/features/plan/setup-card";
@@ -57,6 +58,7 @@ export default async function Today() {
             </div>
           </section>
         )}
+        {plan && <FoodCard userId={id} today={today} />}
         {missed && missed.key !== next?.key && <section className="card px-5 pb-1 pt-5"><h2 className="text-title">Missed</h2><p className="mt-1 text-note text-mute">Move it to a free day, do it now, or skip it.</p><WorkoutRow workout={missed} today={today} /></section>}
       </div>
       <KeepReady owner={id} workoutKey={next?.key} />

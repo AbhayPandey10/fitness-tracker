@@ -28,7 +28,10 @@ async function inspect(page: Page, name: string, where: string) {
     const problems = await page.evaluate(() => {
       const found: string[] = [];
       if (document.documentElement.scrollWidth > innerWidth) found.push(`sideways scroll of ${document.documentElement.scrollWidth}`);
-      for (const el of document.querySelectorAll<HTMLElement>("a, button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=hidden]), label:has([type=radio], [type=checkbox])")) {
+      // An open sheet makes the page behind it unreachable, so only the sheet counts.
+      const sheet = document.querySelector("dialog[open]");
+      const area = sheet?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, innerHeight);
+      for (const el of (sheet ?? document).querySelectorAll<HTMLElement>("a, button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=hidden]), label:has([type=radio], [type=checkbox])")) {
         const box = el.getBoundingClientRect();
         // Things inside a closed section still have a size, but nobody can see or tap them.
         if (!box.width || !el.checkVisibility()) continue;
@@ -37,7 +40,7 @@ async function inspect(page: Page, name: string, where: string) {
         // Something invisible on top would swallow the tap. Floating bars are allowed to cover a scrolling page.
         for (const part of [0.1, 0.5, 0.9]) {
           const y = box.y + box.height * part;
-          const top = y > 0 && y < innerHeight ? document.elementFromPoint(box.x + box.width / 2, y) : null;
+          const top = y > Math.max(0, area.top) && y < Math.min(innerHeight, area.bottom) ? document.elementFromPoint(box.x + box.width / 2, y) : null;
           if (top && !el.contains(top) && !top.closest("nav, [data-floating]")) found.push(`covered: ${label} by ${top.className}`);
         }
         if (el.matches("input, select, textarea") && parseFloat(getComputedStyle(el).fontSize) < 16) found.push("input text under 16px");
@@ -153,6 +156,42 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("link", { name: "See what you did" }).tap();
     await expect(page.getByRole("button", { name: "Delete this workout" })).toBeVisible();
     await inspect(page, "log", where);
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`food fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const where = `${scheme}-${browserName}`;
+    await signUp(page);
+    await page.goto("/diet");
+    await inspect(page, "diet_before", where);
+    await onboard(page);
+    await page.goto("/diet");
+    await inspect(page, "diet", where);
+    await page.getByRole("link", { name: "Recipe" }).tap();
+    await page.getByRole("button", { name: "Add to shopping list" }).tap();
+    await expect(page.getByRole("link", { name: "See the list" })).toBeVisible();
+    await inspect(page, "diet_meal", where);
+    for (const path of ["/diet/shopping", "/diet/targets"]) {
+      await page.goto(path);
+      await inspect(page, path.slice(1).replace("/", "_"), where);
+    }
+    await page.goto("/diet");
+    await page.locator("main .pill").tap();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+    await inspect(page, "diet_logged", where);
+    const sheets = [["Log another food", "food"], ["I ate out", "out"], [/^Weight/, "weight"], [/^[A-Z][a-z]+ logged /, "logged"]] as const;
+    for (const [button, name] of sheets) {
+      // Late in the evening nothing is left to open, and the last card offers only the food sheet.
+      const opener = page.getByRole("button", { name: button });
+      if (!(await opener.count())) continue;
+      await opener.first().tap();
+      await page.locator("dialog[open]").waitFor();
+      await inspect(page, `diet_sheet_${name}`, where);
+      await page.getByRole("button", { name: "Close", exact: true }).tap();
+    }
   });
 }
 
