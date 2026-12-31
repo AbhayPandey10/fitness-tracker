@@ -366,7 +366,7 @@ model PlannedExercise {
   workout    PlannedWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   position   Int
   exerciseId String
-  /// NoAction is checked after the whole delete, so an account with its own exercises can still be deleted
+  /// Checked at the end of the transaction (a migration makes the link deferrable), so an account with its own exercises can still be deleted
   exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
   sets       Int
   low        Int
@@ -412,6 +412,7 @@ model ExerciseLog {
   workout    WorkoutLog @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   position   Int
   exerciseId String
+  /// Checked at the end of the transaction, like PlannedExercise
   exercise   Exercise   @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
   name       String
   loadType   String
@@ -508,7 +509,7 @@ model MealIngredient {
   meal     Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
   position Int
   foodId   String
-  /// NoAction is checked after the whole delete, so an account with its own foods can still be deleted
+  /// Checked at the end of the transaction (a migration makes the link deferrable), so an account with its own foods can still be deleted
   food     Food   @relation(fields: [foodId], references: [id], onDelete: NoAction)
   grams    Float
 
