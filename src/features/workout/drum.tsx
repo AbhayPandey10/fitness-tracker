@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { readNumber } from "@/lib/number";
 
 type Props = { label: string; note: string; value: number | null; onChange: (value: number | null) => void; step: (value: number | null, direction: 1 | -1) => number | null; decimal?: boolean; most: number };
 const DRAG = 26;
@@ -22,19 +23,20 @@ export function Drum({ label, note, value, onChange, step, decimal = false, most
   };
   const commit = () => {
     if (typed === null) return;
-    const number = Number(typed.replace(",", "."));
-    if (typed.trim() === "") onChange(null);
+    const number = readNumber(typed);
+    if (number === null) onChange(null);
     else if (Number.isFinite(number) && number >= 0) onChange(Math.min(most, decimal ? Math.round(number * 100) / 100 : Math.round(number)));
     setTyped(null);
   };
   const button = (direction: 1 | -1, name: string) => (
-    <button type="button" onClick={() => onChange(step(value, direction))} aria-label={`${name} ${label}`} className="press grid h-full min-h-[7.5rem] place-items-center short:min-h-20"><Icon name={direction > 0 ? "plus" : "minus"} /></button>
+    <button type="button" onClick={() => onChange(step(value, direction))} aria-label={`${name} ${label}`} className="press grid h-full min-h-[7.5rem] place-items-center short:min-h-20 @max-[7rem]:min-h-14"><Icon name={direction > 0 ? "plus" : "minus"} /></button>
   );
   return (
-    <div>
-      <div className="drum grid grid-cols-[2.875rem_1fr_2.875rem] items-center rounded-[1.625rem]">
+    <div className="@container">
+      {/* With very large text the number gets its own line, above the buttons. */}
+      <div className="drum grid grid-cols-[2.875rem_1fr_2.875rem] items-center rounded-[1.625rem] @max-[7rem]:grid-cols-2">
         {button(-1, "Less")}
-        <div className="@container relative grid h-[7.5rem] touch-none place-items-center overflow-hidden short:h-20"
+        <div className="@container relative grid h-[7.5rem] touch-none @max-[7rem]:order-first @max-[7rem]:col-span-2 @max-[7rem]:h-20 place-items-center overflow-hidden short:h-20"
           onPointerDown={(event) => { drag.current = { y: event.clientY, moved: false }; }} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
           <span aria-hidden="true" className="drum-ghost drum-ghost-up">{down !== value && down !== null ? down : ""}</span>
           <input
@@ -49,7 +51,7 @@ export function Drum({ label, note, value, onChange, step, decimal = false, most
         </div>
         {button(1, "More")}
       </div>
-      <p className="mt-1.5 truncate text-center text-sm text-mute">{note}</p>
+      <p className="mt-1.5 text-center text-sm text-mute">{note}</p>
     </div>
   );
 }
