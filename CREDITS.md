@@ -4,7 +4,7 @@ Fonts, images and data used by this project, with their licences. Every asset mu
 
 ## Exercise figures
 
-`public/figures/**/*.webp` and `design/directions/assets/*.webp`
+`public/figures/model/`, `public/figures/**/*.webp`, including the muscle map in `public/figures/muscles/`, and `design/directions/assets/*.webp`
 
 Muscle anatomy adapted from BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Changes: posed, simplified, recoloured and rendered; abdominals and lats modelled separately. Body base: MakeHuman (CC0).
 

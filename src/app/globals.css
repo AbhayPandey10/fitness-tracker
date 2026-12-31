@@ -21,7 +21,10 @@
   --edge: light-dark(#ffffff, #ffffff14);
   --shade-1: light-dark(#1b1c1e0f, #00000066);
   --shade-2: light-dark(#1b1c1e26, #000000a6);
-  --torso: url(/figures/torso-soft.webp);
+  --torso: url(/figures/torso-soft.webp?v=4);
+  --drum: light-dark(#f6f6f5, #202022);
+  --drum-edge: light-dark(#dededc, #111112);
+  --timer: light-dark(#d6d4d1, #56544f);
   --bar-rest: light-dark(#b9b9b8, #4a4a4e);
   --body-light: light-dark(#dddcda, #a3a19e);
   --body-gap: light-dark(#efefee, #161617);
@@ -37,10 +40,14 @@
   --tier-legendary: light-dark(#2c7a4b, #6cc792);
 }
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp); }
+:root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp?v=4); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp); }
+  :root:not([data-theme="light"]) { --torso: url(/figures/torso-dark.webp?v=4); }
 }
+
+/* Short screens: small phones, and phones on their side. */
+@custom-variant short (@media (max-height: 700px));
+@custom-variant sideways (@media (max-height: 500px) and (orientation: landscape));
 
 @theme inline {
   --color-page: var(--page);
@@ -76,6 +83,8 @@
 @layer base {
   html { background: var(--page); -webkit-text-size-adjust: 100%; }
   body {
+    /* Otherwise the first margin on a page pushes the background down and leaves a band above it. */
+    display: flow-root;
     min-height: 100dvh;
     background: linear-gradient(var(--page-top), var(--page) 60rem) var(--page);
     color: var(--ink);
@@ -137,6 +146,7 @@
   background: var(--card);
   color: var(--ink);
   font-size: 1.0625rem;
+  &:is(textarea) { resize: none; }
   &:is(select) {
     appearance: none;
     padding-right: 3rem;
@@ -152,13 +162,44 @@
   mask-image: linear-gradient(#000 44%, transparent 74%);
 }
 
+/* The drums: light falls into a recess, and the neighbouring values fade over its edge. */
+.drum { background: linear-gradient(var(--drum-edge), var(--drum) 24% 76%, var(--drum-edge)); box-shadow: inset 0 1px 3px var(--shade-1), 0 1px 0 var(--edge); }
+.drum-ghost { position: absolute; width: 100%; text-align: center; pointer-events: none; font-size: 1.75rem; line-height: 2.5rem; font-weight: 600; letter-spacing: -0.05em; color: var(--mute); opacity: 0.5; }
+.drum-ghost-up { top: -0.5rem; mask-image: linear-gradient(transparent 20%, #000); }
+.drum-ghost-down { bottom: -0.5rem; mask-image: linear-gradient(#000, transparent 80%); }
+@media (max-height: 700px) { .drum-ghost { display: none; } }
+
+.player-panel { box-shadow: inset 0 1px 0 var(--edge), 0 -20px 50px -20px var(--shade-2); }
+.timer { background: linear-gradient(90deg, var(--timer) calc(var(--left) * 100%), var(--well) 0); }
+
+/* Each frame of a strip is held for an equal time, there and back. */
+@keyframes strip { to { background-position: 100% 0; } }
+/* The strips are older than the live figure: brighter whites, and floor shadows that fade before the edge, bring them closer to it. */
+.strip { filter: brightness(1.07) contrast(1.06); mask-image: linear-gradient(90deg, transparent, #000 5% 95%, transparent); }
+.strip { animation: strip 1.8s steps(var(--frames), jump-none) infinite alternate; }
+
 @media (prefers-reduced-motion: reduce) {
+  .strip { animation: none !important; background-position: 100% 0; }
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
 @keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
 .sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
 
+/* The still that stands in for a live figure follows the theme. */
+.still-dark { display: none; }
+:root[data-theme="dark"] .still-dark { display: block; }
+:root[data-theme="dark"] .still-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .still-dark { display: block; }
+  :root:not([data-theme="light"]) .still-light { display: none; }
+}
+
 /* Plan reveal: the weeks rise once, from left to right. */
 @keyframes bar-grow { from { transform: scaleY(0); } }
 .bar-grow { transform-origin: bottom; animation: bar-grow 600ms var(--ease-settle) backwards; }
+
+/* Difficulty sliders. The hit area is taller than the track, so a thumb finds it. */
+.slider { appearance: none; width: 100%; height: 2.75rem; background: linear-gradient(var(--bar-rest), var(--bar-rest)) center / 100% 4px no-repeat; cursor: pointer; border-radius: 1rem; touch-action: pan-y; }
+.slider::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: linear-gradient(var(--action-top), var(--action)); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
+.slider::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }

@@ -1,15 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 
 const tabs = [
   { href: "/today", label: "Today", icon: "today" },
-  { href: "/plan", label: "Plan", icon: "plan" },
+  { href: "/plan", label: "Plan", icon: "plan", also: "/exercises" },
   { href: "/diet", label: "Diet", icon: "diet" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/coach", label: "Coach", icon: "coach" },
-] as const;
+] as const satisfies readonly { href: string; label: string; icon: IconName; also?: string }[];
 
 /** A floating bar in thumb reach on phones, and a rail on the left on wide screens. */
 export function TabBar() {
@@ -19,8 +19,8 @@ export function TabBar() {
       aria-label="Main"
       className="fixed inset-x-3.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-5 rounded-[2.125rem] bg-card px-1.5 shadow-float lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:w-24 lg:-translate-y-1/2 lg:grid-cols-1 lg:px-0 lg:py-2"
     >
-      {tabs.map(({ href, label, icon }) => {
-        const current = pathname === href || pathname.startsWith(`${href}/`);
+      {tabs.map(({ href, label, icon, ...tab }) => {
+        const current = [href, "also" in tab ? tab.also : href].some((path) => (pathname === path || pathname.startsWith(`${path}/`)));
         return (
           <Link
             key={href}

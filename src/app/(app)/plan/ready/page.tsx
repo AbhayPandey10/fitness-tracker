@@ -45,7 +45,7 @@ export default async function PlanReady() {
         <dl className="mt-4 grid gap-4">{summary.timeline.map(({ when, what }) => <div key={when}><dt className="font-semibold">{when}</dt><dd className="mt-0.5 text-mute">{what}</dd></div>)}</dl>
       </section>
       {summary.notes.length > 0 && <section className="mt-9 px-1.5"><h2 className="text-title">Good to know</h2>{summary.notes.map((note) => <p key={note} className="mt-3 text-mute">{note}</p>)}</section>}
-      {first && <Link href={`/plan/${first.id}`} className="pill press mt-9">See {formatDay(first.day, { weekday: "long" })}&apos;s workout</Link>}
+      {first && <Link href={`/plan/${first.key}`} className="pill press mt-9">See {formatDay(first.day, { weekday: "long" })}&apos;s workout</Link>}
       <Link href="/plan" className="press mt-2 grid min-h-13 place-items-center font-semibold">Browse the whole plan</Link>
       <p className="mt-6 px-1.5 text-xs text-mute">General fitness guidance, not medical advice.</p>
       <AnatomyCredit className="mt-1.5 px-1.5" />

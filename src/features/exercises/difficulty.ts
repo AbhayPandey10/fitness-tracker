@@ -11,6 +11,14 @@ export const TIERS = ["iron", "bronze", "silver", "gold", "platinum", "diamond",
 export type Tier = (typeof TIERS)[number];
 export type DifficultyScores = { strength: number; skill: number; stability: number; mobility: number };
 
+/** The same scale in short words, for people scoring their own exercise. */
+export const LEVELS: Record<keyof DifficultyScores, { name: string; steps: string[] }> = {
+  strength: { name: "Strength", steps: ["Almost no effort", "Most beginners can do it", "Like a full push-up", "Like a full pull-up", "Like a one-arm version", "Elite"] },
+  skill: { name: "Skill", steps: ["Hold still or follow a machine", "One simple path", "Needs some practice", "Needs coaching", "Months to learn", "Years to learn"] },
+  stability: { name: "Balance", steps: ["Fully supported", "Standing on two feet", "One leg or a narrow base", "Unstable or moving", "One limb holds your body", "Balancing upside down"] },
+  mobility: { name: "Flexibility", steps: ["Everyday range", "Slight stretch", "Deep squat or arms overhead", "Clearly above average", "Specialist", "Extreme"] },
+};
+
 export const RUBRIC_VERSION = 1;
 const WEIGHTS: DifficultyScores = { strength: 3, skill: 2, stability: 1.5, mobility: 1 };
 /** Lowest score out of 100 for each tier. */

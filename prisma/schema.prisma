@@ -28,6 +28,8 @@ model User {
   measurements  Measurement[]
   exercises     Exercise[]
   plan          Plan?
+  workouts      WorkoutLog[]
+  uploads       Upload[]
 
   @@map("user")
 }
@@ -121,11 +123,13 @@ model Profile {
   @@map("profile")
 }
 
-/// Unfinished or last submitted onboarding answers, so a person can stop and come back.
+/// Onboarding answers as they are typed, so a person can stop and come back.
 model OnboardingDraft {
   userId    String   @id
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   answers   Json
+  /// The answers the current plan was made from. Different from `answers` while changes wait to be applied.
+  applied   Json?
   updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@map("onboarding_draft")
@@ -244,7 +248,9 @@ model Exercise {
   createdAt    DateTime          @default(now()) @db.Timestamptz
   updatedAt    DateTime          @updatedAt @db.Timestamptz
   media        ExerciseMedia[]
+  uploads      Upload[]
   planned      PlannedExercise[]
+  logged       ExerciseLog[]
 
   @@index([ownerId])
   @@map("exercise")
@@ -254,7 +260,7 @@ model ExerciseMedia {
   id         String   @id @default(cuid())
   exerciseId String
   exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
-  /// strip, video or model
+  /// strip, image, video or model
   kind       String
   src        String
   frames     Int      @default(1)
@@ -263,6 +269,21 @@ model ExerciseMedia {
 
   @@unique([exerciseId, src])
   @@map("exercise_media")
+}
+
+/// A person's own picture or video. Kept in the database, so it is private, backed up and works on any host.
+model Upload {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  exerciseId String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  type       String
+  bytes      Bytes
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@index([exerciseId])
+  @@map("upload")
 }
 
 // Plans. A version is never edited after it is saved; a change makes a new version, so it can be undone.
@@ -314,6 +335,8 @@ model PlanPhase {
 
 model PlannedWorkout {
   id        String            @id @default(cuid())
+  /// Stays the same in every later version, so logs and links survive plan changes
+  key       String
   versionId String
   version   PlanVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
   day       DateTime          @db.Date
@@ -325,6 +348,7 @@ model PlannedWorkout {
   minutes   Int
   exercises PlannedExercise[]
 
+  @@unique([versionId, key])
   @@index([versionId, day])
   @@map("planned_workout")
 }
@@ -335,7 +359,8 @@ model PlannedExercise {
   workout    PlannedWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   position   Int
   exerciseId String
-  exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  /// NoAction is checked after the whole delete, so an account with its own exercises can still be deleted
+  exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
   sets       Int
   low        Int
   high       Int
@@ -345,4 +370,71 @@ model PlannedExercise {
 
   @@unique([workoutId, position])
   @@map("planned_exercise")
+}
+
+// What was actually done. Never changed by a plan change.
+
+model WorkoutLog {
+  /// Made on the phone, so a workout started without a connection keeps its identity
+  id         String        @id
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The person's own calendar day
+  day        DateTime      @db.Date
+  /// PlannedWorkout.key, or null for a workout outside the plan
+  plannedKey String?
+  title      String
+  location   String
+  /// active, completed, partial or skipped
+  status     String
+  notes      String        @default("")
+  startedAt  DateTime      @db.Timestamptz
+  finishedAt DateTime?     @db.Timestamptz
+  /// When the person last changed it. The newest change wins if two devices disagree.
+  editedAt   DateTime      @db.Timestamptz
+  exercises  ExerciseLog[]
+
+  @@index([userId, day])
+  @@map("workout_log")
+}
+
+/// Copies the name and target, so later edits to the exercise or plan cannot alter history.
+model ExerciseLog {
+  id         String     @id @default(cuid())
+  workoutId  String
+  workout    WorkoutLog @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  position   Int
+  exerciseId String
+  exercise   Exercise   @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
+  name       String
+  loadType   String
+  timed      Boolean
+  perSide    Boolean
+  targetSets Int
+  low        Int
+  high       Int
+  restSec    Int
+  inReserve  Int
+  sets       SetLog[]
+
+  @@unique([workoutId, position])
+  @@index([exerciseId])
+  @@map("exercise_log")
+}
+
+model SetLog {
+  id            String      @id @default(cuid())
+  exerciseLogId String
+  exerciseLog   ExerciseLog @relation(fields: [exerciseLogId], references: [id], onDelete: Cascade)
+  position      Int
+  /// Reps, or seconds for timed exercises
+  amount        Int
+  /// Weight, band resistance or machine help
+  loadKg        Float?
+  /// Clean reps the person felt they had left
+  inReserve     Int?
+  doneAt        DateTime    @db.Timestamptz
+
+  @@unique([exerciseLogId, position])
+  @@map("set_log")
 }

@@ -46,19 +46,74 @@ test("progress is kept, and nobody can skip ahead", async ({ page }) => {
   await expect(page.locator("[name=inches]")).toHaveValue("10");
 });
 
-test("changing answers makes a new plan and keeps the old version", async ({ page }) => {
+test("change one answer mid-plan, see the effect, and keep every logged workout", async ({ page }) => {
+  test.setTimeout(60_000);
   await signUp(page);
   await onboard(page);
-  await onboard(page);
-  const saved = await (await page.request.get("/api/export")).json();
-  expect(saved.plan.versions.map((version: { number: number }) => version.number).sort()).toEqual([1, 2]);
+  const read = async () => (await (await page.request.get("/api/export")).json());
+  // Log one set, so there is progress to lose.
+  await page.goto("/today");
+  await page.getByRole("link", { name: "See the exercises" }).tap();
+  await page.getByRole("link", { name: /Start workout|Do it today/ }).tap();
+  // The page before also has a main button, so wait for the workout itself.
+  const steps = page.getByRole("button", { name: /Exercise 1 of/ });
+  await expect(steps).toBeVisible();
+  await page.locator("main .pill").tap();
+  await steps.tap();
+  await page.getByRole("button", { name: "Finish early" }).tap();
+  await page.getByRole("button", { name: "Save workout" }).tap();
+  await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
+  const start = await read();
+
+  // Food never touches the workouts.
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Goals, equipment and diet" }).tap();
+  await page.getByRole("link", { name: /What you eat/ }).tap();
+  await page.getByLabel("Peanuts").check();
+  await page.getByRole("button", { name: "Save" }).tap();
+  await page.getByRole("link", { name: "See what changes" }).tap();
+  await expect(page.getByRole("heading", { name: "Your workouts stay the same" })).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).tap();
+  await expect(page).toHaveURL(/\/settings$/);
+  const fed = await read();
+  expect(fed.diet.allergies).toEqual(["peanut"]);
+  expect(fed.plan.versions).toHaveLength(1);
+
+  // Changing your mind leaves everything alone.
+  await page.goto("/onboarding");
+  await page.getByRole("link", { name: /Your training week/ }).tap();
+  await page.getByLabel("20 min").check();
+  await page.getByRole("button", { name: "Save" }).tap();
+  await expect(page.getByText("Changed", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "See what changes" }).tap();
+  await expect(page.getByText(/shortened to fit 20 minutes/)).toBeVisible();
+  await page.getByRole("button", { name: "Keep my old answers" }).tap();
+  await expect(page).toHaveURL(/\/settings$/);
+  expect((await read()).plan.versions).toHaveLength(1);
+
+  // Losing equipment only changes what no longer fits.
+  await page.goto("/onboarding");
+  await page.getByRole("link", { name: /Where you train/ }).tap();
+  await page.locator("[name=home]").and(page.getByLabel("Backpack to load")).uncheck();
+  await page.getByRole("button", { name: "Save" }).tap();
+  await page.getByRole("link", { name: "See what changes" }).tap();
+  await expect(page.getByText(/^Backpack .* (becomes|is left out)/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Apply to my plan" }).tap();
+  await expect(page).toHaveURL(/\/plan$/);
+  const end = await read();
+  expect(end.workouts).toEqual(start.workouts);
+  expect(end.plan.versions.map((version: { number: number }) => version.number).sort()).toEqual([1, 2]);
+  const now = end.plan.versions.find((version: { number: number }) => version.number === 2);
+  expect(now.startsOn).toBe(start.plan.versions[0].startsOn);
+  const logged = start.workouts[0].plannedKey;
+  for (const workout of now.workouts) for (const { exerciseId } of workout.exercises) if (workout.key !== logged) expect(exerciseId).not.toContain("backpack");
 });
 
 test("nobody can open someone else's workout", async ({ page, browser }) => {
   await signUp(page);
   await onboard(page);
   await page.goto("/today");
-  const link = await page.getByRole("link", { name: "See workout" }).getAttribute("href");
+  const link = await page.getByRole("link", { name: "See the exercises" }).getAttribute("href");
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": "10.44.3.2" } });
   const stranger = await context.newPage();
   await signUp(stranger);

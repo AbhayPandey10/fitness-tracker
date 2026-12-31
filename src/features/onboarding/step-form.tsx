@@ -4,9 +4,9 @@ import { SubmitButton } from "@/components/submit-button";
 import { saveStep } from "./actions";
 import type { Errors } from "./steps";
 
-const ErrorContext = createContext<Errors>({});
+export const ErrorContext = createContext<Errors>({});
 
-export function StepForm({ step, last, children }: { step: string; last: boolean; children: React.ReactNode }) {
+export function StepForm({ step, last, editing, children }: { step: string; last: boolean; editing: boolean; children: React.ReactNode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [pending, start] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
@@ -43,7 +43,7 @@ export function StepForm({ step, last, children }: { step: string; last: boolean
         {children}
         <div data-floating className="sticky bottom-0 z-10 -mx-5 bg-linear-to-t from-page from-60% to-transparent px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
           <FieldError name="form" />
-          <SubmitButton busy={pending}>{pending ? (last ? "Building your plan" : "Saving") : last ? "Build my plan" : "Continue"}</SubmitButton>
+          <SubmitButton busy={pending}>{editing ? (pending ? "Saving" : "Save") : pending ? (last ? "Building your plan" : "Saving") : last ? "Build my plan" : "Continue"}</SubmitButton>
         </div>
       </ErrorContext>
     </form>

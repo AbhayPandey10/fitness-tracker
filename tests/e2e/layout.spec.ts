@@ -18,15 +18,20 @@ async function inspect(page: Page, name: string, where: string) {
   // The loading screen would pass every check, so wait for the real page.
   await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Opening your workout")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   for (const size of sizes) {
     await page.setViewportSize(size);
+    // The page reacts to the new size a moment later.
+    await page.waitForFunction(([width, height]) => innerWidth === width && Math.abs((visualViewport?.height ?? innerHeight) - height!) < 2, [size.width, size.height]);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const problems = await page.evaluate(() => {
       const found: string[] = [];
       if (document.documentElement.scrollWidth > innerWidth) found.push(`sideways scroll of ${document.documentElement.scrollWidth}`);
       for (const el of document.querySelectorAll<HTMLElement>("a, button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=hidden]), label:has([type=radio], [type=checkbox])")) {
         const box = el.getBoundingClientRect();
-        if (!box.width) continue;
+        // Things inside a closed section still have a size, but nobody can see or tap them.
+        if (!box.width || !el.checkVisibility()) continue;
         const label = `${el.textContent || el.getAttribute("aria-label")}`.trim().slice(0, 60);
         if (Math.round(box.height) < 44 || Math.round(box.width) < 44) found.push(`small target: ${label} ${box.width}x${box.height}`);
         // Something invisible on top would swallow the tap. Floating bars are allowed to cover a scrolling page.
@@ -37,6 +42,7 @@ async function inspect(page: Page, name: string, where: string) {
         }
         if (el.matches("input, select, textarea") && parseFloat(getComputedStyle(el).fontSize) < 16) found.push("input text under 16px");
       }
+      for (const el of document.querySelectorAll<HTMLInputElement>("input:not([type=radio], [type=checkbox], [type=hidden])")) if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) found.push(`number or text cut off: ${el.value}`);
       // Words wider than their own box are cut off or spill over a neighbour.
       for (const el of document.querySelectorAll<HTMLElement>("h1, h2, p, span, dt, dd, legend, label")) {
         const clipped = el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && getComputedStyle(el).display !== "inline" && !el.closest(".sr-only, .truncate") && !el.classList.contains("sr-only");
@@ -68,22 +74,85 @@ for (const scheme of ["light", "dark"] as const) {
     await visit(mine);
   });
 
-  test(`onboarding and the plan fit and are accessible in ${scheme}`, async ({ page, browserName }) => {
+  test(`the exercise library fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(90_000);
+    const where = `${scheme}-${browserName}`;
+    await calm(page);
+    await signUp(page);
+    await page.goto("/exercises");
+    await inspect(page, "exercises", where);
+    await page.goto("/exercises/pull-up");
+    await inspect(page, "exercise", where);
+    await page.goto("/exercises/new?name=Wall%20hold");
+    await page.locator("[name=primary][value=side_delts]").check();
+    await inspect(page, "exercise_form", where);
+    await onboard(page);
+    await page.goto("/exercises/band-lateral-raise/add");
+    await inspect(page, "exercise_add", where);
+  });
+
+  test(`onboarding fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(90_000);
+    await calm(page);
+    await signUp(page);
+    await onboard(page, (step) => inspect(page, `setup_${step}`, `${scheme}-${browserName}`));
+  });
+
+  test(`the plan fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
     test.setTimeout(90_000);
     await calm(page);
     await signUp(page);
     const where = `${scheme}-${browserName}`;
-    await onboard(page, (step) => inspect(page, `setup_${step}`, where));
+    await onboard(page);
     await inspect(page, "ready", where);
     for (const path of ["/today", "/plan", "/plan?week=9"]) {
       await page.goto(path);
       await inspect(page, `planned_${path.replace(/\W/g, "")}`, where);
     }
+    await page.goto("/onboarding/limits");
+    await page.getByLabel("Knee").check();
+    await page.getByRole("button", { name: "Save" }).tap();
+    await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
+    await inspect(page, "answers", where);
+    await page.getByRole("link", { name: "See what changes" }).tap();
+    await inspect(page, "review", where);
     await page.goto("/today");
-    await page.getByRole("link", { name: "See workout" }).tap();
+    await page.getByRole("link", { name: "See the exercises" }).tap();
     await expect(page.getByRole("link", { name: "Back to the plan" })).toBeVisible();
     await page.locator("summary").first().tap();
     await inspect(page, "workout", where);
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the workout player fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await signUp(page);
+    await onboard(page);
+    const where = `${scheme}-${browserName}`;
+    await page.goto("/today");
+    await page.getByRole("link", { name: "See the exercises" }).tap();
+    await page.getByRole("link", { name: /Start workout|Do it today/ }).tap();
+    await inspect(page, "player_start", where);
+    await page.getByRole("textbox", { name: "weight" }).fill("12.5");
+    await page.locator("main .pill").tap();
+    await inspect(page, "player_rest", where);
+    for (const [button, name] of [["Swap this exercise", "swap"], ["How to do it", "how"], [/^Change logged sets/, "sets"], [/^Rest, /, "timer"], [/^Exercise 1 of/, "list"]] as const) {
+      await page.getByRole("button", { name: button }).tap();
+      await page.locator("dialog[open]").waitFor();
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: `.screens/app/sheet_${name}-${scheme}-390-${browserName}.png` });
+      if (name !== "list") await page.getByRole("button", { name: "Close" }).tap();
+    }
+    await page.getByRole("button", { name: "Finish early" }).tap();
+    await inspect(page, "finish", where);
+    await page.getByRole("button", { name: "Save workout" }).tap();
+    await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
+    await inspect(page, "today_done", where);
+    await page.getByRole("link", { name: "See what you did" }).tap();
+    await expect(page.getByRole("button", { name: "Delete this workout" })).toBeVisible();
+    await inspect(page, "log", where);
   });
 }
 

@@ -1,6 +1,6 @@
 # Fitness Tracker
 
-A phone-first fitness and diet app that adjusts workouts and meals to what you log. In development: accounts, the installable app shell, onboarding and personalised 12-week training plans work. Logging workouts and food is next.
+A phone-first fitness and diet app that adjusts workouts and meals to what you log. In development. Working today: accounts, onboarding, personalised 12-week plans that adapt when your answers change, a workout player that logs without a connection, exercise swaps, and a library of over 200 exercises you can add your own to. Food comes next.
 
 ## Set up
 Needs Node.js 22 or newer and PostgreSQL 18 programs installed.

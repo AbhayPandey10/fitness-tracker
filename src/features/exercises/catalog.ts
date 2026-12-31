@@ -28,6 +28,8 @@ export const MUSCLES = {
   calves: { name: "Calves", group: "calves" },
 } as const satisfies Record<string, { name: string; group: MuscleGroup }>;
 export type Muscle = keyof typeof MUSCLES;
+/** "Chest, front shoulders" */
+export const muscleList = (muscles: readonly Muscle[]) => muscles.map((muscle, index) => (index ? MUSCLES[muscle].name.toLowerCase() : MUSCLES[muscle].name)).join(", ");
 export const MUSCLE_IDS = Object.keys(MUSCLES) as Muscle[];
 
 export const GROUP_NAMES: Record<MuscleGroup, string> = {
@@ -41,6 +43,13 @@ export const PATTERNS = [
   "core_flexion", "core_brace", "core_side", "core_rotation", "carry", "conditioning",
 ] as const;
 export type Pattern = (typeof PATTERNS)[number];
+export const PATTERN_NAMES: Record<Pattern, string> = {
+  horizontal_push: "Push forward", vertical_push: "Push overhead", chest_fly: "Chest fly", horizontal_pull: "Row", vertical_pull: "Pull down or pull up", straight_arm_pull: "Straight-arm pull",
+  rear_delt: "Rear shoulder raise", lateral_raise: "Side raise", front_raise: "Front raise", shrug: "Shrug", elbow_flexion: "Curl", elbow_extension: "Triceps extension", wrist: "Wrist or grip",
+  squat: "Squat", lunge: "Lunge or split squat", hinge: "Hip hinge or deadlift", hip_extension: "Hip thrust or bridge", knee_flexion: "Leg curl", knee_extension: "Leg extension",
+  hip_abduction: "Leg out to the side", hip_adduction: "Leg in to the middle", calf_raise: "Calf raise", core_flexion: "Crunch or leg raise", core_brace: "Plank or hold", core_side: "Side core",
+  core_rotation: "Twist or anti-twist", carry: "Carry", conditioning: "Heart rate work",
+};
 
 /** `load` says how the equipment makes an exercise heavier. `where` decides which checklist shows it. */
 export const EQUIPMENT = {
