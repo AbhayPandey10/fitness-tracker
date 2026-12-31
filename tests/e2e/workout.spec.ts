@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { isLive, stillOf, type LiveId } from "@/features/exercises/figure/live";
 import { expect, onboard, signUp, test } from "./helpers";
 
 const main = (page: Page) => page.locator("main .pill");
@@ -116,6 +117,12 @@ test("today's workout opens, logs and finishes without a connection, then syncs"
   await page.reload();
   await expect.poll(() => page.evaluate(async () => !!(await caches.match("/workout")) && (await indexedDB.databases()).length > 0)).toBe(true);
   await page.waitForLoadState("networkidle");
+  // The swaps have to show their figures without a connection too.
+  const key = new URL((await page.getByRole("link", { name: /Start workout|Do it today/ }).getAttribute("href"))!, page.url()).searchParams.get("key");
+  const { exercises } = await (await page.request.get(`/api/workouts/plan/${key}`)).json();
+  const swaps: string[] = exercises.flatMap((item: { swaps: { exerciseId: string }[] }) => item.swaps.map((swap) => swap.exerciseId)).filter(isLive);
+  expect(swaps.length).toBeGreaterThan(0);
+  for (const id of swaps) await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), stillOf(id as LiveId, false)), { message: id }).toBe(true);
   await context.setOffline(true);
   await page.goto("/today");
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();

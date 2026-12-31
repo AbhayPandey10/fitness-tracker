@@ -24,8 +24,11 @@ export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: s
       const controller = navigator.serviceWorker?.controller;
       if (!bundle || !controller) return;
       controller.postMessage("keep-workout-page");
-      const strips = bundle.exercises.flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src));
-      const moving = bundle.exercises.map((item) => item.exerciseId).filter(isLive);
+      // The player offers the swaps too, and they have to work without a connection as well.
+      const cards = bundle.exercises.flatMap((item) => [item, ...item.swaps]);
+      // A strip only stands in for a figure that can't be drawn, so swaps with a figure do without. They would triple the download.
+      const strips = cards.filter((item) => bundle.exercises.some((planned) => planned === item) || !isLive(item.exerciseId)).flatMap((item) => item.media.filter((media) => media.kind === "strip").map((media) => media.src));
+      const moving = cards.map((item) => item.exerciseId).filter(isLive);
       if (moving.length) await Promise.all([import("@/features/exercises/figure/stage"), import("@/features/exercises/figure/moves")]).catch(() => {});
       // Code that loaded before the service worker took over hasn't passed through it yet.
       const code = moving.length ? performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => name.startsWith(`${location.origin}/_next/static/`)) : [];
