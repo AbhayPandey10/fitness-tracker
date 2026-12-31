@@ -1,5 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { loadPerson, saveTargets } from "@/features/diet/server";
+import { workOutTargets } from "@/features/diet/targets";
 import { adjustPlan, planIsOver, rebuildPlan, suggestMode, type Adjusted, type Mode } from "@/features/plan/adjust";
 import { loadPlanInput } from "@/features/plan/context";
 import { generatePlan } from "@/features/plan/engine";
@@ -27,6 +29,9 @@ export const changedSteps = (answers: unknown, applied: unknown): StepId[] => {
   const [now, before] = [readDraft(answers), readDraft(applied)];
   return STEPS.filter((step) => JSON.stringify(now[step]) !== JSON.stringify(before[step]));
 };
+
+/** Answers that change how much food someone needs. Taste, allergies and equipment don't. */
+const ENERGY_STEPS: StepId[] = ["you", "shape", "goal", "level", "week"];
 
 /** What applying the waiting answers would do to the plan, without saving anything. */
 async function work(tx: Prisma.TransactionClient, userId: string, today: string, answers: Answers) {
@@ -69,10 +74,12 @@ export async function applyAnswers(userId: string, today: string, answers: Answe
     bornOn.setUTCFullYear(bornOn.getUTCFullYear() - you.age);
     await tx.profile.update({ where: { userId }, data: { units: you.units, sex: you.sex, heightCm: you.heightCm, physique: shape.physique, experience: level.experience, activity: level.activity, ...(you.age !== applied.you?.age && { bornOn }), ...(!plan && { onboardedAt: new Date() }) } });
     // An old weight must not be stored again as if it were measured today.
-    if (you.weightKg !== applied.you?.weightKg || shape.waistCm !== applied.shape?.waistCm || shape.bodyFatPct !== applied.shape?.bodyFatPct) {
-      const measured = { weightKg: you.weightKg, waistCm: shape.waistCm, bodyFatPct: shape.bodyFatPct };
-      await tx.measurement.upsert({ where: { userId_day: { userId, day } }, create: { userId, day, ...measured }, update: measured });
-    }
+    const measured = {
+      ...(you.weightKg !== applied.you?.weightKg && { weightKg: you.weightKg }),
+      ...(shape.waistCm !== (applied.shape?.waistCm ?? null) && { waistCm: shape.waistCm }),
+      ...(shape.bodyFatPct !== (applied.shape?.bodyFatPct ?? null) && { bodyFatPct: shape.bodyFatPct }),
+    };
+    if (Object.keys(measured).length) await tx.measurement.upsert({ where: { userId_day: { userId, day } }, create: { userId, day, ...measured }, update: measured });
     if (!is(goal, applied.goal)) await tx.goal.create({ data: { userId, type: goal.goal, priorityGroups: goal.priorityGroups, targetWeightKg: goal.targetWeightKg } });
     const setup = { location: place.location, days: week.days, gymDays: gymDaysOf(answers), minutes: week.minutes, limitations: limits.limitations, avoidExerciseIds: input.avoid };
     await tx.trainingSetup.upsert({ where: { userId }, create: { userId, ...setup }, update: setup });
@@ -82,6 +89,11 @@ export async function applyAnswers(userId: string, today: string, answers: Answe
     });
     const diet = { ...food, ...meals };
     await tx.dietProfile.upsert({ where: { userId }, create: { userId, ...diet }, update: diet });
+    // Earlier days keep their targets. Numbers changed by a review also stay when the answers behind them did.
+    if (ENERGY_STEPS.some((step) => !is(answers[step], applied[step])) || !(await tx.dailyTarget.count({ where: { userId } }))) {
+      const person = await loadPerson(tx, userId, today);
+      if (person) await saveTargets(tx, userId, today, workOutTargets(person), plan ? "answers" : "setup");
+    }
     await tx.onboardingDraft.update({ where: { userId }, data: { answers, applied: answers } });
 
     if (!plan || mode === "restart") await savePlan(tx, userId, generatePlan(input, library), today, plan ? "You started a new plan" : "Your first plan");

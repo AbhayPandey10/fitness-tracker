@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:db": "node scripts/db.mjs start && vitest run --config vitest.db.config.ts",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "scan": "node scripts/scan.mjs",
