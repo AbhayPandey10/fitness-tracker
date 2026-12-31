@@ -8,14 +8,16 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { foodRefusal, refusal } from "./filter";
 import { exactNutrientsOf, ofGrams, times } from "./portion";
-import { getOptions, getReview, type FoundFood, type MealOption } from "./queries";
+import { getOptions, getReview, type DayLog, type FoundFood, type MealOption } from "./queries";
 import { searchFoodList } from "./search";
 import { asDate, currentTargets, keepTargets, loadFoods, loadMeals, loadPerson, loadRules, saveTargets } from "./server";
 import { SLOT_IDS, slotsFor } from "./slots";
 import { withEnergy } from "./targets";
 import type { Nutrients } from "./types";
 
-export type Reply = { ok: true; id?: string } | { ok: false; message: string };
+/** A removed entry with its exact numbers, so putting it back loses nothing. */
+export type RemovedLog = Pick<DayLog, "status" | "name" | "mealId" | "amount" | "nutrients">;
+export type Reply = { ok: true; id?: string; removed?: RemovedLog } | { ok: false; message: string };
 type Amounts = { kcal: number } & Partial<Omit<Nutrients, "kcal">>;
 /** A food the person types in, kept for them only. */
 export type NewFood = { name: string; per100: Amounts };
@@ -161,6 +163,8 @@ export async function skipMeal(slot: string, onDay: string): Promise<Reply> {
 
 /** Restaurant meals are often larger than the plan, so without a number one counts as a bit more than this meal's share. */
 const OUT_SIZE = 1.15;
+/** The split of a usual restaurant meal, when only its energy is known. */
+const outMeal = (kcal: number): Nutrients => ({ kcal, protein: Math.round((kcal * 0.15) / 4), carbs: Math.round((kcal * 0.47) / 4), fat: Math.round((kcal * 0.38) / 9), fibre: Math.round(kcal * 0.008) });
 /** A meal out. Without the energy it is estimated, and the split is that of a usual restaurant meal. */
 export async function ateOut(slot: string, onDay: string, details?: { name?: string; kcal?: number }): Promise<Reply> {
   return run(z.object({ slot: slotId, day, name: label.optional(), kcal: amount(5000).optional() }), { slot, day: onDay, name: details?.name?.trim() || undefined, kcal: details?.kcal }, async (tx, userId, input, today) => {
@@ -169,8 +173,7 @@ export async function ateOut(slot: string, onDay: string, details?: { name?: str
     if (!rules || !current) return NO_SETUP;
     const { share } = [...slotsFor(rules.mealsPerDay), ...slotsFor(6)].find((item) => item.id === input.slot)!;
     const kcal = input.kcal ?? Math.round((current.targets.kcal * share * OUT_SIZE) / 10) * 10;
-    const nutrients = { kcal, protein: Math.round((kcal * 0.15) / 4), carbs: Math.round((kcal * 0.47) / 4), fat: Math.round((kcal * 0.38) / 9), fibre: Math.round(kcal * 0.008) };
-    return add(tx, userId, { slot: input.slot, day: input.day, status: "out", name: input.name ?? "Ate out", nutrients });
+    return add(tx, userId, { slot: input.slot, day: input.day, status: "out", name: input.name ?? "Ate out", nutrients: outMeal(kcal) });
   });
 }
 
@@ -187,11 +190,39 @@ export async function changeLog(logId: string, newAmount: number): Promise<Reply
   });
 }
 
+/** A better guess at how big a meal out was. */
+export async function changeOut(logId: string, kcal: number): Promise<Reply> {
+  return run(z.object({ id, kcal: amount(5000) }), { id: logId, kcal }, async (tx, userId, input) => {
+    const { count } = await tx.mealLog.updateMany({ where: { id: input.id, userId, status: "out" }, data: outMeal(input.kcal) });
+    return count ? { ok: true, id: input.id } : no("That entry is no longer there.");
+  });
+}
+
+/** Puts back an entry that was just removed, with the numbers it had. People can log any food by hand, so this lets them do nothing new. */
+export async function restoreLog(onDay: string, slot: string, log: RemovedLog): Promise<Reply> {
+  const saved = z.object({
+    slot: slotId, day, status: z.enum(["eaten", "skipped", "out"]), name: label, mealId: id.nullable(), amount: z.number().positive().max(3000).nullable(),
+    nutrients: z.object({ kcal: amount(30_000), protein: amount(3000), carbs: amount(3000), fat: amount(3000), fibre: amount(3000) }),
+  });
+  const { status, name, mealId, amount: size, nutrients } = log;
+  return run(saved, { slot, day: onDay, status, name, mealId, amount: size, nutrients }, async (tx, userId, input) => {
+    const [meal] = input.mealId === null ? [] : await loadMeals(tx, userId, input.mealId);
+    const rules = await loadRules(tx, userId);
+    if (!rules) return NO_SETUP;
+    // A meal that has gone, was never this person's, or conflicts with an allergy comes back as plain numbers.
+    const known = !!meal && !refusal(meal, { ...rules, dislikes: [] });
+    return add(tx, userId, { ...input, mealId: known ? input.mealId! : undefined, amount: input.mealId === null || known ? (input.amount ?? undefined) : undefined });
+  });
+}
+
 /** Undo. Doing it twice is fine. */
 export async function removeLog(logId: string): Promise<Reply> {
   return run(z.object({ id }), { id: logId }, async (tx, userId, input) => {
-    await tx.mealLog.deleteMany({ where: { id: input.id, userId } });
-    return { ok: true, id: input.id };
+    const log = await tx.mealLog.findFirst({ where: { id: input.id, userId } });
+    if (!log) return { ok: true, id: input.id };
+    await tx.mealLog.deleteMany({ where: { id: log.id, userId } });
+    const { status, name, mealId, amount, kcal, protein, carbs, fat, fibre } = log;
+    return { ok: true, id: log.id, removed: { status: status as RemovedLog["status"], name, mealId, amount, nutrients: { kcal, protein, carbs, fat, fibre } } };
   });
 }
 

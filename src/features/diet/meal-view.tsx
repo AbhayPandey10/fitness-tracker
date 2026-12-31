@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { Facts } from "./facts";
 import { addToShopping, logMeal, markMeal } from "./actions";
-import { gramsText, piecesText, scaled, whole } from "./format";
+import { gramsText, piecesText, plainName, scaled, whole } from "./format";
 import { Portion } from "./portion-picker";
 import type { Allergen, Nutrients } from "./types";
 import { Problem, useSave } from "./use-save";
@@ -25,23 +25,23 @@ export function MealDetail({ view: { meal, mark, refused }, allergies, one, star
   const toggle = () => { const next = !favourite; setFavourite(next); other.save(() => markMeal(meal.id, next ? "favourite" : "none").then((reply) => { if (!reply.ok) setFavourite(!next); return reply; }, (lost) => { setFavourite(!next); throw lost; })); };
   return (
     <div className="grid gap-4">
-      <section className="card p-[1.375rem]">
+      <section className="card p-[min(1.375rem,7vw)]">
         <Facts kcal={all.kcal} protein={all.protein} minutes={meal.minutes} />
         {meal.ahead && <p className="mt-2.5 text-note font-medium">Start the day before</p>}
-        <div className="mt-4"><Portion least={meal.least} most={meal.most} step={meal.step} text={meal.portion} value={scale} onChange={setScale} disabled={logging.busy} /></div>
+        <div className="mt-4"><Portion least={meal.least} most={meal.most} step={meal.step} text={meal.portion} value={scale} onChange={(next) => { logging.clear(); other.clear(); setScale(next); }} disabled={logging.busy} /></div>
         {refused ? <p className="mt-4 border-l-2 border-ink pl-4">{refused.replace(/\.$/, "")}. It won&apos;t be suggested to you.</p> : log && (
           <button type="button" disabled={logging.busy} aria-busy={logging.busy} className="pill press mt-3 aria-busy:opacity-60"
-            onClick={() => logging.save(() => logMeal(log.slot, meal.id, scale, log.day), () => router.push(`/diet?day=${log.day}`))}>Log {log.name.toLowerCase()}</button>
+            onClick={() => logging.save(() => logMeal(log.slot, meal.id, scale, log.day), (id) => router.replace(`/diet?day=${log.day}${id ? `&added=${id}` : ""}`))}>Log {log.name.toLowerCase()}</button>
         )}
         <Problem>{logging.error}</Problem>
       </section>
 
-      <section className="card p-[1.375rem]">
+      <section className="card p-[min(1.375rem,7vw)]">
         <h2 className="text-title">Ingredients</h2>
         <ul className="mt-2">
           {meal.items.map(({ food, grams }) => {
             const pieces = piecesText(grams * scale, food.unitName, food.unitGrams);
-            return <li key={food.id} className="flex items-baseline justify-between gap-4 border-b border-hair py-3 last:border-0"><span>{food.name}{pieces && <span className="block text-note text-mute">{pieces}</span>}</span><span className="shrink-0 font-semibold tabular-nums">{gramsText(grams * scale)}</span></li>;
+            return <li key={food.id} className="flex items-baseline justify-between gap-4 border-b border-hair py-3 last:border-0"><span>{plainName(food.name)}{pieces && <span className="block text-note text-mute">{pieces}</span>}</span><span className="shrink-0 font-semibold tabular-nums">{gramsText(grams * scale)}</span></li>;
           })}
         </ul>
         {allergies.length > 0 && <p className="mt-2 text-note text-mute">{allergies.includes("gluten") && "Buy rice, bajra, maize and buckwheat flour marked gluten-free. "}Always check the label: recipes vary by brand.</p>}
@@ -50,7 +50,7 @@ export function MealDetail({ view: { meal, mark, refused }, allergies, one, star
         <Problem>{other.error}</Problem>
       </section>
 
-      <section className="card p-[1.375rem]">
+      <section className="card p-[min(1.375rem,7vw)]">
         <h2 className="text-title">Steps</h2>
         <ol className="mt-3 grid gap-4">
           {meal.steps.map((step, index) => <li key={index} className="grid grid-cols-[1.5rem_1fr] gap-2"><span aria-hidden="true" className="font-semibold tabular-nums text-mute">{index + 1}</span><span>{step}</span></li>)}

@@ -155,9 +155,14 @@ describe("review of targets", () => {
   it("suggests a small, honest change otherwise", () => {
     const down = review({ weights: weights(-0.5) })!;
     expect(down.targets.kcal).toBe(targets.kcal + 150);
-    expect(down.message).toContain("down by about 0.5 kg a week");
-    expect(down.message).toContain("150 kcal more");
+    expect(down.message).toContain("down by about 0.5\u00a0kg a week");
+    expect(down.message).toContain("150\u00a0kcal more");
     expect(review({ weights: weights(0.2) })!.targets.kcal).toBe(targets.kcal - 150);
+  });
+  it("uses the person's own units", () => {
+    const { message } = review({ weights: weights(-0.5), units: "IMPERIAL" })!;
+    expect(message).toContain("down by about 1.1\u00a0lb a week");
+    expect(message).not.toContain("kg");
   });
   it("stops raising at 25% above the formula and suggests a doctor", () => {
     let now = targets;
@@ -179,7 +184,7 @@ describe("review of targets", () => {
     const kcal = Math.ceil((planned * 1.25) / 10) * 10 + 50;
     expect(kcal).toBeLessThan(maintenanceKcal(man) * 1.1);
     expect(at(kcal).targets.kcal).toBe(kcal + 150);
-    expect(at(Math.ceil(maintenanceKcal(man) * 1.25)).message).toContain("Keep eating this much, and ask a doctor for a check-up soon. Show them your weights.");
+    expect(at(Math.ceil(maintenanceKcal(man) * 1.25)).message).toBe("You've been losing about 1.5\u00a0kg a week, even though your target is already high. Keep eating this much, and please see a doctor soon to find out why. Your weigh-ins will help them.");
   });
   it("ignores one mistyped weight", () => {
     const typed = weights(0).map((item, index) => (index === 3 ? { ...item, kg: 158 } : item));

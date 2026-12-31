@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import type { Reply } from "./view";
+import type { RemovedLog, Reply } from "./view";
 
 export const LOST = "Not saved. Check your connection, then try again.";
 
@@ -8,12 +8,12 @@ export const LOST = "Not saved. Check your connection, then try again.";
 export function useSave() {
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const save = (work: () => Promise<Reply>, done?: (id?: string) => void) =>
+  const save = (work: () => Promise<Reply>, done?: (id?: string, removed?: RemovedLog) => void) =>
     start(async () => {
       setError(null);
       try {
         const reply = await work();
-        if (reply.ok) done?.(reply.id);
+        if (reply.ok) done?.(reply.id, reply.removed);
         else setError(reply.message);
       } catch {
         setError(LOST);

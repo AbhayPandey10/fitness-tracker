@@ -34,3 +34,9 @@ export function remainingFor(targets: Targets, logs: Logged[], slots: Slot[], sl
   });
   return { day, slot: rounded(want) };
 }
+
+/** The energy to show for a meal time, rounded to 10: what its options are built for, or its normal share once something is logged. */
+export function aimFor(targets: Targets, logs: Logged[], slots: Slot[], slot: Slot): number {
+  const { kcal } = logs.some((log) => log.slot === slot.id) ? normalFor(targets, slot) : remainingFor(targets, logs, slots, slot.id).slot;
+  return Math.round(kcal / 10) * 10;
+}

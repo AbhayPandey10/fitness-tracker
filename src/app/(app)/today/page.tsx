@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnatomyCredit } from "@/components/credit";
+import { NewDay } from "@/components/new-day";
 import { PageHeader } from "@/components/page-header";
 import { WeekStrip } from "@/components/week-strip";
 import { FoodCard } from "@/features/diet/food-card";
@@ -28,6 +29,7 @@ export default async function Today() {
   const missed = workouts.findLast((workout) => workout.day < today && workout.day >= addDays(today, -4) && !logs.has(workout.key));
   return (
     <>
+      <NewDay day={today} timeZone={profile.timeZone} home="/today" />
       <PageHeader title={formatDay(today, { weekday: "long" })} note={formatDay(today, { day: "numeric", month: "long" })} initial={name.charAt(0).toUpperCase()} />
       <WeekStrip today={today} training={workouts.map((workout) => workout.day)} done={[...logs.values()].filter((log) => ["completed", "partial"].includes(log.status)).map((log) => log.day)} />
       <div className="mt-4 grid gap-4">

@@ -46,6 +46,9 @@
 }
 
 /* Short screens: small phones, and phones on their side. */
+/* `snug` is every phone and most laptops: the next meal and its button must fit. `tall` is the rest. */
+@custom-variant snug (@media (max-height: 940px));
+@custom-variant tall (@media (min-height: 941px));
 @custom-variant short (@media (max-height: 700px));
 @custom-variant sideways (@media (max-height: 500px) and (orientation: landscape));
 
@@ -204,19 +207,27 @@
 .slider::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: linear-gradient(var(--action-top), var(--action)); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
 .slider::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
 
-/* The day's energy as one recess, cut into its meals. A name shows only where it fits whole. */
+/* The day's energy as one recess, cut into its meals. */
 .day-bar { position: relative; display: flex; gap: 2px; height: 3.25rem; padding: 3px; border-radius: 1.125rem; background: linear-gradient(var(--drum-edge), var(--drum) 30% 80%, var(--drum-edge)); box-shadow: inset 0 1px 3px var(--shade-1), 0 1px 0 var(--edge); }
+@media (max-height: 940px) { .day-bar { height: 2.5rem; border-radius: 1rem; } }
+@media (max-height: 700px) { .day-bar { height: 2rem; border-radius: 0.875rem; } }
 .day-bar[data-small] { height: 1.5rem; border-radius: 0.75rem; }
-.day-part { display: flex; flex-wrap: wrap; justify-content: center; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 0.3rem; color: var(--mute); transition: flex-grow 600ms var(--ease-settle), background-color 320ms; }
-.day-part[data-state="later"] { border-radius: 0; }
-.sr-only + .day-part { border-top-left-radius: 0.9375rem; border-bottom-left-radius: 0.9375rem; }
-.day-part:last-child { border-top-right-radius: 0.9375rem; border-bottom-right-radius: 0.9375rem; }
+.day-part { container-type: inline-size; display: grid; place-items: center; flex: 1 1 0; min-width: 1rem; overflow: hidden; border-radius: 0.3rem; color: var(--mute); transition: flex-grow 600ms var(--ease-settle), background-color 320ms; }
+.day-part:is([data-state="later"], [data-state="skipped"], [data-state="spare"]) { border-radius: 0; }
+.day-bar[data-small] .day-part { min-width: 3px; }
+.sr-only + .day-part { border-top-left-radius: 0.8125rem; border-bottom-left-radius: 0.8125rem; }
+.day-part:last-child { border-top-right-radius: 0.8125rem; border-bottom-right-radius: 0.8125rem; }
 .day-bar[data-small] .sr-only + .day-part { border-top-left-radius: 0.5625rem; border-bottom-left-radius: 0.5625rem; }
 .day-bar[data-small] .day-part:last-child { border-top-right-radius: 0.5625rem; border-bottom-right-radius: 0.5625rem; }
 .day-part[data-state="eaten"] { background: linear-gradient(var(--action-top), var(--action)); color: var(--on-action); }
 .day-part[data-state="chosen"] { background: var(--bar-rest); color: var(--ink); }
-.day-part[data-state="later"]:not(:last-child) { box-shadow: 1px 0 0 var(--hair); }
-.day-part[data-empty] { flex-basis: 3px; background: var(--bar-rest); }
-/* A name that is too wide wraps to a second line, which is cut off, so it is shown whole or not at all. */
-.day-part::before { content: ""; width: 0; height: 100%; }
-.day-name { align-self: center; flex: none; padding-inline: 0.125rem; font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 2.875rem; font-weight: 500; white-space: nowrap; }
+.day-part:is([data-state="later"], [data-state="skipped"]):not(:last-child) { box-shadow: 1px 0 0 var(--hair); }
+/* Every part says which meal it is: the whole name where it fits, otherwise its first letter. */
+.day-name { font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 1; font-weight: 500; white-space: nowrap; }
+.day-name > :first-child { display: none; }
+@container (min-width: 2.75rem) { .day-name[data-length="short"] > * { display: none; } .day-name[data-length="short"] > :first-child { display: inline; } }
+@container (min-width: 3.875rem) { .day-name[data-length="middle"] > * { display: none; } .day-name[data-length="middle"] > :first-child { display: inline; } }
+@container (min-width: 6.75rem) { .day-name[data-length="long"] > * { display: none; } .day-name[data-length="long"] > :first-child { display: inline; } }
+
+.chips { scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }

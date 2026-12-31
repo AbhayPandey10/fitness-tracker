@@ -101,8 +101,9 @@ async function readRow(tx: Tx, userId: string, row: Row, day: Day, today: Day) {
   const on = saved.on ?? asDay(row.startsOn);
   const from = saved.from ?? (await loadPerson(tx, userId, today));
   if (!from) return { ...plain, reached: undefined, light: false };
+  const profile = await tx.profile.findUnique({ where: { userId }, select: { units: true } });
   // Without the answers it is unknown which weight an old row was worked out from, so its number stays.
-  return effectiveTargets({ ...plain, on, from, keep: reason === "review" || !saved.from }, await weightsBetween(tx, userId, on, day > on ? day : on));
+  return effectiveTargets({ ...plain, on, from, keep: reason === "review" || !saved.from }, await weightsBetween(tx, userId, on, day > on ? day : on), profile?.units);
 }
 
 /** The targets that count on a day. People who set up before the app had food get theirs on the first visit. */

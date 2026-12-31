@@ -138,12 +138,12 @@ export function rankMeals({ meals, rules, marks, recent, targets, logs, slots, s
   const logged = (id: string) => logs.some((log) => log.slot === id && log.status !== "skipped");
   const planned = slots.filter(({ id }) => logged(id)).reduce((sum, item) => sum + item.share, 0) * targets.kcal;
   const over = targets.kcal - left.kcal > planned + 0.05 * targets.kcal;
-  const used = new Map<string, number>();
+  const used = new Set<string>();
   return shown.sort(byScore).map(({ meal, scale, nutrients, score }) => {
-    const reasons = reasonsFor({ meal, nutrients, want, normal, left, rules, favourite: marks[meal.id] === "favourite", late: late(meal), over, extra: logged(slotId), name: slot.name.toLowerCase() });
-    // The same words on every card say nothing, so each kind appears at most twice.
-    const { kind, text } = reasons.find((reason) => (used.get(reason.kind) ?? 0) < 2) ?? reasons.at(-1)!;
-    used.set(kind, (used.get(kind) ?? 0) + 1);
+    const reasons = reasonsFor({ meal, nutrients, want, normal, left, rules, favourite: marks[meal.id] === "favourite", late: late(meal), over, extra: logged(slotId), isToday: day === today, name: slot.name.toLowerCase() });
+    // The same words on every card say nothing, so each kind appears once while something else is true.
+    const { kind, text } = reasons.find((reason) => !used.has(reason.kind)) ?? reasons.at(-1)!;
+    used.add(kind);
     return { meal, scale, nutrients, reason: text, score };
   });
 }
@@ -155,24 +155,27 @@ type Facts = {
   over: boolean;
   /** Something was already logged at this meal time. */
   extra: boolean;
+  isToday: boolean;
 };
 /** Everything true worth saying about a choice, most useful first. The last one always fits. */
-function reasonsFor({ meal, nutrients, want, normal, left, rules, favourite, late, over, extra, name }: Facts): { kind: string; text: string }[] {
-  const n = (value: number) => Math.round(value).toLocaleString("en-GB");
+function reasonsFor({ meal, nutrients, want, normal, left, rules, favourite, late, over, extra, isToday, name }: Facts): { kind: string; text: string }[] {
+  const n = (value: number, unit: string) => `${Math.round(value).toLocaleString("en-GB")}\u00a0${unit}`;
   // Nobody should find out at noon that lunch had to soak overnight, so nothing else is said.
   if (late) return [{ kind: "late", text: "Start the day before" }];
   const list: { kind: string; text: string }[] = [];
   const say = (when: boolean, kind: string, text: string) => when && list.push({ kind, text });
   const rich = (nutrients.protein * 4) / Math.max(1, nutrients.kcal) >= HIGH_PROTEIN && nutrients.protein >= 0.85 * want.protein;
-  say(rich && left.protein >= 1, "protein", `High protein: you have ${n(left.protein)} g left today`);
-  say(over && !extra && want.kcal < 0.85 * normal.kcal && nutrients.kcal <= 0.9 * normal.kcal, "lighter", "Lighter, to balance what you've had so far");
-  say(left.kcal >= nutrients.kcal && want.kcal > 1.15 * normal.kcal && nutrients.kcal >= 1.1 * normal.kcal, "filling", `More filling: you have ${n(left.kcal)} kcal left today`);
+  // Other days have nothing left "today", so they say what the meal itself holds.
+  say(rich && (!isToday || left.protein >= 1), "protein", isToday ? `High protein: you have ${n(left.protein, "g")} left today` : `High protein: ${n(nutrients.protein, "g")}`);
+  // Someone already over their target is told to eat the next meal as usual, so this would contradict it.
+  say(over && left.kcal > 0 && !extra && want.kcal < 0.85 * normal.kcal && nutrients.kcal <= 0.9 * normal.kcal, "lighter", "Lighter, to balance what you've had so far");
+  say(left.kcal >= nutrients.kcal && want.kcal > 1.15 * normal.kcal && nutrients.kcal >= 1.1 * normal.kcal, "filling", isToday ? `More filling: you have ${n(left.kcal, "kcal")} left today` : `More filling: ${n(nutrients.kcal, "kcal")}`);
   say(favourite, "favourite", "One of your favourites");
-  say(nutrients.fibre >= 5 && nutrients.fibre / Math.max(1, nutrients.kcal) >= 0.02, "fibre", `Plenty of fibre: ${n(nutrients.fibre)} g`);
-  say(!meal.ahead && meal.minutes <= Math.min(15, rules.cookingMinutes), "quick", `Ready in ${meal.minutes} minutes`);
-  say(!extra && left.kcal >= nutrients.kcal && Math.abs(nutrients.kcal / Math.max(1, want.kcal) - 1) <= 0.1, "fit", `Fits what is left for ${name}: about ${n(want.kcal)} kcal`);
+  say(nutrients.fibre >= 5 && nutrients.fibre / Math.max(1, nutrients.kcal) >= 0.02, "fibre", `Plenty of fibre: ${n(nutrients.fibre, "g")}`);
+  say(!meal.ahead && meal.minutes <= Math.min(15, rules.cookingMinutes), "quick", `Ready in ${n(meal.minutes, "minutes")}`);
+  say(!extra && left.kcal >= nutrients.kcal && Math.abs(nutrients.kcal / Math.max(1, want.kcal) - 1) <= 0.1, "fit", `Fits what is left for ${name}: about ${n(Math.round(want.kcal / 10) * 10, "kcal")}`);
   say(rules.budget === "low" && extraCost(meal) <= 0.3, "cost", "Made from low-cost ingredients");
   say(!extra && Math.abs(nutrients.kcal / normal.kcal - 1) <= 0.15, "normal", `A normal size for ${name}`);
-  list.push({ kind: "plain", text: `${n(nutrients.protein)} g protein in ${n(nutrients.kcal)} kcal` });
+  list.push({ kind: "plain", text: `${n(nutrients.protein, "g")} protein in ${n(nutrients.kcal, "kcal")}` });
   return list;
 }

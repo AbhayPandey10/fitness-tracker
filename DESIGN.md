@@ -43,12 +43,16 @@ Every exercise that had a picture strip now has a live figure. The strips only s
 Front and back views drawn from the live figure. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.
 
 ## Food
-The day is one bar cut into its meals. Eaten meals are filled with `action`, the meal being chosen shows its size in `bar-rest`, and later meals are the empty recess. `DayBar` is the only food chart; no ring, no colour per nutrient, no pictures of food. A meal's name appears in the bar only where it fits whole.
+The day is one bar cut into its meals. Eaten meals are filled with `action`, the meal being chosen shows its size in `bar-rest`, and later meals are the empty recess. `DayBar` is the only food chart; no ring, no colour per nutrient, no pictures of food. Every part is named: the whole name where it fits, otherwise its first letter. A skipped meal stays empty.
 
 - Order of size: energy left, then the next meal's name, then its energy, protein and minutes. Carbs, fat and fibre stay quiet.
-- The next meal is the only raised meal, and its best match is already open, so logging takes one tap for the first option and two for any other. Earlier meals that were never logged wait together as small buttons above it.
+- The next meal is the only raised meal, and its best match is already open, so logging takes one tap for the first option and two for any other. Everything before it, logged or not, is one line of small buttons. Only the line that just changed is shown whole, with Undo.
+- The button that logs the next meal is in view at 390 x 664 and 390 x 844, before and after a log. Up to 940 px high (`snug`) the day's summary is compact, and up to 700 px (`short`) more so. The layout tests check this.
+- For 700 ms after a save, taps on the next meal are ignored, because its button can appear under the same thumb.
 - After logging, the page returns to the top, where the numbers move, the meal is ticked with Undo beside it, and the next meal has new options. Undo stays until the next change; nothing times out.
 - Being over is stated plainly in `ink`, never in `danger`, with one kind sentence and no advice to eat less or move more.
+- After a change the focus goes to the line that changed or the next meal, and the result is announced. Errors sit beside the button that caused them and go when their cause does.
+- With text twice as large, facts, segments and drums stack instead of colliding.
 - Rough numbers say "about". Portions use `Portion`, in the same recess as the drums.
 - Names of foods are never cut off, because words such as "without egg" matter for safety.
 

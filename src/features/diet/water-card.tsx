@@ -18,8 +18,8 @@ export function WaterCard({ day, ml, target }: { day: string; ml: number; target
     if (!reply.ok) setError(reply.message);
   });
   return (
-    <section className="card p-[1.375rem]">
-      <div className="flex items-center justify-between gap-4">
+    <section className="card p-[min(1.375rem,7vw)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h2 className="text-title">Water</h2>
         <div className="flex shrink-0 items-center gap-1">
           {shown > 0 && <button type="button" onClick={() => pour(-GLASS)} aria-label="Take back 250 ml" className="press grid size-12 place-items-center rounded-full text-mute"><Icon name="minus" className="size-5" /></button>}

@@ -7,6 +7,9 @@ export function mealAhead({ slots, nextSlotId }: Pick<DietDay, "slots" | "nextSl
   return index < 0 || slots.slice(index).some(({ logs }) => logs.length) ? null : nextSlotId;
 }
 
+/** Less motion was asked for. Only for the browser. */
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export const whole = (value: number) => Math.round(value).toLocaleString("en-GB");
 const PARTS: Record<string, string> = { "0.25": "¼", "0.5": "½", "0.75": "¾" };
 
@@ -19,9 +22,20 @@ export function amountText(scale: number) {
 }
 export const portions = (scale: number) => `${amountText(scale)} ${scale > 1 ? "portions" : "portion"}`;
 
+/** "a", "a and b", "a, b and c". */
+export const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? ""));
+
+/** "Garlic" for "Garlic, raw". Only what is obvious in a recipe goes: cooked, dry pulses, and anything about allergies or diets stay. */
+export const plainName = (name: string) => name.replace(/, raw$/, "").replace(/^(.*(?:flour|oats|semolina|poha).*), dry$/i, "$1");
+
+/** One dish or container, which can be counted: "1 large plate" is "1¼ large plates". */
+const DISH = /^1 ((?:very )?(?:(?:large|medium|small|tall|toasted) )?(?:plate|bowl|glass|mug|jar|cup|sandwich))$/;
+
 /** "5 pieces" at 1.8 portions is "9 pieces". Null when the words can't be counted, such as "1 bowl and 2 rotis". */
 export function portionText(text: string, scale: number) {
   if (scale === 1) return text;
+  const dish = DISH.exec(text)?.[1];
+  if (dish) return `${amountText(scale)} ${scale > 1 ? plural(dish) : dish}`;
   const [, count, unit] = /^(\d+) ([a-z ]+)$/.exec(text) ?? [];
   const total = Number(count) * scale;
   return unit && Number(count) > 1 && total > 1 && !/ (and|with|or) /.test(unit) && Math.abs(total * 2 - Math.round(total * 2)) < 0.01 ? `${amountText(Math.round(total * 2) / 2)} ${unit}` : null;

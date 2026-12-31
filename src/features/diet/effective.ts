@@ -1,4 +1,5 @@
 import type { Day } from "@/lib/days";
+import { toShown, unitName, type Units } from "@/lib/units";
 import { bmi } from "@/features/onboarding/steps";
 import { floorKcal, goalChange, LEAST_BMI_TO_LOSE, LEAST_HEALTHY_BMI, maintenanceKcal, mayLose, withEnergy, workOutTargets, type Person, type Step, type WorkedOut } from "./targets";
 
@@ -65,14 +66,14 @@ function follow(from: Person, weights: Weight[], keep: boolean): { basis: number
  * The targets that count on a day: what was decided, made safe for the weight of that day. Nothing here is stored, so correcting a weight corrects the targets.
  * `weights` are in day order: the last one on or before the day of the decision, then every later one up to the day asked for.
  */
-export function effectiveTargets(decided: Decided, weights: Weight[]): WorkedOut & Fitted {
+export function effectiveTargets(decided: Decided, weights: Weight[], units: Units = "METRIC"): WorkedOut & Fitted {
   const { on, keep, from: stored, ...row } = decided;
   const first = weights.findLast(({ day }) => day <= on)?.kg ?? stored.weightKg;
   const from = { ...stored, weightKg: first };
   const { basis, reached, light } = follow(from, weights, keep);
   // The weight behind the row has been corrected since, or is far from the latest one.
   const { targets, working, notes } = !keep && Math.abs(basis - stored.weightKg) > 0.001 ? workOutTargets({ ...from, weightKg: basis }) : row;
-  const moved: Step[] = basis === first ? [] : [{ label: "Your weight", value: `${Number(basis.toFixed(1))} kg`, detail: "Your weight is quite different from when this was set, so it's worked out again" }];
+  const moved: Step[] = basis === first ? [] : [{ label: "Your weight", value: `${toShown(Math.round(basis * 10) / 10, units)}\u00a0${unitName(units)}`, detail: "Your weight is quite different from when this was set, so it's worked out again" }];
   const now: Person = { ...from, weightKg: weights.at(-1)?.kg ?? first, reached, light };
   const fitted = (person: Person, energy: number, why: string) => {
     const worked = withEnergy(person, energy, why);

@@ -23,7 +23,7 @@ vi.mock("@/lib/session", async () => {
 const { db } = await import("@/lib/db");
 const { addDays, dayIn } = await import("@/lib/days");
 const actions = await import("@/features/diet/actions");
-const { getDietDay, getMeal, getOptions, getShopping } = await import("@/features/diet/queries");
+const { getDietDay, getMeal, getOptions, getShopping, getSlot } = await import("@/features/diet/queries");
 const { applyAnswers } = await import("@/features/onboarding/apply");
 const { GET: exportData } = await import("@/app/api/export/route");
 
@@ -123,6 +123,54 @@ describe("logging", () => {
     idOf(await actions.logQuick("snack", carbs, today));
     expect((await logsAt(me, "snack")).map((log) => log.status)).toEqual(["eaten"]);
     expect((await actions.skipMeal("snack", today)).ok).toBe(false);
+  });
+
+  it("changes how big a meal out was, for that person's meals out only", async () => {
+    const out = idOf(await actions.ateOut("dinner", today, { kcal: 800 }));
+    idOf(await actions.changeOut(out, 1200));
+    const [log] = await logsAt(me, "dinner");
+    expect(log).toMatchObject({ status: "out", nutrients: { kcal: 1200 } });
+    const { protein, carbs: starch, fat } = log!.nutrients;
+    expect(Math.abs(4 * protein + 4 * starch + 9 * fat - 1200)).toBeLessThan(15);
+    expect((await actions.changeOut(out, 5001)).ok).toBe(false);
+    const typed = idOf(await actions.logQuick("lunch", carbs, today));
+    expect((await actions.changeOut(typed, 900)).ok).toBe(false);
+    signIn(await newPerson());
+    expect((await actions.changeOut(out, 900)).ok).toBe(false);
+    expect((await logsAt(me, "dinner"))[0]!.nutrients.kcal).toBe(1200);
+  });
+
+  it("puts a removed entry back, still able to change its portion", async () => {
+    const { meal } = (await getOptions(me, today, "lunch"))[0]!;
+    const id = idOf(await actions.logMeal("lunch", meal.id, 1, today));
+    const [before] = await logsAt(me, "lunch");
+    idOf(await actions.removeLog(id));
+    const back = idOf(await actions.restoreLog(today, "lunch", before!));
+    expect(await logsAt(me, "lunch")).toEqual([{ ...before, id: back }]);
+    idOf(await actions.changeLog(back, 0.5));
+    expect(Math.abs((await logsAt(me, "lunch"))[0]!.nutrients.kcal - before!.nutrients.kcal / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it("loses nothing of a tiny amount when a removal is undone", async () => {
+    const [cucumber] = await actions.searchFoods("cucumber");
+    const reply = await actions.removeLog(idOf(await actions.logFood("lunch", cucumber!.id, 2, today)));
+    const { removed } = reply as Extract<typeof reply, { ok: true }>;
+    idOf(await actions.changeLog(idOf(await actions.restoreLog(today, "lunch", removed!)), 200));
+    expect((await logsAt(me, "lunch"))[0]!.nutrients.kcal).toBe(Math.round(cucumber!.per100.kcal * 2));
+  });
+
+  it("restores a meal the person can't have, or can't see, only as plain numbers", async () => {
+    const stranger = await newPerson();
+    const { meal: theirs } = await ownFoodAndMeal(stranger);
+    signIn(me);
+    const milky = await db().meal.findFirstOrThrow({ where: { ownerId: null, archivedAt: null, ingredients: { some: { foodId: "paneer" } } } });
+    await apply(me, NO_MILK);
+    expect((await actions.logMeal("lunch", milky.id, 1, today)).ok).toBe(false);
+    for (const mealId of [theirs.id, milky.id]) {
+      const id = idOf(await actions.restoreLog(today, "lunch", { status: "eaten", name: "Made up", mealId, amount: 1, nutrients: { kcal: 400, protein: 20, carbs: 40, fat: 15, fibre: 5 } }));
+      expect(await db().mealLog.findUniqueOrThrow({ where: { id } })).toMatchObject({ userId: me, mealId: null, kcal: 400 });
+      idOf(await actions.removeLog(id));
+    }
   });
 
   it("logs another portion of the same meal, even at once", async () => {
@@ -249,6 +297,24 @@ describe("water, shopping and history", () => {
   });
 });
 
+describe("one day", () => {
+  it("shows the energy that the options are built for, also after a very large breakfast", async () => {
+    idOf(await actions.logQuick("breakfast", { name: "Made-up feast", kcal: 2000, protein: 60, carbs: 240, fat: 85, fibre: 20 }, today));
+    const { slots, targets } = await dayOf(me);
+    const { aim, slot } = slots.find((item) => item.slot.id === "dinner")!;
+    expect(aim).toBe(Math.round((targets.kcal * slot.share * 0.6) / 10) * 10);
+    const options = await getOptions(me, today, "dinner");
+    const mean = options.reduce((sum, option) => sum + option.nutrients.kcal, 0) / options.length;
+    expect(Math.abs(mean / aim - 1)).toBeLessThan(0.2);
+  });
+
+  it("finds a meal time by name, and none the person doesn't have", async () => {
+    expect(await getSlot(me, today, "dinner")).toMatchObject({ id: "dinner", name: "Dinner" });
+    expect(await getSlot(me, today, "snack-3")).toBeNull();
+    expect(await getSlot(me, today, "made-up")).toBeNull();
+  });
+});
+
 describe("targets over time", () => {
   /** Twenty days on the same targets while losing half a kilo a week. */
   async function losingWeight() {
@@ -264,6 +330,15 @@ describe("targets over time", () => {
     expect((await dayOf(me)).review?.targets.kcal).toBe(2330);
     idOf({ id: "", ...(await actions.declineReview()) });
     expect(await dayOf(me)).toMatchObject({ review: null, targets: { kcal: 2180 } });
+  });
+
+  it("speaks the person's units, and gives the new protein with the energy", async () => {
+    await losingWeight();
+    await db().profile.update({ where: { userId: me }, data: { units: "IMPERIAL" } });
+    const { review } = await dayOf(me);
+    expect(review!.message).toContain("1.1\u00a0lb a week");
+    await actions.acceptReview();
+    expect((await dayOf(me)).targets).toEqual(review!.targets);
   });
 
   it("changes from today on after a yes, never past days, and keeps it when only taste changes", async () => {

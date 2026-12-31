@@ -28,7 +28,7 @@ export default async function TargetsPage() {
         <Link href="/diet" aria-label="Back to Diet" className="press -ml-2 grid size-11 place-items-center"><Icon name="back" /></Link>
         <h1 className="mt-2 px-1.5 text-heading">Your targets</h1>
       </header>
-      <section className="card p-[1.375rem]">
+      <section className="card p-[min(1.375rem,7vw)]">
         <h2 className="tracking-[-0.011em]"><span className="block text-display font-semibold tabular-nums tracking-[-0.055em]">{whole(targets.kcal)}</span> <span className="mt-1.5 block font-normal text-mute">kcal a day</span></h2>
         <dl className="mt-5 grid grid-cols-4 gap-3 border-t border-hair pt-4">
           {(["protein", "carbs", "fat", "fibre"] as const).map((key) => <div key={key} className="flex flex-col-reverse"><dt className="text-note text-mute">{key}</dt><dd className="whitespace-nowrap text-xl font-semibold tabular-nums tracking-[-0.03em]">{whole(targets[key])} g</dd></div>)}
@@ -50,7 +50,7 @@ export default async function TargetsPage() {
         <p className="mt-5 text-mute">The app may suggest a small change once you have weighed yourself for two weeks or more. Nothing changes until you accept it.</p>
       </section>
 
-      <section className="card mt-8 p-[1.375rem]">
+      <section className="card mt-8 p-[min(1.375rem,7vw)]">
         <h2 className="text-title">What it will never suggest</h2>
         <ul className="mt-2">{NEVER.map((item) => <li key={item} className="border-b border-hair py-3 last:border-0">{item}</li>)}</ul>
       </section>

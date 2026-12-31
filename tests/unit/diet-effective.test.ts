@@ -80,6 +80,8 @@ describe("targets fitted to the latest weight", () => {
     const typed = after(decided({ ...testPerson, weightKg: 158 }), 158, 58);
     expect(typed.targets).toEqual(workOutTargets(testPerson).targets);
     expect(explained(typed)).toBe(true);
+    const weight = effectiveTargets(decided({ ...testPerson, weightKg: 158 }), [{ day: DAY, kg: 158 }, { day: addDays(DAY, 1), kg: 58 }], "IMPERIAL").working.find(({ label }) => label === "Your weight");
+    expect(weight!.value).toBe("128\u00a0lb");
     // Too low instead: a gain at first, then the deficit this person asked for.
     for (const wrong of [45, 57, 175]) expect(kcalAfter(decided({ ...loser, weightKg: wrong }), wrong, 75)).toBe(workOutTargets(loser).targets.kcal);
     const review = decided(loser, { ...withEnergy(loser, 2300, "review"), keep: true });

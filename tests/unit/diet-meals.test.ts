@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allowed } from "@/features/diet/filter";
 import { bestScale, misfit, nutrientsOf, ofGrams, scalesOf, times } from "@/features/diet/portion";
 import { DAYS_BACK, extraCost, rankMeals, type RankInput } from "@/features/diet/rank";
-import { normalFor, remainingFor } from "@/features/diet/remaining";
+import { aimFor, normalFor, remainingFor } from "@/features/diet/remaining";
 import { nextSlot, slotsFor } from "@/features/diet/slots";
 import { addUp } from "@/features/diet/sums";
 import { workOutTargets } from "@/features/diet/targets";
@@ -12,7 +12,9 @@ import { addDays } from "@/lib/days";
 import { DAY, everything, log, mealOf, meals, slots4, testPerson, testRules } from "./diet-sample";
 
 const { targets } = workOutTargets(testPerson);
-const rank = (change: Partial<RankInput> = {}) => rankMeals({ meals, rules: testRules, marks: {}, recent: [], targets, logs: [], slots: slots4, slotId: "lunch", day: DAY, today: DAY, page: 0, ...change });
+/** Numbers and units are held together, which these tests don't look at. */
+const plain = (text: string) => text.replaceAll("\u00a0", " ");
+const rank = (change: Partial<RankInput> = {}) => rankMeals({ meals, rules: testRules, marks: {}, recent: [], targets, logs: [], slots: slots4, slotId: "lunch", day: DAY, today: DAY, page: 0, ...change }).map((option) => ({ ...option, reason: plain(option.reason) }));
 const ids = (options: ReturnType<typeof rank>) => options.map((option) => option.meal.id);
 const share = (nutrients: Nutrients) => (nutrients.protein * 4) / nutrients.kcal;
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -116,7 +118,7 @@ describe("suggestions", () => {
     for (const rules of [testRules, everything, { ...testRules, dietType: "vegan" as const, dairy: false }]) for (let ahead = 0; ahead < 7; ahead++) {
       const day = addDays(DAY, ahead);
       const before = rank({ rules, day, logs: [log("breakfast", breakfast, { day })] });
-      const after = rank({ rules, day, logs: [{ ...carbBreakfast, day }] });
+      const after = rank({ rules, day, today: day, logs: [{ ...carbBreakfast, day }] });
       const want = remainingFor(targets, [carbBreakfast], slots4, "lunch").slot;
       expect(ids(after)).not.toEqual(ids(before));
       expect(mean(after.map((option) => share(option.nutrients)))).toBeGreaterThan(mean(before.map((option) => share(option.nutrients))) * 1.1);
@@ -198,11 +200,11 @@ describe("suggestions", () => {
         expect(reason.length).toBeLessThanOrEqual(60);
         const number = Number(/[\d,]+/.exec(reason)?.[0].replace(",", ""));
         if (reason.startsWith("High protein")) expect([share(nutrients) >= 0.2, number, number > 0]).toEqual([true, Math.round(targets.protein - eaten.protein), true]);
-        else if (reason.startsWith("Lighter")) expect(nutrients.kcal < targets.kcal * slot.share && eaten.kcal > breakfast.kcal).toBe(true);
+        else if (reason.startsWith("Lighter")) expect(nutrients.kcal < targets.kcal * slot.share && eaten.kcal > breakfast.kcal && eaten.kcal < targets.kcal).toBe(true);
         else if (reason.startsWith("More filling")) expect([nutrients.kcal > targets.kcal * slot.share, number]).toEqual([true, targets.kcal - eaten.kcal]);
         else if (reason.startsWith("Ready in")) expect(number).toBe(meal.minutes);
         else if (reason.startsWith("Plenty of fibre")) expect(number).toBe(Math.round(nutrients.fibre));
-        else if (reason.startsWith("Fits")) expect(eaten.kcal + nutrients.kcal <= targets.kcal && Math.abs(number / nutrients.kcal - 1)).toBeLessThan(0.13);
+        else if (reason.startsWith("Fits")) expect(eaten.kcal + nutrients.kcal <= targets.kcal && number % 10 === 0 && Math.abs(number / nutrients.kcal - 1)).toBeLessThan(0.13);
         else if (reason.startsWith("A normal size")) expect(Math.abs(nutrients.kcal / (targets.kcal * slot.share) - 1)).toBeLessThanOrEqual(0.16);
         else if (reason.startsWith("One of")) expect(change.marks?.[meal.id]).toBe("favourite");
         else if (reason.startsWith("Made from")) expect(extraCost(meal)).toBeLessThanOrEqual(0.3);
@@ -216,6 +218,38 @@ describe("suggestions", () => {
     expect(over.filter((option) => /^(Fits|More filling)/.test(option.reason))).toEqual([]);
     const coffee = [log("breakfast", { kcal: 40, protein: 2, carbs: 4, fat: 2 })];
     for (const { id: slotId } of slots4) for (const page of [0, 1, 2]) expect(rank({ slotId, page, logs: coffee }).filter((option) => option.reason.startsWith("Lighter")), slotId).toEqual([]);
+  });
+
+  it("say each kind of thing once on a page, unless only the numbers are left to say", () => {
+    for (const slotId of ["breakfast", "lunch", "dinner"]) for (const logs of [[], [carbBreakfast]]) for (const page of [0, 1, 2]) for (const today of [DAY, addDays(DAY, 1)]) {
+      const kinds = rank({ slotId, logs, page, today }).map(({ reason }) => reason).filter((reason) => !/^\d/.test(reason)).map((reason) => reason.slice(0, 8));
+      expect(new Set(kinds).size).toBe(kinds.length);
+    }
+  });
+
+  it("don't talk about today on another day", () => {
+    const reasons = (today: string) => [[], [carbBreakfast], [log("breakfast", {}, { status: "skipped" })]].flatMap((logs) => slots4.flatMap(({ id: slotId }) => [0, 1].flatMap((page) => rank({ slotId, logs, page, today }).map(({ reason }) => reason))));
+    expect(reasons(DAY).some((reason) => reason.includes("left today"))).toBe(true);
+    expect(reasons(addDays(DAY, 1)).filter((reason) => reason.includes("today"))).toEqual([]);
+    expect(reasons(addDays(DAY, 1)).some((reason) => /^High protein: \d+ g$/.test(reason))).toBe(true);
+  });
+
+  it("are built for the energy shown, also after a 2,000 kcal breakfast", () => {
+    const day = [log("breakfast", { kcal: 2000, protein: 60, carbs: 240, fat: 85, fibre: 20 })];
+    for (const slot of slots4.slice(1)) {
+      const aim = aimFor(targets, day, slots4, slot);
+      expect(Math.abs(aim - remainingFor(targets, day, slots4, slot.id).slot.kcal)).toBeLessThanOrEqual(5);
+      expect(aim).toBeGreaterThanOrEqual(0.6 * targets.kcal * slot.share - 5);
+      if (slot.kind !== "snack") expect(Math.abs(mean(rank({ slotId: slot.id, logs: day }).map((option) => option.nutrients.kcal)) / aim - 1)).toBeLessThan(0.2);
+    }
+    // What was logged keeps its normal share.
+    expect(aimFor(targets, day, slots4, slots4[0]!)).toBe(Math.round(breakfast.kcal / 10) * 10);
+  });
+
+  it("don't say lighter once the day is over its target, because the next meal is eaten as usual", () => {
+    const eaten = (kcal: number) => [0, 1, 2].flatMap((page) => rank({ slotId: "dinner", page, logs: [log("lunch", { kcal, protein: 60, carbs: 200, fat: 50 })] })).filter(({ reason }) => reason.startsWith("Lighter"));
+    expect(eaten(targets.kcal - 100).length).toBeGreaterThan(0);
+    expect(eaten(targets.kcal + 100)).toEqual([]);
   });
 
   /** The same dish again, different in one thing only. */

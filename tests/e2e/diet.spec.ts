@@ -17,6 +17,8 @@ const undo = (page: Page) => page.getByRole("button", { name: "Undo" });
 async function openMeal(page: Page, meal: string) {
   const log = page.getByRole("button", { name: `Log ${meal.toLowerCase()}`, exact: true });
   await expect(left(page)).toBeVisible();
+  // Just after a save, taps on the next meal are ignored on purpose.
+  await page.waitForTimeout(800);
   if (!(await log.isVisible())) await page.getByRole("button", { name: new RegExp(`^${meal}( about .*)?$`) }).tap();
   await expect(log).toBeVisible();
   return log;
@@ -67,52 +69,56 @@ test("log breakfast in two taps, see lunch change, undo and change the portion",
   expect(await amount(page)).toBe(kept);
 });
 
-test("log a found food, one of your own, a skipped meal, a meal out and water", async ({ page }) => {
-  await start(page);
-  const full = await amount(page);
-  await openMeal(page, "Breakfast");
-  await page.getByRole("button", { name: "Log another food" }).tap();
-  const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Search foods").fill("banana");
-  await sheet.getByRole("button", { name: /^Banana/ }).first().tap();
-  await sheet.getByRole("textbox", { name: "grams" }).fill("200");
-  await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
-  await expect(logged(page, "Breakfast")).toContainText("200 g Banana");
+test.describe("with a lost connection", () => {
+  // WebKit sends saves through the service worker, where a test cannot block them.
+  test.use({ serviceWorkers: "block" });
+  test("log a found food, one of your own, a skipped meal, a meal out and water", async ({ page }) => {
+    await start(page);
+    const full = await amount(page);
+    await openMeal(page, "Breakfast");
+    await page.getByRole("button", { name: "Log another food" }).tap();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Search foods").fill("banana");
+    await sheet.getByRole("button", { name: /^Banana/ }).first().tap();
+    await sheet.getByRole("textbox", { name: "grams" }).fill("200");
+    await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+    await expect(logged(page, "Breakfast")).toContainText("200 g Banana");
 
-  await logged(page, "Breakfast").tap();
-  await sheet.getByRole("button", { name: "Add another food" }).tap();
-  await sheet.getByRole("button", { name: "Type my own" }).tap();
-  await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
-  await expect(sheet.getByText("Give it a name")).toBeVisible();
-  await sheet.getByLabel("Name").fill("Corner shop bun");
-  await sheet.getByLabel("Energy, kcal").fill("310");
+    await logged(page, "Breakfast").tap();
+    await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+    await sheet.getByRole("button", { name: "Type my own" }).tap();
+    await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+    await expect(sheet.getByText("Give it a name")).toBeVisible();
+    await sheet.getByLabel("Name").fill("Corner shop bun");
+    await sheet.getByLabel("Energy, kcal").fill("310");
 
-  // A lost connection says so and keeps what was typed.
-  await page.route("**/diet**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
-  await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
-  await expect(sheet.getByText("Not saved. Check your connection, then try again.")).toBeVisible();
-  await expect(sheet.getByLabel("Name")).toHaveValue("Corner shop bun");
-  await page.unroute("**/diet**");
-  await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
-  await expect(logged(page, "Breakfast")).toContainText("Corner shop bun");
-  await expect.poll(() => amount(page)).toBeLessThan(full - 310);
+    // A lost connection says so and keeps what was typed.
+    await page.route("**/diet**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+    await expect(sheet.getByText("Not saved. Check your connection, then try again.")).toBeVisible();
+    await expect(sheet.getByLabel("Name")).toHaveValue("Corner shop bun");
+    await page.unroute("**/diet**");
+    await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+    await expect(logged(page, "Breakfast")).toContainText("Corner shop bun");
+    await expect.poll(() => amount(page)).toBeLessThan(full - 310);
 
-  await openMeal(page, "Lunch");
-  await page.getByRole("button", { name: "I skipped this" }).tap();
-  await expect(page.getByRole("button", { name: /^Lunch Skipped/ })).toBeVisible();
+    await openMeal(page, "Lunch");
+    await page.getByRole("button", { name: "I skipped this" }).tap();
+    await expect(page.getByRole("button", { name: /^Lunch Skipped/ })).toBeVisible();
 
-  await openMeal(page, "Dinner");
-  await page.getByRole("button", { name: "I ate out" }).tap();
-  await sheet.getByText("Large", { exact: true }).tap();
-  await sheet.getByRole("button", { name: "Log dinner" }).tap();
-  await expect(logged(page, "Dinner")).toContainText("Ate out");
+    await openMeal(page, "Dinner");
+    await page.getByRole("button", { name: "I ate out" }).tap();
+    await sheet.getByText("Large", { exact: true }).tap();
+    await sheet.getByRole("button", { name: "Log dinner" }).tap();
+    await expect(logged(page, "Dinner")).toContainText("Ate out");
 
-  for (const total of ["250 ml of", "500 ml of"]) {
-    await saved(page, () => page.getByRole("button", { name: "Add 250 ml" }).tap());
-    await expect(page.getByText(total)).toBeVisible();
-  }
-  await page.reload();
-  await expect(page.getByText("500 ml of")).toBeVisible();
+    for (const total of ["250 ml of", "500 ml of"]) {
+      await saved(page, () => page.getByRole("button", { name: "Add 250 ml" }).tap());
+      await expect(page.getByText(total)).toBeVisible();
+    }
+    await page.reload();
+    await expect(page.getByText("500 ml of")).toBeVisible();
+  });
 });
 
 test("a meal you never want again stays away, and a favourite is kept", async ({ page }) => {
@@ -221,6 +227,12 @@ test("a weight far from the last one is checked before it is saved", async ({ pa
   const before = await row.innerText();
   await row.tap();
   const field = page.getByRole("dialog").getByRole("textbox");
+  // An impossible weight is wrong, not a question.
+  await field.fill("12");
+  await field.blur();
+  await page.getByRole("button", { name: "Save weight" }).tap();
+  await expect(page.getByText("Enter 30 to 300 kg.")).toBeVisible();
+  await expect(page.getByText(/than last time/)).toHaveCount(0);
   await field.fill("158");
   await field.blur();
   await page.getByRole("button", { name: "Save weight" }).tap();
@@ -231,4 +243,116 @@ test("a weight far from the last one is checked before it is saved", async ({ pa
   await row.tap();
   await page.getByRole("button", { name: "Save weight" }).tap();
   await expect(row).toContainText("logged today");
+});
+
+test("two quick taps log one meal, never the next one too", async ({ page }) => {
+  await start(page);
+  await page.getByRole("link", { name: "Day before" }).tap();
+  const meals = ["breakfast", "lunch", "snack", "dinner"];
+  for (const [index, meal] of meals.entries()) {
+    const button = page.getByRole("button", { name: `Log ${meal}`, exact: true });
+    await expect(button).toBeVisible();
+    await page.waitForTimeout(800);
+    await button.scrollIntoViewIfNeeded();
+    const box = (await button.boundingBox())!;
+    const thumb = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    await page.touchscreen.tap(...thumb);
+    await page.waitForTimeout(250);
+    await page.touchscreen.tap(...thumb);
+    await expect(undo(page)).toBeVisible();
+    // Long enough for a wrong second save to show.
+    await page.waitForTimeout(1200);
+    const close = page.getByRole("button", { name: "Close", exact: true });
+    if (await close.isVisible()) await close.tap();
+    await expect(page.getByRole("button", { name: /^(Breakfast|Lunch|Snack|Dinner) (logged|Skipped)/ })).toHaveCount(index + 1);
+  }
+});
+
+test("a meal out in thousands, corrected, removed and put back", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Dinner");
+  await page.getByRole("button", { name: "I ate out" }).tap();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("What was it?").fill("Thali");
+  await sheet.getByLabel("kcal, if known").fill("9,999");
+  await sheet.getByRole("button", { name: "Log dinner" }).tap();
+  await expect(sheet.getByText("Enter 0 to 5,000")).toBeVisible();
+  await sheet.getByLabel("kcal, if known").fill("1,200");
+  await expect(sheet.getByText("Enter 0 to 5,000")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Log dinner" }).tap();
+  await expect(logged(page, "Dinner")).toContainText("1,200 kcal");
+
+  await logged(page, "Dinner").tap();
+  await sheet.getByRole("textbox", { name: "energy" }).fill("900");
+  await sheet.getByRole("textbox", { name: "energy" }).blur();
+  await sheet.getByRole("button", { name: "Save change" }).tap();
+  await expect(logged(page, "Dinner")).toContainText("900 kcal");
+  const full = await amount(page);
+
+  await logged(page, "Dinner").tap();
+  await sheet.getByRole("button", { name: "Remove" }).tap();
+  await expect(page.getByText(/^Thali removed\.?$/)).toBeVisible();
+  await expect.poll(() => amount(page)).toBe(full + 900);
+  await undo(page).tap();
+  await expect(logged(page, "Dinner")).toContainText("Thali");
+  await expect.poll(() => amount(page)).toBe(full);
+});
+
+test("logging from a recipe comes back to the same day with Undo", async ({ page }) => {
+  await start(page);
+  await page.getByRole("link", { name: "Day before" }).tap();
+  await expect(page.getByText(/^Yesterday, /)).toBeVisible();
+  await page.getByRole("link", { name: "Recipe" }).tap();
+  // The Diet screen has a button with the same name, so wait for the recipe.
+  await expect(page.getByRole("heading", { name: "Ingredients" })).toBeVisible();
+  await page.getByRole("button", { name: "Log breakfast" }).tap();
+  await expect(undo(page)).toBeInViewport();
+  await expect(page.getByText(/^Yesterday, /)).toBeVisible();
+  await expect(logged(page, "Breakfast")).toBeVisible();
+  // The recipe was replaced, so going back doesn't offer to log it a second time.
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Diet" })).toBeVisible();
+
+  await logged(page, "Breakfast").tap();
+  await page.getByRole("dialog").getByRole("link", { name: "Recipe" }).tap();
+  await expect(page.getByRole("heading", { name: "Ingredients" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Diet" }).tap();
+  await expect(page.getByText(/^Yesterday, /)).toBeVisible();
+});
+
+test("an app left open overnight moves on to the new day", async ({ page }) => {
+  await start(page);
+  const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const today = await page.evaluate(() => new Intl.DateTimeFormat("en-CA").format(new Date()));
+  await page.goto(`/diet?day=${today}`);
+  await expect(left(page)).toBeVisible();
+  await wake();
+  await expect(page).toHaveURL(/day=/);
+  await page.clock.setFixedTime(Date.now() + 24 * 3_600_000);
+  // A slow browser may not be listening yet, and one that has moved on ignores a second wake.
+  await expect(async () => {
+    await wake();
+    await expect(page).toHaveURL(/\/diet$/, { timeout: 2000 });
+  }).toPass();
+});
+
+test("the focus follows what changed", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Lunch");
+  await expect(page.getByRole("heading", { level: 2, name: "Lunch" })).toBeFocused();
+  await page.getByRole("button", { name: "Log another food" }).tap();
+  const search = page.getByLabel("Search foods");
+  await expect(search).toBeFocused();
+  await search.fill("banana");
+  await expect(page.getByText(/^\d+ foods? found$/)).toBeAttached();
+  await page.getByRole("dialog").getByRole("button", { name: /^Banana/ }).first().tap();
+  await expect(page.getByRole("heading", { level: 3, name: "Banana" })).toBeFocused();
+  await page.getByRole("button", { name: "Close", exact: true }).tap();
+  await page.getByRole("button", { name: "Don't suggest again" }).tap();
+  await expect(page.getByText(/won't be suggested again/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Lunch" })).toBeFocused();
+  await page.getByRole("button", { name: "Log lunch" }).tap();
+  await undo(page).tap();
+  await expect(undo(page)).toHaveCount(0);
+  await expect(page.locator("h2[data-next]")).toBeFocused();
 });

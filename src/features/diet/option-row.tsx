@@ -9,46 +9,50 @@ import type { MealOption } from "./view";
 
 type Props = {
   option: MealOption; open: boolean; scale: number; slotName: string; recipe: string; busy: boolean; error: string | null;
+  /** The first option carries the name of the meal time on its own line, which saves a heading's height. */
+  named: boolean;
   onOpen: (from: HTMLElement) => void; onScale: (scale: number) => void; onLog: () => void; onFavourite: () => void; onHide: () => void;
 };
 
 /** One suggestion. Closed, it is a line to compare. Open, it has the portion and the one button that logs it. */
-export function OptionRow({ option, open, scale, slotName, recipe, busy, error, onOpen, onScale, onLog, onFavourite, onHide }: Props) {
+export function OptionRow({ option, open, named, scale, slotName, recipe, busy, error, onOpen, onScale, onLog, onFavourite, onHide }: Props) {
   const { meal, reason, mark } = option;
   const amount = scaled(option.nutrients, scale / option.scale);
   const favourite = mark === "favourite";
-  return (
-    <li className="group border-b border-hair last:border-0">
-      <div className="flex items-start gap-2">
-        <button type="button" aria-expanded={open} onClick={(event) => { if (!open) onOpen(event.currentTarget); }} className={`grow text-left ${open ? "cursor-default pt-5 group-first:pt-3" : "press flex items-start gap-4 py-4"}`}>
-          <span className="block grow">
-            <span className={`block font-semibold ${open ? "text-balance text-[1.625rem] leading-[1.06] tracking-[-0.045em]" : "leading-snug tracking-[-0.02em]"}`}>{favourite && !open && <><Icon name="starred" className="-mt-0.5 mr-1.5 inline size-3.5" /><span className="sr-only">Favourite. </span></>}{meal.name}</span>
-            {!open && <span className="mt-0.5 block text-note text-mute">{portionText(meal.portion, option.scale) ?? portions(option.scale)}, {meal.minutes}&nbsp;min</span>}
-            {!open && meal.ahead && <span className="mt-0.5 block text-note font-medium">Start the day before</span>}
-            <span className={`block text-pretty text-note text-mute ${open ? "mt-1.5" : "mt-0.5"}`}>{reason}</span>
+  if (!open) {
+    return (
+      <li className="border-b border-hair last:border-0">
+        <button type="button" aria-expanded={false} onClick={(event) => onOpen(event.currentTarget)} className="press flex w-full flex-wrap items-start gap-x-4 gap-y-1 py-4 text-left">
+          <span className="block grow basis-32">
+            <span className="block font-semibold leading-snug tracking-[-0.02em]">{favourite && <><Icon name="starred" className="-mt-0.5 mr-1.5 inline size-3.5" /><span className="sr-only">Favourite. </span></>}{meal.name}</span>
+            <span className="mt-0.5 block text-note text-mute">{portionText(meal.portion, option.scale) ?? portions(option.scale)}, {meal.minutes}&nbsp;min</span>
+            {meal.ahead && <span className="mt-0.5 block text-note font-medium">Start the day before</span>}
+            <span className="mt-0.5 block text-pretty text-note text-mute">{reason}</span>
           </span>
-          {!open && (
-            <span className="shrink-0 text-right tabular-nums">
-              <span className="block leading-snug"><span className="text-title font-semibold tracking-[-0.03em]">{whole(option.nutrients.kcal)}</span> <span className="text-note text-mute">kcal</span></span>
-              <span className="block text-note text-mute">{whole(option.nutrients.protein)} g protein</span>
-            </span>
-          )}
+          <span className="shrink-0 text-right tabular-nums">
+            <span className="block leading-snug"><span className="text-title font-semibold tracking-[-0.03em]">{whole(option.nutrients.kcal)}</span> <span className="text-note text-mute">kcal</span></span>
+            <span className="block text-note text-mute">{whole(option.nutrients.protein)} g protein</span>
+          </span>
         </button>
-        {open && <button type="button" onClick={onFavourite} aria-pressed={favourite} aria-label="Favourite" className="press -mr-2 mt-3 group-first:mt-1 grid size-11 shrink-0 place-items-center rounded-full"><Icon name={favourite ? "starred" : "star"} /></button>}
+      </li>
+    );
+  }
+  return (
+    <li className="group border-b border-hair pb-3 pt-5 first:pt-0 last:border-0">
+      <div className="flex flex-wrap-reverse items-start gap-x-2">
+        <button type="button" aria-expanded className="min-h-11 grow basis-32 cursor-default text-balance text-left text-[1.625rem] font-semibold leading-[1.06] tracking-[-0.045em] snug:text-2xl snug:leading-[1.06]">{meal.name}</button>
+        <button type="button" onClick={onFavourite} aria-pressed={favourite} aria-label="Favourite" className="press -mr-2 ml-auto grid size-11 shrink-0 place-items-center rounded-full"><Icon name={favourite ? "starred" : "star"} /></button>
       </div>
-      {open && (
-        <div className="pb-3 pt-4">
-          <Facts kcal={amount.kcal} protein={amount.protein} minutes={meal.minutes} />
-          {meal.ahead && <p className="mt-2.5 text-note font-medium">Start the day before</p>}
-          <div className="mt-4"><Portion least={meal.least} most={meal.most} step={meal.step} text={meal.portion} value={scale} onChange={onScale} disabled={busy} /></div>
-          <button type="button" onClick={onLog} disabled={busy} aria-busy={busy} className="pill press mt-3 aria-busy:opacity-60">Log {slotName.toLowerCase()}</button>
-          <Problem>{error}</Problem>
-          <div className="mt-1.5 flex justify-between gap-3 text-note font-medium">
-            <Link href={recipe as "/diet"} className="press flex min-h-11 min-w-11 items-center">Recipe</Link>
-            <button type="button" onClick={onHide} disabled={busy} className="press min-h-11 text-mute">Don&apos;t suggest again</button>
-          </div>
-        </div>
-      )}
+      <p className="mt-1 text-pretty text-note text-mute">{named && <span className="font-semibold text-ink">{slotName}<span className="sr-only">.</span>&ensp;</span>}{reason}</p>
+      <div className="mt-3.5 short:mt-1.5"><Facts kcal={amount.kcal} protein={amount.protein} minutes={meal.minutes} /></div>
+      {meal.ahead && <p className="mt-2 text-note font-medium">Start the day before</p>}
+      <div className="mt-3.5 short:mt-2.5"><Portion least={meal.least} most={meal.most} step={meal.step} text={meal.portion} value={scale} onChange={onScale} disabled={busy} /></div>
+      <button type="button" onClick={onLog} disabled={busy} aria-busy={busy} className="pill press mt-3 aria-busy:opacity-60 short:mt-2 short:min-h-13">Log {slotName.toLowerCase()}</button>
+      <Problem>{error}</Problem>
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-note font-medium">
+        <Link href={recipe as "/diet"} className="press flex min-h-11 min-w-11 items-center">Recipe</Link>
+        <button type="button" onClick={onHide} disabled={busy} className="press min-h-11 text-mute">Don&apos;t suggest again</button>
+      </div>
     </li>
   );
 }

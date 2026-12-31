@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { getDietDay, getMeal } from "@/features/diet/queries";
+import { getMeal, getSlot } from "@/features/diet/queries";
 import { MealDetail } from "@/features/diet/meal-view";
 import { exactNutrientsOf } from "@/features/diet/portion";
 import { loadRules } from "@/features/diet/server";
@@ -22,7 +22,7 @@ export default async function MealPage({ params, searchParams }: PageProps<"/die
   const today = dayIn(profile.timeZone);
   const day = typeof asked.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked.day) && asked.day <= today ? asked.day : today;
   // The name comes from the person's own meal times, so a made-up address can't log to one that doesn't exist.
-  const slot = asked.slot ? (await getDietDay(userId, day))?.slots.find((item) => item.slot.id === asked.slot)?.slot : undefined;
+  const slot = typeof asked.slot === "string" ? await getSlot(userId, day, asked.slot) : null;
   const portion = Number(asked.portion);
   return (
     <>
