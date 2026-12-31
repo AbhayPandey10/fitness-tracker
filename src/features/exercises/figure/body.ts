@@ -6,11 +6,19 @@ import { Rig, type BoneData, type Solved } from "./rig";
 
 type Head = { vertices: number; indices: number; points: number; order: number; outline: number; shadow: number; phone: number; position: number; fibre: number; edge: number; keys: string[]; bones: BoneData[] };
 const STRIDE = 32;
+/** Muscles across the middle of the body, which work as one even in one-sided exercises. */
+const MIDDLE = ["abs", "lback"];
 /** Which parts of the model light up for each layer name in the muscle map. */
 export type Muscles = { main: readonly string[]; help: readonly string[] };
 
 /** The one body every exercise shares. */
-export type Body = { rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh | null; uniforms: Record<"effort" | "pixel" | "night", IUniform<number>>; lamps: Lamps; pose: (solved: Solved) => void; light: (muscles: Muscles) => void };
+export type Body = {
+  rig: Rig; mesh: SkinnedMesh; outline: SkinnedMesh | null; uniforms: Record<"effort" | "pixel" | "night", IUniform<number>>; lamps: Lamps; pose: (solved: Solved) => void;
+  /** With a side, only that side's muscles light up. */
+  light: (muscles: Muscles, side?: "L" | "R") => void;
+  /** Lights the other side instead, while a movement is mirrored. */
+  swap: (on: boolean) => void;
+};
 
 /** `phone` loads the lighter set of triangles. */
 export async function loadBody(phone: boolean): Promise<Body> {
@@ -48,8 +56,11 @@ export async function loadBody(phone: boolean): Promise<Body> {
   if (phone) geometry = compact(geometry, triangles(head.phone, third).array as Uint32Array);
   const kind = geometry.getAttribute("kind");
   geometry.deleteAttribute("kind");
-  const lit = new BufferAttribute(new Uint8Array(kind.count * 4), 4, true);
-  geometry.setAttribute("lit", lit);
+  // The second one is for mirrored repetitions, so swapping sides costs nothing while moving.
+  const lits = [0, 1].map(() => new BufferAttribute(new Uint8Array(kind.count * 4), 4, true)) as [BufferAttribute, BufferAttribute];
+  geometry.setAttribute("lit", lits[0]);
+  const place = geometry.getAttribute("position");
+  let sided = false;
   const eye = head.keys.indexOf("eyes");
 
   const rig = new Rig(head.bones);
@@ -64,10 +75,17 @@ export async function loadBody(phone: boolean): Promise<Body> {
   return {
     rig, mesh, outline: phone ? null : shadowOf(mesh, triangles(head.outline, second, head.shadow)), uniforms, lamps: lights,
     pose: (solved) => rig.bones.forEach(({ name }, i) => { bones[i]!.position.copy(solved.pos[name]!); bones[i]!.quaternion.copy(solved.rot[name]!); }),
-    light: ({ main, help }) => {
+    swap: (on) => { const lit = lits[on && sided ? 1 : 0]; if (geometry.getAttribute("lit") !== lit) geometry.setAttribute("lit", lit); },
+    light: ({ main, help }, side) => {
       const level = head.keys.map((key) => (main.includes(key) ? 2 : help.includes(key) ? 1 : 0));
-      for (let i = 0; i < kind.count; i++) { const value = level[kind.getX(i)]; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, kind.getY(i) / 255, kind.getX(i) === eye ? 1 : 0); }
-      lit.needsUpdate = true;
+      const middle = head.keys.map((key) => MIDDLE.includes(key));
+      sided = side !== undefined;
+      geometry.setAttribute("lit", lits[0]);
+      lits.slice(0, sided ? 2 : 1).forEach((lit, other) => {
+        const way = !side ? 0 : (side === "L") === !other ? 1 : -1;
+        for (let i = 0; i < kind.count; i++) { const value = middle[kind.getX(i)] || place.getX(i) * way >= 0 ? level[kind.getX(i)] : 0; lit.setXYZW(i, value === 2 ? 1 : 0, value === 1 ? 1 : 0, kind.getY(i) / 255, kind.getX(i) === eye ? 1 : 0); }
+        lit.needsUpdate = true;
+      });
     },
   };
 }

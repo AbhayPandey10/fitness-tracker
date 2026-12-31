@@ -2,6 +2,10 @@
 export type Rule =
   /** How far skin may sink into the floor (0.15). */
   | "floor"
+  /** How far above the floor a foot or knee stays while it travels, away from the two poses (0.15). */
+  | "travel"
+  /** How far the middle of a band, cable or rope may be under the skin (0.05). It may lie on the body. */
+  | "strand"
   /** How far skin may sink into equipment (0.35). Padding and flesh give a little. */
   | "through"
   /** How far a bench, seat, chair or step may be from the body (0.2). */

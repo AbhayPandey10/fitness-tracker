@@ -24,7 +24,7 @@ export type Thing =
   | ({ kind: "pullup-bar"; height?: number } & Spot)
   | ({ kind: "rack"; hooks?: number; arms?: number } & Spot)
   | ({ kind: "door"; anchor?: number } & Spot)
-  | ({ kind: "wall" } & Spot)
+  | ({ kind: "wall"; height?: number } & Spot)
   | ({ kind: "seat"; height?: number; thighs?: [number, number] } & Spot)
   | ({ kind: "footplate"; height?: number; tilt?: number } & Spot)
   | { kind: "leg-extension" }
@@ -46,7 +46,7 @@ export function make(thing: Thing): Prop {
     case "pullup-bar": return stand(pullupBar(thing.height ?? 21.4), thing);
     case "rack": return stand(rack(thing.hooks ?? 10.8, thing.arms ?? 6.3), thing);
     case "door": return stand(door(thing.anchor), thing);
-    case "wall": return stand(wall(), thing);
+    case "wall": return stand(wall(thing.height ?? 19), thing);
     case "seat": return stand(seat(thing.height ?? 4.8, thing.thighs), thing);
     case "footplate": return stand(footplate(thing.height ?? 1.6, thing.tilt ?? 30), thing);
     case "leg-extension": return legMachine("extension");

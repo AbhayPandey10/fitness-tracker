@@ -1,17 +1,19 @@
 import { existsSync, readFileSync } from "node:fs";
-import { Quaternion, Vector3, type Mesh } from "three";
+import { Quaternion, Vector3, type BufferGeometry, type Mesh, type MeshStandardMaterial } from "three";
 import { describe, expect, it } from "vitest";
 import { isLive, LIVE, MODEL_FILES, stillOf } from "@/features/exercises/figure/live";
 import { MOVES, type Move } from "@/features/exercises/figure/moves";
 import { make, type Thing } from "@/features/exercises/figure/props";
 import { flip, Rig, type BoneData, type P3, type Pose, type Solved } from "@/features/exercises/figure/rig";
+import { Stage } from "@/features/exercises/figure/stage";
+import { effortOf, moment } from "@/features/exercises/figure/timing";
 import { parseExercises } from "@/features/exercises/parse";
 import { core } from "./allow/core";
 import { legs } from "./allow/legs";
 import { pull } from "./allow/pull";
 import { push } from "./allow/push";
 import type { Allowed, Rule } from "./allow/rules";
-import { depthIn, loadSkin } from "./skin";
+import { buried, depthIn, loadSkin } from "./skin";
 
 const file = (address: string) => `public${address.split("?")[0]}`;
 const rig = new Rig((JSON.parse(readFileSync(file(MODEL_FILES[0]), "utf8")) as { bones: BoneData[] }).bones);
@@ -22,7 +24,7 @@ const standing = rig.solve({ p: [0, 9.32, 0] });
 const mirror = ([x, y, z]: P3): P3 => [-x, y, z];
 const skin = await loadSkin();
 const allowed: Allowed = { ...legs, ...push, ...pull, ...core };
-const LIMITS: Record<Rule, number> = { floor: 0.15, through: 0.35, gap: 0.2, speed: 0.6, trunk: 0.9, wrist: 45, square: 20, joints: 0 };
+const LIMITS: Record<Rule, number> = { floor: 0.15, travel: 0.15, strand: 0.05, through: 0.35, gap: 0.2, speed: 0.6, trunk: 0.9, wrist: 45, square: 20, joints: 0 };
 /** Things that carry the body, so it must touch them. */
 const CARRIERS: Thing["kind"][] = ["bench", "chair", "step", "seat", "leg-extension", "leg-curl"];
 const degrees = (radians: number) => (radians * 180) / Math.PI;
@@ -55,8 +57,9 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
   const steps = Array.from({ length: 41 }, (_, i) => rig.solve(between(i / 40)));
   const limit = (rule: Rule) => allowed[id]?.[rule]?.limit ?? LIMITS[rule];
   const things = (move.props ?? []).map((thing) => ({ thing, prop: make(thing) }));
-  /** Where the skin is at the start, a quarter, half, three quarters and the end. */
-  const looks = [0, 10, 20, 30, 40].map((i) => ({ at: `${i * 2.5}%`, solved: steps[i]!, points: skin.place(steps[i]!) }));
+  /** Where the skin is at the start, a quarter, half, three quarters and the end, breathing out, normally and in. */
+  const breath = (t: number, sp: number) => { const pose = between(t); return sp ? rig.solve({ ...pose, sp: (pose.sp ?? 0) + sp }) : rig.solve(pose); };
+  const looks = (move.tempo ? [0, 0.25, 0.5, 0.75, 1] : [0]).flatMap((t) => [0, -0.7, 0.7].map((sp) => { const solved = breath(t, sp); return { at: `${t * 100}%, breath ${sp}`, solved, points: skin.place(solved) }; }));
 
   it("is in the library, with a still for light and dark once it is live", () => {
     expect(library).toContain(id);
@@ -105,7 +108,9 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
     steps.forEach(({ pos, rot }, i) => {
       for (const side of SIDES) {
         const knee = offset(pos, ["upperleg01", "lowerleg01", "foot"].map((name) => `${name}.${side}`));
-        expect(knee.dot(new Vector3(0, 0, 1).applyQuaternion(rot.root!)), `knee ${side} at step ${i}`).toBeGreaterThan(0);
+        // The front of the thigh, which turns up as the hip bends. So a deep hinge or a pike counts as well as standing.
+        const front = new Vector3().subVectors(pos[`lowerleg01.${side}`]!, pos[`upperleg01.${side}`]!).cross(new Vector3(1, 0, 0).applyQuaternion(rot.root!));
+        expect(knee.dot(front), `knee ${side} at step ${i}`).toBeGreaterThan(0);
         const { E, ER } = between(i / 40);
         const way = side === "L" ? E : (ER ?? (E && mirror(E)));
         const elbow = offset(pos, ["upperarm01", "lowerarm01", "wrist"].map((name) => `${name}.${side}`));
@@ -116,8 +121,8 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
   it("points the toes where the pose says, never inwards", () => {
     poses.forEach((pose, i) => {
       expect(pose.ft ?? 0).toBeGreaterThanOrEqual(0);
-      if (pose.fp !== 0) return;
-      for (const side of SIDES) for (const name of ["foot", "toe2-1"]) {
+      // Only a flat foot points along the floor. One foot may be tipped on purpose while the other is flat.
+      for (const side of SIDES) if ((side === "R" ? (pose.fpR ?? pose.fp) : pose.fp) === 0) for (const name of ["foot", "toe2-1"]) {
         const ahead = new Vector3(0, 0, 1).applyQuaternion(ends[i]!.rot[`${name}.${side}`]!);
         expect((Math.atan2(side === "L" ? ahead.x : -ahead.x, ahead.z) * 180) / Math.PI, `${name}.${side}`).toBeCloseTo(pose.ft ?? 0, 1);
       }
@@ -138,7 +143,9 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
   });
   it("moves smoothly, and keeps hands and elbows outside the body", () => {
     const [middle, line] = [new Vector3(), new Vector3()];
-    steps.forEach(({ pos }, i) => {
+    steps.forEach(({ pos, rot }, i) => {
+      // A bone can snap round while its ends stay put.
+      if (i) for (const { name } of rig.bones) expect(degrees(rot[name]!.angleTo(steps[i - 1]!.rot[name]!)), `${name} turns at step ${i}`).toBeLessThan(25);
       for (const side of SIDES) for (const name of [`wrist.${side}`, `lowerarm01.${side}`, `lowerleg01.${side}`]) {
         if (i) expect(pos[name]!.distanceTo(steps[i - 1]!.pos[name]!), `${name} at step ${i}`).toBeLessThan(limit("speed"));
         // The trunk is at least 0.9 thick around the line from hips to neck.
@@ -192,10 +199,48 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
       expect(-points[low * 3 + 1]!, `${skin.boneOf(low)} at ${at}`).toBeLessThan(limit("floor"));
     }
   });
+  it("carries travelling feet and knees clear of the floor", () => {
+    if (!move.tempo || move.props?.some(({ kind }) => kind === "towel")) return;
+    for (let i = 8; i <= 32; i += 3) {
+      const [before, now] = [steps[i - 1]!.pos, steps[i]!.pos];
+      const travelling = SIDES.flatMap((side) => ([["foot", /^(foot|toe)/], ["lowerleg01", /^(upperleg02|lowerleg01)/]] as const).filter(([joint]) => {
+        const [a, b] = [before[`${joint}.${side}`]!, now[`${joint}.${side}`]!];
+        // It may come down close to where it lands, or leave the floor gently.
+        const near = ends.some(({ pos }) => { const end = pos[`${joint}.${side}`]!; return Math.hypot(end.x - b.x, end.z - b.z) < 1; });
+        return !near && Math.hypot(a.x - b.x, a.z - b.z) > 0.1;
+      }).map(([joint, bones]) => ({ side, joint, bones })));
+      if (!travelling.length) continue;
+      const points = skin.place(steps[i]!);
+      for (const { side, joint, bones } of travelling) {
+        let low = Infinity;
+        for (let k = 0; k < points.length / 3; k++) if (points[k * 3 + 1]! < low && skin.boneOf(k).endsWith(side) && bones.test(skin.boneOf(k))) low = points[k * 3 + 1]!;
+        expect(low, `${joint}.${side} at step ${i}`).toBeGreaterThan(limit("travel"));
+      }
+    }
+  });
+  it("keeps bands and cables outside the body", () => {
+    for (const { at, solved, points } of looks) for (const { thing, prop } of things) {
+      if (!prop.strands?.length) continue;
+      prop.place?.(solved);
+      // Hands close round what they hold, and feet stand on a band along the floor.
+      const path = thing.kind === "band" ? thing.path : [];
+      const holding = SIDES.filter((side) => thing.kind === "cable" || path.includes(`hand${side}`) || prop.strands!.some(({ line }) => [line[0]!, line.at(-1)!].some((end) => end.distanceTo(solved.grip[side]) < 1.2)));
+      const ignore = (point: number, height: number) => { const bone = skin.boneOf(point); return holding.some((side) => bone.endsWith(side) && /^(wrist|meta|finger)/.test(bone)) || (height < 0.25 && /^(foot|toe)/.test(bone)); };
+      for (const { line } of prop.strands) {
+        const { depth, point } = buried(line, points, skin.facing(solved), skin.corners, holding.map((side) => solved.grip[side]), ignore);
+        if (point >= 0) expect(depth, `${thing.kind} under ${skin.boneOf(point)} at ${at}`).toBeLessThan(limit("strand"));
+      }
+    }
+  });
   it("goes through no equipment, and rests on what carries it", () => {
     for (const { at, solved, points } of looks) for (const { thing, prop } of things) {
       if (!prop.solids.length) continue;
       prop.place?.(solved);
+      for (const part of prop.parts ?? []) {
+        if (!part.solids.length) continue;
+        const { depth, point } = depthIn(points, part);
+        expect(depth, `${skin.boneOf(point)} in a moving part of the ${thing.kind} at ${at}`).toBeLessThan(limit("through"));
+      }
       const { depth, point } = depthIn(points, prop);
       expect(depth, `${skin.boneOf(point)} in the ${thing.kind} at ${at}`).toBeLessThan(limit("through"));
       if (CARRIERS.includes(thing.kind)) expect(-depth, `gap to the ${thing.kind} at ${at}`).toBeLessThan(limit("gap"));
@@ -217,6 +262,80 @@ describe.each(Object.entries(MOVES) as [string, Move][])("%s", (id, move) => {
     for (const name of Object.keys(other.pos)) expect(other.pos[name]!.distanceTo(ends[0].pos[name]!), name).toBeLessThan(0.05);
     for (const { thing } of things) if ("at" in thing) expect(thing.at?.[0] ?? 0, `${thing.kind} in the middle`).toBe(0);
   });
+});
+
+it("notices a cable through the body, and not one beside it", () => {
+  const points = skin.place(standing);
+  const deep = (x: number) => buried([new Vector3(x, 12, 6), new Vector3(x, 12, -6)], points, skin.facing(standing), skin.corners, [], () => false).depth;
+  expect(deep(0)).toBeGreaterThan(0.5);
+  expect(deep(4.5)).toBe(0);
+});
+
+describe("the glow", () => {
+  const parts = (move: Move) => { const [out, hold, back] = move.tempo!; return [out / 2, out + hold + back / 2].map((at) => moment(move, at).effort) as [number, number]; };
+  const swing = (tempo: [number, number, number, number], extra = {}): Move => ({ poses: [{}, {}], camera: [0, 0], tempo, ...extra });
+
+  it("leaves the two approved squats exactly as they were", () => {
+    const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+    for (const id of ["backpack-squat", "bodyweight-squat"] as const) {
+      const [out, hold, back, rest] = MOVES[id].tempo;
+      for (let i = 0; i < 400; i++) {
+        const seconds = (i / 400) * (out + hold + back + rest);
+        const [b, c, d] = [seconds - out, seconds - out - hold, seconds - out - hold - back];
+        const was = b < 0 ? 0.35 * ease(seconds / out) : c < 0 ? 0.35 + 0.45 * ease(b / hold) : d < 0 ? 0.8 + 0.2 * Math.sin((c / back) * Math.PI) : 0.8 * (1 - ease(Math.min(1, d / Math.max(0.3, rest))));
+        expect(moment(MOVES[id], seconds).effort).toBeCloseTo(was, 9);
+      }
+    }
+  });
+  it("is strongest in the quicker way, or where the movement says", () => {
+    const [up, down] = parts(swing([1.2, 0.4, 2, 0.3]));
+    expect(up).toBeGreaterThan(down + 0.4);
+    const [lower, lift] = parts(swing([2, 0.4, 1.2, 0.3]));
+    expect(lift).toBeGreaterThan(lower + 0.4);
+    expect(effortOf(swing([2, 0.4, 1.2, 0.3], { effort: "out" }))).toBe("out");
+    expect(effortOf({ poses: [{}], camera: [0, 0] })).toBe("both");
+    for (const effort of parts(swing([1, 0, 1, 0], { effort: "both" }))) expect(effort).toBeGreaterThan(0.55);
+  });
+  it.each(["out", "back"] as const)("never flickers when the effort is %s", (effort) => {
+    const move = swing([1.2, 0.3, 1.8, 0.4], { effort });
+    for (let i = 1; i < 800; i++) expect(Math.abs(moment(move, i / 100).effort - moment(move, (i - 1) / 100).effort)).toBeLessThan(0.08);
+  });
+});
+
+it("lightens equipment on a dark page, and only there", () => {
+  const { object } = make({ kind: "barbell", load: "big" });
+  const glow = (dark: boolean) => {
+    (Stage.prototype as unknown as { tint: () => void }).tint.call({ props: [{ object }], dark });
+    let most = 0;
+    object.traverse((part) => { most = Math.max(most, (part as Mesh<BufferGeometry, MeshStandardMaterial>).material?.emissive.r ?? 0); });
+    return most;
+  };
+  expect(glow(true)).toBeGreaterThan(0.01);
+  expect(glow(false)).toBe(0);
+});
+
+it("lights only the working side, and the other one while mirrored", () => {
+  const { light, swap, mesh } = skin.body;
+  const red = () => {
+    const [lit, at] = [mesh.geometry.getAttribute("lit"), mesh.geometry.getAttribute("position")];
+    const count = { L: 0, R: 0 };
+    for (let i = 0; i < lit.count; i++) if (lit.getX(i) || lit.getY(i)) count[at.getX(i) > 0 ? "L" : "R"]++;
+    return count;
+  };
+  light({ main: ["quads"], help: ["calves"] });
+  const both = red();
+  expect(both.L).toBeGreaterThan(50);
+  light({ main: ["quads"], help: ["calves"] }, "L");
+  expect(red()).toEqual({ L: both.L, R: 0 });
+  swap(true);
+  expect(red()).toEqual({ L: 0, R: both.R });
+  swap(false);
+  expect(red()).toEqual({ L: both.L, R: 0 });
+  light({ main: ["abs"], help: [] }, "L");
+  expect(red().R).toBeGreaterThan(20);
+  light({ main: ["quads"], help: ["calves"] });
+  swap(true);
+  expect(red()).toEqual(both);
 });
 
 describe("the rig", () => {
@@ -270,6 +389,37 @@ describe("the rig", () => {
     const [a, b] = [{ ...stand, G: [2.5, 8.5, 1], HR: [-2, 9.5, 2] }, { ...stand, G: [2.5, 12, 2], HR: [-2, 9.5, 2] }] as [Pose, Pose];
     for (const t of [0, 0.5, 1]) expect(far(halfway(a, b, {}, t).pos["wrist.R"]!, [-2, 9.5, 2])).toBeLessThan(0.02);
   });
+  it("doesn't turn an open right hand to suit what the left one holds", () => {
+    const open: Pose = { ...stand, HR: [-2, 9.5, 2], pnR: [0, -1, 0], fdR: [0, 0, 1], openR: 1 };
+    const [a, b] = [{ ...open, G: [2.5, 8.5, 1], ax: [0, 0, 1] }, { ...open, G: [2.5, 12, 2], ax: [0, 0, 1] }] as [Pose, Pose];
+    const want = rig.solve({ ...open, H: [2.5, 9, 1] }).rot["wrist.R"]!;
+    for (const t of [0, 0.5, 1]) for (const hands of ["swing", "straight", "hinge"] as const) expect(halfway(a, b, { hands }, t).rot["wrist.R"]!.angleTo(want), `${hands} at ${t}`).toBeLessThan(0.01);
+  });
+  it("keeps both hands square to a shared bar all the way", () => {
+    const [a, b] = [{ ...stand, G: [2.1, 7.9, 1], ax: [1, 0, 0], pn: [0, 0, 1], E: [0.2, 0, -1] }, { ...stand, G: [2.1, 13.4, 3], ax: [1, 0, 0], pn: [0, 0.3, -1], E: [0.2, -0.6, -1] }] as [Pose, Pose];
+    for (const hands of ["swing", "straight", "hinge"] as const) for (const t of [0.25, 0.5, 0.75]) {
+      const { hold } = halfway(a, b, { hands }, t);
+      for (const side of SIDES) expect(Math.abs(new Vector3(1, 0, 0).applyQuaternion(hold[side]).x), `${hands} ${side} at ${t}`).toBeGreaterThan(0.99);
+    }
+  });
+  it("keeps the fingers closed while only the elbow bends", () => {
+    const [a, b] = [{ ...stand, G: [2.7, 7.9, 0.6], E: [0.1, 0, -1], pn: [0, 0, 1], ax: [1, 0, 0] }, { ...stand, G: [2.7, 13.4, 2.9], E: [0.1, -0.6, -1], pn: [0, 0.3, -1], ax: [1, 0, 0] }] as [Pose, Pose];
+    const curled = ({ rot }: Solved, name: string) => rot[`wrist.${name.slice(-1)}`]!.clone().invert().multiply(rot[name]!);
+    for (const t of [0.001, 0.25, 0.5, 0.75, 0.999]) for (const name of ["finger1-2.L", "finger3-2.L", "finger1-2.R", "finger3-2.R"]) expect(curled(halfway(a, b, { hands: "hinge" }, t), name).angleTo(curled(rig.solve(a), name)), `${name} at ${t}`).toBeLessThan(0.01);
+  });
+  it("turns a straight body round planted feet, without bending the knees", () => {
+    const line = { B: [0.8, 0.3, -12.5], tp: 5, H: [3, 0.36, 0], E: [0.8, 0, -1], pn: [0, -1, 0] } as Pose;
+    const [a, b] = [{ ...line, p: [0, 4.23, -4.18], th: 68, fp: 70 }, { ...line, p: [0, 2, -3.53], th: 84, fp: 82 }] as [Pose, Pose];
+    const bent = ({ pos }: Solved) => degrees(new Vector3().subVectors(pos["lowerleg01.L"]!, pos["upperleg01.L"]!).angleTo(new Vector3().subVectors(pos["foot.L"]!, pos["lowerleg01.L"]!)));
+    const most = Math.max(bent(rig.solve(a)), bent(rig.solve(b)));
+    for (const t of [0.25, 0.5, 0.75]) expect(bent(halfway(a, b, { hands: "straight" }, t))).toBeLessThan(most + 1);
+  });
+  it("presses a flat hand level, thumb and all", () => {
+    const [solved, plain] = [1, 0].map((flat) => rig.solve({ ...stand, H: [3, 9, 3], pn: [0, -1, 0], fd: [0, 0, 1], E: [1, 0, -1], open: 1, flat }));
+    const drop = ({ pos }: Solved) => pos["finger1-1.R"]!.y - pos["finger1-3.R"]!.y;
+    expect(Math.abs(drop(solved!))).toBeLessThan(0.02);
+    expect(drop(plain!)).toBeGreaterThan(0.05);
+  });
   it("closes the fingers and thumb around a bar without going through it", () => {
     const solved = rig.solve({ ...stand, G: [3, 12, 3], ax: [1, 0, 0], pn: [0, 0, 1], E: [1, -1, 0] });
     for (const finger of [1, 2, 3, 4, 5]) for (const part of [2, 3]) {
@@ -283,6 +433,13 @@ describe("the rig", () => {
     const { pos } = halfway({ ...stand, FR: [-1.3, 0.65, 0] }, { ...stand, FR: [-1.3, 0.65, -5] }, { feet: "straight", step: 0.8 });
     expect(pos["foot.R"]!.y).toBeCloseTo(1.45, 3);
     expect(pos["foot.L"]!.y).toBeCloseTo(0.65, 3);
+  });
+  it("lands a stepping foot early with lead, and keeps it there", () => {
+    const [a, b] = [{ ...stand, BR: [-1.1, 0.23, 1.4], fpR: 0 }, { ...stand, p: [0, 6, -2], BR: [-1.1, 0.23, -5], fpR: 60 }] as [Pose, Pose];
+    const paths = { feet: "straight", step: 0.8, lead: 0.5 } as const;
+    expect(halfway(a, b, paths, 0.25).ball.R.y).toBeGreaterThan(0.9);
+    for (const t of [0.5, 0.75]) expect(far(halfway(a, b, paths, t).ball.R, [-1.1, 0.23, -5])).toBeLessThan(0.02);
+    expect(far(halfway(a, b, { feet: "straight" }, 0.5).ball.R, [-1.1, 0.23, -5])).toBeGreaterThan(3);
   });
   it("mirrors a solved pose, and twice gives it back", () => {
     const pose: Pose = { ...stand, H: [3, 12, 3], HR: [-2, 8.9, 0.5], FR: [-1.5, 1, -2] };

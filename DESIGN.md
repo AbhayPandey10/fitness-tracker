@@ -37,7 +37,7 @@ A lean, athletic man drawn like an anatomy plate: near-white muscle, darker towa
 
 Lines are sized from the screen pixel, so they stay fine and steady. After a change to the model or its look, raise the version in `figure/live.ts`, then run `scripts/figure-stills.mts` and `scripts/figure-pictures.mts` and raise the `?v=` beside the pictures they draw. Time it on a slow graphics chip, not a gaming one.
 
-Exercises without a live figure still use older picture strips. Their list pictures get soft shadows and brighter whites from `scripts/figures.mjs` so both kinds sit together.
+Every exercise that had a picture strip now has a live figure. The strips only stand in when a phone can't draw the figure. Exercises without either show the muscle map.
 
 ## Muscle map
 Front and back views drawn from the live figure. Main muscles in full red, helpers at 45%. Lists show a close-up of the muscle instead of the whole body.

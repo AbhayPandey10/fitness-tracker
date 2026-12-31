@@ -1,6 +1,6 @@
 // Draws the still pictures of the live figure's body: the muscle map, the torso on the first pages, and the finish position of each live exercise for lists.
 // Run after the model or its look changes: npx tsx scripts/figure-pictures.mts
-// With `--lists` it draws only the list pictures, for when an exercise becomes live.
+// With `--lists [id...]` it draws only the list pictures, of those exercises or of all, for when an exercise becomes live or changes.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -61,6 +61,7 @@ const shoot = async (shot: Shot) => {
 };
 
 const listsOnly = process.argv.includes("--lists");
+const named = process.argv.slice(2).filter((word) => word !== "--lists");
 if (!listsOnly) for (const dark of [false, true]) {
   const picture = await shoot({ pose: "hero", around: 180, main: ["lats", "midback", "traps", "rdelt"], help: ["triceps", "lback"], dark, width: 440, height: 540, centre: [0, 12.2, 0], distance: 30 });
   await sharp(picture).resize(880).webp({ quality: 84 }).toFile(`public/figures/torso-${dark ? "dark" : "soft"}.webp`);
@@ -95,7 +96,7 @@ async function cutOut(whole: Buffer, bare: Buffer) {
   return sharp(data, { raw: { width, height, channels: 4 } }).extract({ left, top, width: right - left + 1, height: bottom - top + 1 }).png().toBuffer();
 }
 const exercises = ["lower", "upper"].flatMap((half) => parseExercises(readFileSync(`prisma/data/exercises-${half}.txt`, "utf8")));
-for (const id of LIVE) {
+for (const id of LIVE.filter((one) => !named.length || named.includes(one))) {
   const { primary, secondary } = exercises.find((exercise) => exercise.id === id)!;
   await tab.evaluate(([name, muscles]) => (window as unknown as { finish: (...all: unknown[]) => Promise<void> }).finish(name, muscles), [id, { main: partsOf(primary), help: partsOf(secondary) }] as const);
   const person = await cutOut(await snap(true), await snap(false));

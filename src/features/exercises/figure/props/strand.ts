@@ -21,6 +21,8 @@ const BENDS = 5;
 /** A round strand through any number of points, with softened corners. Its shape is made once, and only its points move. */
 export class Strand {
   readonly mesh: Mesh;
+  /** Where its middle runs now. */
+  line: readonly Vector3[] = [];
   private readonly rings: number;
   private readonly place: BufferAttribute;
   private readonly normal: BufferAttribute;
@@ -52,6 +54,7 @@ export class Strand {
       for (let k = 0; k < BENDS; k++) { const t = k / (BENDS - 1); line.push(start.clone().lerp(at, t).lerp(at.clone().lerp(end, t), t)); }
     }
     line.push(points.at(-1)!, points.at(-1)!);
+    this.line = line;
     const side = new Vector3();
     const [way, up, out] = [new Vector3(), new Vector3(), new Vector3()];
     line.forEach((at, i) => {
@@ -82,5 +85,5 @@ const tail = (point: Point, { grip, hold }: Solved) => {
 /** A band through its points, in order. */
 export function band(path: Point[]): Prop {
   const strand = new Strand(path.length + [path[0]!, path.at(-1)!].filter(isHand).length, 0.1, "band");
-  return { object: new Group().add(strand.mesh), frame: null, shade: [], solids: [], place: (body) => strand.set([...tail(path[0]!, body), ...path.map((point) => find(point, body)), ...tail(path.at(-1)!, body)]) };
+  return { object: new Group().add(strand.mesh), frame: null, shade: [], solids: [], strands: [strand], place: (body) => strand.set([...tail(path[0]!, body), ...path.map((point) => find(point, body)), ...tail(path.at(-1)!, body)]) };
 }

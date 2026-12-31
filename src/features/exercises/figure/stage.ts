@@ -1,12 +1,11 @@
-import { Box3, DataTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
+import { Box3, type BufferGeometry, DataTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, Mesh, type MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RedFormat, Scene, ShaderMaterial, Sphere, Vector2, Vector3, WebGLRenderer } from "three";
 import { loadBody, type Body, type Muscles } from "./body";
 import type { Move } from "./moves";
 import { make, type Prop } from "./props";
 import { flip, type Pose, type Solved } from "./rig";
+import { moment } from "./timing";
 
 const RAD = Math.PI / 180;
-/** Starts and stops like a person does: no jerk at either end. */
-const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 
 /**
  * Draws one exercise at a time into one canvas, which moves from page to page. Phones only allow a few drawing surfaces, so there is only ever one.
@@ -30,6 +29,7 @@ export class Stage {
   private ends!: [Solved, Solved];
   private props: Prop[] = [];
   private readonly made = new Map<string, Prop>();
+  private dark = false;
   private time = 0;
   private last = 0;
   private frame = 0;
@@ -98,10 +98,11 @@ export class Stage {
     const [first, second = first] = move.poses;
     this.poses = [first, second];
     this.ends = [rig.solve(first), rig.solve(second)];
-    this.body.light(muscles);
+    this.body.light(muscles, move.side);
     for (const { object } of this.props) this.holder.remove(object);
     this.props = (move.props ?? []).map((thing) => { const key = JSON.stringify(thing); const prop = this.made.get(key) ?? make(thing); this.made.set(key, prop); return prop; });
     for (const { object } of this.props) this.holder.add(object);
+    this.tint();
     this.held = this.shown = false;
     this.time = this.turn = this.spin = 0;
     this.fit();
@@ -119,6 +120,8 @@ export class Stage {
 
   /** Dark pages get a dimmer room and stronger edge light, so the figure stands out from the background. */
   theme(dark: boolean) {
+    this.dark = dark;
+    this.tint();
     this.sky.intensity = dark ? 1.02 : 2.6;
     this.side.intensity = dark ? 0.35 : 0.7;
     this.key.intensity = dark ? 1.7 : 1.9;
@@ -127,6 +130,11 @@ export class Stage {
     this.body.uniforms.night.value = dark ? 1 : 0;
     this.body.lamps.power.value.set(this.key.intensity, this.rim.intensity, this.side.intensity, this.sky.intensity);
     if (this.shown) this.draw();
+  }
+
+  /** Black equipment would merge with a dark page, so there it glows very faintly. */
+  private tint() {
+    for (const { object } of this.props) object.traverse((part) => { const { material } = part as Mesh<BufferGeometry, MeshStandardMaterial>; if (material) material.emissive.setScalar(this.dark ? 0.035 : 0); });
   }
 
   size(width: number, height: number) {
@@ -229,15 +237,7 @@ export class Stage {
   }
 
   private pose(seconds: number) {
-    const [out, hold, back, rest] = this.move.tempo ?? [0, 0, 0, 0];
-    let t = seconds % this.length;
-    let part: number;
-    let effort: number;
-    if (!this.move.tempo) { part = 0; effort = 0.7 + 0.1 * Math.sin(seconds * 1.7); }
-    else if (t < out) { part = ease(t / out); effort = 0.35 * part; }
-    else if ((t -= out) < hold) { part = 1; effort = 0.35 + 0.45 * ease(t / hold); }
-    else if ((t -= hold) < back) { part = 1 - ease(t / back); effort = 0.8 + 0.2 * Math.sin((t / back) * Math.PI); }
-    else { part = 0; effort = 0.8 * (1 - ease(Math.min(1, (t - back) / Math.max(0.3, rest)))); }
+    const { part, effort } = moment(this.move, seconds);
     // Joints bend at an even rate, so the hips must start slowly.
     const most = ((this.move.tempo && this.move.bend) ?? 0) * RAD;
     const travel = most ? (1 - Math.cos(part * most)) / (1 - Math.cos(most)) : part;
@@ -245,9 +245,10 @@ export class Stage {
     const pose = { ...this.at(travel) };
     // Breathing keeps the figure alive while it holds still.
     pose.sp = (pose.sp ?? 0) - 0.7 * Math.sin(seconds * 1.7);
-    const mirrored = this.move.swap && Math.floor(seconds / this.length) % 2 === 1;
+    const mirrored = !!this.move.swap && Math.floor(seconds / this.length) % 2 === 1;
     const solved = mirrored ? flip(rig.solve(pose)) : rig.solve(pose);
     this.body.pose(solved);
+    this.body.swap(mirrored);
     for (const prop of this.props) prop.place?.(solved);
     this.body.uniforms.effort.value = effort;
     this.floor.update(solved, this.props);

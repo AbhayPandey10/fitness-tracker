@@ -66,8 +66,10 @@ export function level({ object }: Prop, { grip }: Solved) {
   object.quaternion.setFromUnitVectors(ALONG, grip.L.clone().sub(grip.R).normalize());
 }
 
-/** What a cable ends in. Its cable joins 0.9 before the hands. */
-export function attachment(end: "bar" | "short-bar" | "rope" | "handle", to: "hands" | "L" | "R", from: Vector3): Prop & { ring: Vector3 } {
+/** Each half of the rope from where it joins the cable to the hand. A rope doesn't stretch, so the join comes closer as the hands part. */
+const ROPE = 3.3;
+/** What a cable ends in, and where the cable joins it. */
+export function attachment(end: "bar" | "short-bar" | "neutral" | "rope" | "handle", to: "hands" | "L" | "R", from: Vector3): Prop & { ring: Vector3 } {
   const ring = new Vector3();
   const pull = new Vector3();
   const kit = new Kit();
@@ -76,6 +78,12 @@ export function attachment(end: "bar" | "short-bar" | "rope" | "handle", to: "ha
     kit.rod([-half, 0, 0], [half, 0, 0], 0.14, "steel", { sides: 8 });
     for (const side of [-1, 1]) kit.rod([side * (half - 1.3), 0, 0], [side * (half + 0.02), 0, 0], 0.17, "rubber", { sides: 10 });
     kit.rod([0, 0, 0], [0, 0.5, 0], 0.1, "steel", { sides: 8 });
+  } else if (end === "neutral") {
+    // Two short grips side by side, square to the pull, for palms that face each other. The hands go 0.7 from the middle.
+    for (const side of [-1, 1]) {
+      kit.rod([side * 0.7, 0, -0.65], [side * 0.7, 0, 0.65], 0.14, "rubber");
+      for (const z of [-1, 1]) kit.rod([side * 0.7, 0, z * 0.62], [0, 1.3, 0], 0.07, "steel", { sides: 6 });
+    }
   } else if (end === "handle") {
     kit.rod([-0.6, 0, 0], [0.6, 0, 0], 0.14, "rubber", { sides: 10 });
     for (const side of [-1, 1]) kit.rod([side * 0.58, 0, 0], [0, 0.95, 0], 0.05, "steel", { sides: 6 });
@@ -84,7 +92,12 @@ export function attachment(end: "bar" | "short-bar" | "rope" | "handle", to: "ha
     const { object } = prop;
     if (to === "hands") object.position.addVectors(grip.L, grip.R).multiplyScalar(0.5); else object.position.copy(grip[to]);
     pull.subVectors(from, object.position).normalize();
-    if (end === "rope") { ring.copy(object.position).addScaledVector(pull, 0.9); return; }
+    if (end === "rope") {
+      const apart = grip.L.distanceTo(grip.R) / 2;
+      const ahead = Math.sqrt(Math.max(0.1, ROPE * ROPE - apart * apart));
+      ring.copy(object.position).addScaledVector(pull, Math.min(ahead, from.distanceTo(object.position) - 0.3));
+      return;
+    }
     const across = to === "hands" ? grip.L.clone().sub(grip.R) : new Vector3(1, 0, 0).applyQuaternion(hold[to]);
     across.normalize();
     // The bar lies in the hands and its fitting faces the pulley.
@@ -92,7 +105,7 @@ export function attachment(end: "bar" | "short-bar" | "rope" | "handle", to: "ha
     object.quaternion.setFromUnitVectors(ALONG, across);
     const now = UP.clone().applyQuaternion(object.quaternion);
     object.quaternion.premultiply(new Quaternion().setFromUnitVectors(now, up));
-    ring.copy(object.position).addScaledVector(up, end === "handle" ? 0.95 : 0.5);
+    ring.copy(object.position).addScaledVector(up, { handle: 0.95, neutral: 1.3 }[end as string] ?? 0.5);
   }) as Prop & { ring: Vector3 };
   prop.ring = ring;
   return prop;

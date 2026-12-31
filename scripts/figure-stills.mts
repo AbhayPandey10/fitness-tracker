@@ -1,4 +1,4 @@
-// Draws the still that stands in while each live figure loads. Usage: npx tsx scripts/figure-stills.mts
+// Draws the still that stands in while each live figure loads. Usage: npx tsx scripts/figure-stills.mts [id...], all of them without ids.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -24,7 +24,8 @@ const server = createServer((request, response) => {
 const browser = await chromium.launch({ args: ["--ignore-gpu-blocklist"] });
 const tab = await browser.newPage({ viewport: { width: 400, height: 400 }, deviceScaleFactor: 2 });
 await tab.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
-for (const id of LIVE) {
+const named = process.argv.slice(2);
+for (const id of LIVE.filter((one) => !named.length || named.includes(one))) {
   const { primary, secondary } = exercises.find((exercise) => exercise.id === id)!;
   for (const dark of [false, true]) {
     await tab.evaluate(([name, muscles, night]) => (window as unknown as { draw: (...all: unknown[]) => Promise<void> }).draw(name, muscles, night), [id, { main: partsOf(primary), help: partsOf(secondary) }, dark] as const);

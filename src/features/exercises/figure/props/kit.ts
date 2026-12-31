@@ -11,6 +11,9 @@ export type Prop = {
   shade: [Vector3, number][];
   /** Its plain shapes, so tests can tell when the body goes through it. */
   solids: Solid[];
+  /** Pieces that move by themselves, such as a lever or a handle, and bands or cables, for the same tests. */
+  parts?: Pick<Prop, "object" | "solids">[];
+  strands?: { readonly line: readonly Vector3[] }[];
   /** The part the camera must make room for, if not all of it. Bands and cables follow the hands and feet, so they need none. */
   frame?: Group | null;
 };
@@ -18,7 +21,7 @@ export type Prop = {
 export type Solid = { round: boolean; size: P3; inside: Matrix4 };
 
 /** Quiet colours that match the backpack, in light and dark. */
-export const PAINT = { pad: "#34383d", frame: "#6a7075", steel: "#a6abae", rubber: "#25282b", wood: "#8d8a85", band: "#5d7683" } as const;
+export const PAINT = { pad: "#34383d", frame: "#6a7075", steel: "#a6abae", rubber: "#25282b", wood: "#8d8a85", band: "#5d7683", cable: "#7d8388" } as const;
 export type Paint = keyof typeof PAINT;
 
 const UP = new Vector3(0, 1, 0);

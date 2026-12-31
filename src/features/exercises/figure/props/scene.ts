@@ -86,8 +86,8 @@ export function door(anchor?: number): Prop {
   openBack(prop);
   return prop;
 }
-export function wall(): Prop {
-  const prop = new Kit().box([9, 19, 0.3], [0, 9.5, 0.15], "wood").shadow([-3, 0, 0], 0.8).shadow([0, 0, 0], 0.8).shadow([3, 0, 0], 0.8).build();
+export function wall(height: number): Prop {
+  const prop = new Kit().box([9, height, 0.3], [0, height / 2, 0.15], "wood").shadow([-3, 0, 0], 0.8).shadow([0, 0, 0], 0.8).shadow([3, 0, 0], 0.8).build();
   openBack(prop);
   return prop;
 }
@@ -102,25 +102,27 @@ function openBack({ object }: Prop) {
   }
 }
 
-export type End = "bar" | "short-bar" | "rope" | "handle";
+export type End = "bar" | "short-bar" | "neutral" | "rope" | "handle";
 /** A weight stack with a pulley at `pulley`, facing the person, and a cable to one or both hands. The pulley is above its spot. */
 export function cableMachine(spot: Spot, pulley: number, end: End, to: "hands" | "L" | "R"): Prop {
   const top = Math.max(pulley + 1, 12);
   const kit = new Kit().box([3.6, 0.35, 0.5], [0, top, 1], "frame").box([4, 0.3, 1.8], [0, 0.15, 1], "frame", { round: 0.08 }).box([0.3, 0.3, 1.1], [0, pulley, 0.55], "frame");
   for (const x of [-1.6, 1.6]) kit.box([0.35, top, 0.4], [x, top / 2, 1], "frame").rod([x * 0.62, 0.3, 1], [x * 0.62, top, 1], 0.06, "steel", { sides: 6, solid: false });
   for (let i = 0; i < 9; i++) kit.box([2.4, 0.42, 0.9], [0, 0.55 + i * 0.46, 1], "rubber");
-  kit.rod([-0.12, pulley, 0], [0.12, pulley, 0], 0.4, "rubber", { sides: 16 }).rod([0, 4.6, 1], [0, top, 1], 0.045, "rubber", { sides: 5, solid: false }).shadow([-1.4, 0, 1], 0.9).shadow([0, 0, 1], 0.9).shadow([1.4, 0, 1], 0.9);
+  kit.rod([-0.12, pulley, 0], [0.12, pulley, 0], 0.4, "rubber", { sides: 16 }).rod([0, 4.6, 1], [0, top, 1], 0.045, "cable", { sides: 5, solid: false }).shadow([-1.4, 0, 1], 0.9).shadow([0, 0, 1], 0.9).shadow([1.4, 0, 1], 0.9);
   const machine = stand(kit.build(), spot);
   machine.object.updateMatrixWorld();
   const from = new Vector3(0, pulley + (pulley > 9 ? -0.4 : 0.4), 0).applyMatrix4(machine.object.matrixWorld);
   const held = attachment(end, to, from);
-  const cable = new Strand(2, 0.05, "rubber");
+  const cable = new Strand(2, 0.06, "cable");
   const ropes = end === "rope" ? (["L", "R"] as const).map((side) => ({ side, strand: new Strand(3, 0.13, "rubber") })) : [];
   // The hands' end moves in the room, not with the machine.
   const all = new Kit().build();
   all.object.add(machine.object, held.object, cable.mesh, ...ropes.map(({ strand }) => strand.mesh));
   return {
     ...all,
+    parts: [held],
+    strands: [cable, ...ropes.map(({ strand }) => strand)],
     frame: machine.object,
     shade: machine.shade.map(([at, wide]) => [at.clone().applyMatrix4(machine.object.matrixWorld), wide]),
     solids: machine.solids.map(({ inside, ...rest }) => ({ ...rest, inside: inside.clone().multiply(machine.object.matrixWorld.clone().invert()) })),
@@ -150,12 +152,16 @@ export function footplate(height: number, tilt: number): Prop {
   return kit.box([2.8, 0.3, 0.3], [0, height, 0.35], "frame").box([0.3, height, 0.3], [0, height / 2, 0.5], "frame").build();
 }
 
-/** A machine with a seat whose top is at 5.3 and front edge at z 1.8, and a padded lever that turns about the knees and stays on the shins. */
+/** A machine with a seat whose top is at 5.3 and front edge at z 3, and a padded lever that turns about the knees and stays on the shins. */
 export function legMachine(kind: "extension" | "curl"): Prop {
-  const kit = new Kit().box([3.3, 0.7, 4.2], [0, 4.95, -0.3], "pad", { round: 0.2 }).box([3, 5.6, 0.7], [0, 7.9, -2.75], "pad", { round: 0.2, turn: [-10, 0, 0] }).box([3.4, 0.3, 5], [0, 0.15, -0.6], "frame").shadow([-1, 0, -2], 1).shadow([1, 0, -2], 1).shadow([-1, 0, 1], 1).shadow([1, 0, 1], 1);
-  for (const x of [-1.2, 1.2]) kit.box([0.35, 4.6, 0.35], [x, 2.3, -1.6], "frame").box([0.35, 4.6, 0.35], [x, 2.3, 1], "frame");
-  for (const x of [-2, 2]) kit.box([0.2, 0.3, 2.4], [x, 5.2, -0.9], "frame").rod([x, 5.35, -1.6], [x, 5.35, 0.2], 0.16, "rubber");
-  if (kind === "curl") kit.rod([-1.9, 7.15, 1.3], [1.9, 7.15, 1.3], 0.42, "pad", { sides: 14 }).box([0.25, 2.6, 0.3], [2.05, 6.1, 1.3], "frame");
+  const kit = new Kit().box([3, 0.7, 5.4], [0, 4.95, 0.3], "pad", { round: 0.2 }).box([3, 5.6, 0.7], [0, 7.9, -2.75], "pad", { round: 0.2, turn: [-10, 0, 0] }).box([3.4, 0.3, 5], [0, 0.15, -0.6], "frame").shadow([-1, 0, -2], 1).shadow([1, 0, -2], 1).shadow([-1, 0, 1], 1).shadow([1, 0, 1], 1);
+  for (const x of [-1.2, 1.2]) kit.box([0.35, 4.6, 0.35], [x, 2.3, -1.6], "frame").box([0.35, 4.6, 0.35], [x, 2.3, 0.6], "frame");
+  // Each grip is held at its ends only, so fingers fit all the way round.
+  for (const side of [-1, 1]) {
+    kit.rod([side * 2, 5.35, -1.8], [side * 2, 5.35, 0.4], 0.16, "rubber");
+    for (const z of [-1.8, 0.4]) kit.box([0.85, 0.3, 0.2], [side * 1.75, 5.3, z], "frame");
+  }
+  if (kind === "curl") kit.rod([-1.9, 7.15, 2.6], [1.9, 7.15, 2.6], 0.42, "pad", { sides: 14 }).box([0.25, 2.6, 0.3], [2.05, 6.1, 2.6], "frame");
   const lever = new Kit().rod([-1.7, 0, 0], [1.7, 0, 0], 0.42, "pad", { sides: 16 }).rod([-2.3, 0, 0], [2.3, 0, 0], 0.1, "steel", { sides: 8 }).build();
   const arm = new Kit().box([0.25, 1, 0.3], [2.3, 0.5, 0], "frame", { solid: false }).build();
   const base = kit.build();
@@ -163,6 +169,7 @@ export function legMachine(kind: "extension" | "curl"): Prop {
   base.object.add(lever.object, arm.object);
   return {
     ...base,
+    parts: [lever],
     place: ({ pos, knee: ways }) => {
       ankle.addVectors(pos["foot.L"]!, pos["foot.R"]!).multiplyScalar(0.5);
       knee.addVectors(pos["lowerleg01.L"]!, pos["lowerleg01.R"]!).multiplyScalar(0.5);

@@ -60,6 +60,7 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 | `moves.ts`, `moves/` | The movements, in `legs`, `push`, `pull` and `core`. Loaded with the drawing code, only when a figure appears. |
 | `rig.ts` | Turns a pose into the place of every bone. Pure maths, tested in `tests/unit/figure.test.ts`. |
 | `props.ts`, `props/` | Equipment, described as data in each movement. Each piece is built once and used again; bands and cables only move their points. |
+| `timing.ts` | How far along a movement is at a moment, and how strongly its muscles glow. |
 | `body.ts`, `stage.ts` | The model and its full surface; the light, camera, timing and drawing. |
 | `lean.ts` | The same surface for phones. **Change the look in both `body.ts` and `lean.ts`.** |
 | `ahead.ts` | Guesses a few degrees ahead of a moving finger, to make up for the time a picture takes. The guess is always given back. |
@@ -71,7 +72,7 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 - **Test speed on a real phone.** A laptop hides the cost, even with its slow chip.
 - **It draws only while seen**, and slow phones get less sharpness, then the strip. Slow computers lose the shadow in between. Nothing changes in the middle of a drag.
 - **If the phone takes the drawing surface back**, a new stage is made. Three quick losses in a row bring the strip.
-- **Offline:** the Today screen stores the model, code and stills for the next workout's live exercises. Raise `VERSION` in `live.ts` whenever the model or its look changes, or phones keep the old files.
+- **Offline:** the Today screen stores the model, code and stills for the next workout's live exercises and the swaps the player offers. Raise `MODEL` or `STILLS` in `live.ts` whenever those files change, or phones keep the old files.
 - `scripts/figure-model.mjs` shrinks the full model, and `npx tsx scripts/figure-stills.mts` draws the stills that show while it loads.
 
 ### Making an exercise live
@@ -80,12 +81,12 @@ In `src/features/exercises/figure`. One shared model, posed by short description
 3. Name equipment in `props`, as listed in `props.ts`. Closed hands use `G`, the middle of the grip, and the fingers close to fit.
 4. Run `npx vitest run tests/unit/figure.test.ts`. It checks every movement for reach, sliding feet, jumps, the floor, equipment going through the body, hands leaving what they hold, and the triangle limit. If a check is wrong for one movement, excuse only that one in `tests/unit/allow/`, with the reason.
 5. Look at it from the front, both sides and the back, at the start, middle and end. Equipment must never hide the working muscle.
-6. Add its id to `LIVE` in `live.ts`, then run `npx tsx scripts/figure-stills.mts` and `npx tsx scripts/figure-pictures.mts`.
+6. Add its id to `LIVE` in `live.ts`, then run `npx tsx scripts/figure-stills.mts <id>` and `npx tsx scripts/figure-pictures.mts --lists <id>`. If those pictures existed before, raise `STILLS` in `live.ts` and the `?v=` in `exercise-thumb.tsx`.
 
 Not supported: turning the hips sideways apart from the chest.
 
 ### Removing old strips later
-Each live exercise adds two stills of about 42 KB together. A strip is about 112 KB, and `keep-ready.tsx` still stores strips for live exercises because they are the fallback. Before a strip can go:
+Each live exercise adds two stills of about 42 KB together. A strip is about 112 KB, and every built-in exercise with a strip is live now, but `keep-ready.tsx` still stores the strips of planned exercises because they are the fallback. Before a strip can go:
 - `ExerciseThumb` and `ExerciseFigure` must stop finding the small and large pictures through the strip's address.
 - `setup-card.tsx` must stop naming the pull-up strip.
 - Its line in `prisma/data/media.json` and `CREDITS.md` must go, then seed again. `scripts/figures.mjs` reads the folder.

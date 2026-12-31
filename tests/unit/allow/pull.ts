@@ -1,4 +1,3 @@
 import type { Allowed } from "./rules";
 
-export const pull: Allowed = {
-};
+export const pull: Allowed = {};

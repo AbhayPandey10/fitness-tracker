@@ -16,9 +16,13 @@ export type Pose = {
   G?: P3; GR?: P3;
   /** Half the thickness of what is held, if it isn't a bar or handle (0.14). The fingers and thumb close to fit it. */
   thick?: number;
-  /** Which way the held thing runs, such as [1, 0, 0] for a bar. The hands turn square to it, and `pn` only says which side the palm is on. */
+  /** Which way the held thing runs, such as [1, 0, 0] for a bar. The hands turn square to it, and `pn` only says which side the palm is on. A right hand with its own `HR` ignores the left one's. */
   ax?: P3; axR?: P3;
   E?: P3; ER?: P3; pn?: P3; pnR?: P3; fd?: P3; fdR?: P3; open?: number; openR?: number;
+  /** 1 presses the hand level with a flat surface, thumb included. For open hands on the floor or a wall. */
+  flat?: number; flatR?: number;
+  /** Set between two poses, for hands placed by their wrists that keep their grip: roughly where it is, which the shoulder follows. Not for movements to use. */
+  aim?: P3; aimR?: P3;
   /** Feet: where, knee direction, pitch of the foot and of the toes. */
   F?: P3; FR?: P3;
   /** Where the ball of the foot is, instead of the ankle, so a heel can lift without the toes sliding. Needs `fp`. */
@@ -33,6 +37,8 @@ export type Paths = {
   hands?: Path; feet?: Path;
   /** How high a foot lifts while it moves from one place to another. */
   step?: number;
+  /** Lets a stepping right foot land early, such as 0.55 of the way, so it stands before it takes the weight. Not with `feet: "hinge"`. */
+  lead?: number;
   /** How far the hands curve out from their way halfway, such as a bar passing in front of the face. Mirrored to the right. */
   bow?: P3;
 };
@@ -73,6 +79,8 @@ const INSTEAD: Partial<Record<keyof Pose, keyof Pose>> = { GR: "HR", HR: "GR", B
 function read(pose: Pose, name: keyof Pose): number | P3 | undefined {
   const own = pose[name] as number | P3 | undefined;
   if (own !== undefined || !name.endsWith("R")) return own;
+  // A right hand placed on its own doesn't hold what the left one holds, so it doesn't turn to suit it.
+  if (name === "axR" && pose.HR !== undefined) return undefined;
   const instead = INSTEAD[name];
   if (instead && pose[instead] !== undefined) return undefined;
   if (name === "tpR" && pose.fpR !== undefined) return pose.fpR;
@@ -251,12 +259,13 @@ export class Rig {
     const pick = (name: "H" | "G" | "E" | "pn" | "fd" | "ax", other?: P3) => ((side === "L" ? pose[name] : (read(pose, `${name}R`) as P3 | undefined)) ?? (other && (side === "L" ? other : mirror(other))));
     const chest = rot.spine01!;
     const held = pick("G");
+    const aim = side === "L" ? pose.aim : pose.aimR;
     const target = v(held ?? pick("H", [2.9, 9, 0.4])!);
     put(n("clavicle")); rot[n("clavicle")] = chest.clone();
     put(n("shoulder01")); rot[n("shoulder01")] = chest.clone();
     put(n("upperarm01"));
     // The shoulder blade follows the arm, more the higher it goes.
-    const reach = target.clone().sub(pos[n("upperarm01")]!).applyQuaternion(chest.clone().invert()).normalize();
+    const reach = (aim ? v(aim) : target.clone()).sub(pos[n("upperarm01")]!).applyQuaternion(chest.clone().invert()).normalize();
     const follow = new Quaternion().setFromUnitVectors(limb.upperArm.clone().normalize(), reach);
     const lift = Math.max(0, Math.min(1, (reach.y + 0.75) / 1.6));
     rot[n("clavicle")] = chest.clone().multiply(between(follow, 0.06 + 0.14 * lift)); put(n("shoulder01"));
@@ -276,6 +285,7 @@ export class Rig {
       const out = bar.cross(point);
       return turn(limb.ahead, limb.palmOut, point, out.dot(facing) < 0 ? out.negate() : out);
     };
+    const shut = !!held || !!aim;
     const fist = this.fist(side, pose.thick ?? THICK);
     const toGrip = (hand: Quaternion) => fist.middle.clone().sub(limb.wrist).applyQuaternion(hand);
     let arm = bend(start, target, l1, l2, towards);
@@ -297,7 +307,16 @@ export class Rig {
     elbow[side] = pole;
     const inward = pole.clone().negate();
     const upper = turn(limb.upperArm, limb.flex, joint.clone().sub(start), inward);
-    rot[n("upperarm01")] = rot[n("shoulder01")]!.clone().slerp(upper, 0.72); rot[n("upperarm02")] = upper;
+    const blade = rot[n("shoulder01")]!;
+    const rel = blade.clone().invert().multiply(upper);
+    if (rel.w < 0) rel.set(-rel.x, -rel.y, -rel.z, -rel.w);
+    const long = limb.upperArm.clone().normalize();
+    const spin = ((2 * Math.atan2(rel.x * long.x + rel.y * long.y + rel.z * long.z, rel.w)) / RAD) * (side === "L" ? 1 : -1);
+    // With the elbows overhead the twist passes half a turn. Keep going the same way instead of snapping round. Nothing else turns the arm past 122.
+    if (spin > 128) rel.set(-rel.x, -rel.y, -rel.z, -rel.w);
+    const angle = 2 * Math.acos(Math.max(-1, Math.min(1, rel.w)));
+    rot[n("upperarm01")] = blade.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(rel.x, rel.y, rel.z).normalize(), angle * 0.72));
+    rot[n("upperarm02")] = upper;
     pos[n("upperarm02")] = start.clone().lerp(joint, this.head(n("upperarm02")).distanceTo(limb.shoulder) / l1);
     const along = end.clone().sub(joint);
     const fore = turn(limb.foreArm, limb.flex, along, inward);
@@ -311,21 +330,62 @@ export class Rig {
     pos[n("lowerarm02")] = joint.clone().lerp(end, 0.5); rot[n("lowerarm02")] = fore.clone().multiply(between(twist, 0.75));
     pos[n("wrist")] = end; rot[n("wrist")] = hand;
     const open = (side === "R" ? pose.openR : undefined) ?? pose.open ?? 0;
+    const flat = shut ? 0 : ((read(pose, side === "R" ? "flatR" : "flat") as number | undefined) ?? 0);
+    const out = limb.palmOut.clone().applyQuaternion(hand);
     const curl = limb.hand.clone().normalize().cross(limb.palmOut).normalize();
     for (const { name, parent, full } of this.fingers[side]) {
       put(name);
-      const closed = held ? fist.turns.get(name) : undefined;
+      const closed = shut ? fist.turns.get(name) : undefined;
       rot[name] = closed !== undefined ? between(closed, 1 - Math.max(0, open)).premultiply(hand) : full ? new Quaternion().setFromAxisAngle(curl, full * (1 - open) * RAD).premultiply(rot[parent]!) : rot[parent]!;
+      if (flat && name.startsWith("finger")) {
+        const way = this.byName.get(name)!.tail.clone().sub(this.head(name));
+        const now = way.applyQuaternion(rot[name]);
+        const level = square(now, out).multiplyScalar(now.length());
+        rot[name] = between(new Quaternion().setFromUnitVectors(now.clone().normalize(), level.normalize()), flat).multiply(rot[name]);
+      }
     }
     grip[side] = toGrip(hand).add(end);
     hold[side] = hand.clone().multiply(basis(limb.ahead.clone().cross(limb.palmOut), limb.ahead));
     palm[side] = end.clone().add(limb.palm.clone().sub(limb.wrist).applyQuaternion(hand));
   }
 
+  private ankle(pose: Pose, side: Side) {
+    const pick = (name: "F" | "B") => (side === "L" ? pose[name] : (read(pose, `${name}R`) as P3 | undefined));
+    const planted = pick("B");
+    if (!planted) return v(pick("F") ?? (side === "L" ? [1.3, 0.65, 0] : [-1.3, 0.65, 0]));
+    const out = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (side === "L" ? 1 : -1) * (pose.ft ?? 0) * RAD);
+    return v(planted).sub(this.rest[side].ball.clone().applyQuaternion(pitch((side === "R" ? pose.fpR : undefined) ?? pose.fp ?? 0).premultiply(out)));
+  }
+
+  /** Moves the hips round planted feet, so legs that are straight at both ends stay straight instead of buckling on the way. */
+  private pivot(pose: Pose, poses: [Pose, Pose], ends: readonly [Solved, Solved], t: number) {
+    if (!pose.p || !poses.every(({ p }) => p)) return;
+    const legs = (["L", "R"] as const).filter((side) => {
+      const [a, b] = poses.map((one) => { const ball = read(one, side === "L" ? "B" : "BR"); return v((ball ?? read(one, side === "L" ? "F" : "FR") ?? [1, 0, 0]) as P3); }) as [Vector3, Vector3];
+      return a.distanceTo(b) < 0.001 && ends.every(({ pos }) => {
+        const [hip, knee, foot] = ["upperleg01", "lowerleg01", "foot"].map((name) => pos[`${name}.${side}`]!) as [Vector3, Vector3, Vector3];
+        return knee.clone().sub(hip).angleTo(foot.clone().sub(knee)) < 40 * RAD;
+      });
+    });
+    if (!legs.length) return;
+    const hips = this.solve(pose, true).hip;
+    const move = new Vector3();
+    for (let i = 0; i < 2; i++) {
+      const step = new Vector3();
+      for (const side of legs) {
+        const [first, last] = ends.map(({ hip, pos }) => hip[side].distanceTo(pos[`foot.${side}`]!)) as [number, number];
+        const way = hips[side].clone().add(move).sub(this.ankle(pose, side));
+        step.add(way.setLength(mixNumber(first, last, t) - way.length()));
+      }
+      move.addScaledVector(step, 1 / legs.length);
+    }
+    pose.p = v(pose.p).add(move).toArray();
+  }
+
   private leg(pose: Pose, side: Side, { pos, rot, sole, hip, ball, knee: knees }: Solved, put: (name: string) => void, brief: boolean) {
     const limb = this.rest[side];
     const n = (name: string) => `${name}.${side}`;
-    const pick = (name: "F" | "B" | "K") => (side === "L" ? pose[name] : (read(pose, `${name}R`) as P3 | undefined));
+    const pick = (name: "K") => (side === "L" ? pose[name] : (read(pose, `${name}R`) as P3 | undefined));
     const ahead = new Vector3(0, 0, 1);
     put(n("pelvis")); rot[n("pelvis")] = rot.root!.clone(); put(n("upperleg01"));
     const start = pos[n("upperleg01")]!;
@@ -335,9 +395,8 @@ export class Rig {
     const own = side === "R" ? pose.fpR : undefined;
     const foot = own ?? pose.fp;
     const out = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (side === "L" ? 1 : -1) * (pose.ft ?? 0) * RAD);
-    const planted = pick("B");
-    const ankle = planted && v(planted).sub(limb.ball.clone().applyQuaternion(pitch(foot ?? 0).premultiply(out)));
-    const { joint, end, pole } = bend(start, ankle ?? v(pick("F") ?? (side === "L" ? [1.3, 0.65, 0] : [-1.3, 0.65, 0])), limb.thigh.length(), limb.shin.length(), knee ? v(knee) : ahead.clone().applyQuaternion(rot.root!));
+    const ankle = this.ankle(pose, side);
+    const { joint, end, pole } = bend(start, ankle, limb.thigh.length(), limb.shin.length(), knee ? v(knee) : ahead.clone().applyQuaternion(rot.root!));
     knees[side] = pole;
     const thigh = turn(limb.thigh, ahead, joint.clone().sub(start), pole);
     rot[n("upperleg01")] = rot.root!.clone().slerp(thigh, 0.78); rot[n("upperleg02")] = thigh;
@@ -362,7 +421,20 @@ export class Rig {
       const [x, y] = [read(a, name) ?? read(b, name)!, read(b, name) ?? read(a, name)!];
       out[name] = typeof x === "number" ? mixNumber(x, y as number, t) : WAYS.has(name) ? mixWay(v(x), v(y as P3), t).toArray() : x.map((value, i) => mixNumber(value, (y as P3)[i]!, t));
     }
+    // The hands are placed one by one below, which must not cut the right one off from what both hold.
+    const [x, y] = [read(a, "axR") ?? read(b, "axR"), read(b, "axR") ?? read(a, "axR")] as [P3?, P3?];
+    if (x && y && !out.axR) out.axR = mixWay(v(x), v(y), t).toArray();
     const pose = out as Pose;
+    let land = t;
+    if (paths.lead) {
+      const early = Math.min(1, t / paths.lead);
+      land = early * early * (3 - 2 * early);
+      for (const name of ["fpR", "tpR"] as const) {
+        const [from, to] = [read(a, name) ?? a[name === "fpR" ? "fp" : "tp"], read(b, name) ?? b[name === "fpR" ? "fp" : "tp"]] as [number?, number?];
+        if (from !== undefined && to !== undefined) pose[name] = mixNumber(from, to, land);
+      }
+    }
+    this.pivot(pose, [a, b], ends, t);
     const middle = this.solve(pose, true);
     if (paths.hands === "hinge") for (const side of ["L", "R"] as const) this.hinge(pose, [a, b], ends, middle, side, t, "arm");
     if (paths.feet === "hinge") for (const side of ["L", "R"] as const) this.hinge(pose, [a, b], ends, middle, side, t, "leg");
@@ -370,14 +442,15 @@ export class Rig {
       const [x, y] = [read(a, name), read(b, name)] as [P3?, P3?];
       const path = joint === "hip" ? paths.feet : paths.hands;
       if (!x || !y || path === "hinge" || v(x).distanceTo(v(y)) < 0.4) continue;
-      const curve = v(joint === "hip" ? [0, paths.step ?? 0, 0] : paths.bow ?? [0, 0, 0]).multiplyScalar(Math.sin(Math.PI * t));
+      const now = side === "R" && joint === "hip" ? land : t;
+      const curve = v(joint === "hip" ? [0, paths.step ?? 0, 0] : paths.bow ?? [0, 0, 0]).multiplyScalar(Math.sin(Math.PI * now));
       if (side === "R") curve.x *= -1;
-      if (path === "straight") { pose[name] = v(x).lerp(v(y), t).add(curve).toArray(); continue; }
+      if (path === "straight") { pose[name] = v(x).lerp(v(y), now).add(curve).toArray(); continue; }
       const from = v(x).sub(ends[0][joint][side]);
       const to = v(y).sub(ends[1][joint][side]);
-      const length = mixNumber(from.length(), to.length(), t);
-      const swing = from.normalize().applyQuaternion(between(new Quaternion().setFromUnitVectors(from.clone(), to.normalize()), t)).multiplyScalar(length).add(middle[joint][side]);
-      if (joint === "hip" && Math.abs(x[1] - y[1]) < 0.4) swing.y = mixNumber(x[1], y[1], t);
+      const length = mixNumber(from.length(), to.length(), now);
+      const swing = from.normalize().applyQuaternion(between(new Quaternion().setFromUnitVectors(from.clone(), to.normalize()), now)).multiplyScalar(length).add(middle[joint][side]);
+      if (joint === "hip" && Math.abs(x[1] - y[1]) < 0.4) swing.y = mixNumber(x[1], y[1], now);
       pose[name] = swing.add(curve).toArray();
     }
     return pose;
@@ -401,6 +474,12 @@ export class Rig {
     set(limb === "arm" ? "H" : "F", reach.clone().add(middle[joint][side]));
     set(limb === "arm" ? "E" : "K", pole);
     if (limb === "leg") { delete pose[side === "R" ? "BR" : "B"]; return; }
+    // The wrist is placed from here on, but the fingers stay closed.
+    // The right hand may share the left one's grip, which goes below, so give it its own first.
+    const other = side === "L" ? (read(pose, "GR") as P3 | undefined) : undefined;
+    if (other) pose.GR = other;
+    const grip = read(pose, side === "R" ? "GR" : "G") as P3 | undefined;
+    if (grip) pose[side === "R" ? "aimR" : "aim"] = grip;
     delete pose[side === "R" ? "GR" : "G"];
     // The palm keeps its place on the forearm, or turns evenly along it.
     const frames = [...parts.map((part) => basis(part.lower, part.axis)), basis(lower, axis)] as [Quaternion, Quaternion, Quaternion];
