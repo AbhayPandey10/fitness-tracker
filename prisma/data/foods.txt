@@ -1,0 +1,433 @@
+# Foods and ingredients. Nutrients are per 100 g, as weighed in the recipe.
+# id | name | kcal | protein | carbs (with fibre) | fat | fibre | origins | allergens | cost 1-3 | unit=grams | aliases | source
+# Numbers of fdc: rows are filled in by scripts/foods.mjs from USDA FoodData Central. est: rows are estimates with their basis.
+# Where a food has no record of its own, the closest one is used, such as caraway for carom seeds.
+# origins: what the usual version is really made from. They decide who may be offered it: vegetarian, vegan, no egg, no dairy.
+#   An origin always has its allergen too. Where versions differ, the name says which one to buy, such as "without egg" or
+#   "vegetarian" (for cheese: no animal rennet), and the origins describe that version.
+# allergens: contains it, or shop versions often do. Wider than the origins on purpose, to be careful with allergies: bread lists
+#   milk without a dairy origin because many loaves contain it, though the usual one is made without.
+
+# Grains, flours and pasta
+basmati-rice-dry | Basmati rice, dry | 365 | 7.1 | 80 | 0.7 | 1.3 | plant | - | 1 | - | white rice, chawal | fdc:169756
+white-rice-dry | White rice, medium grain, dry | 360 | 6.6 | 79.3 | 0.6 | 1.4 | plant | - | 1 | - | sona masoori, kolam rice | fdc:168879
+jasmine-rice-dry | Jasmine rice, dry | 365 | 7.1 | 80 | 0.7 | 1.3 | plant | - | 2 | - | thai rice | fdc:169756
+sushi-rice-dry | Sushi rice, dry | 360 | 6.6 | 79.3 | 0.6 | 1.4 | plant | - | 2 | - | short grain rice, sticky rice | fdc:168879
+arborio-rice-dry | Arborio rice, dry | 360 | 6.6 | 79.3 | 0.6 | 1.4 | plant | - | 2 | - | risotto rice | fdc:168879
+brown-rice-dry | Brown rice, dry | 367 | 7.5 | 76.3 | 3.2 | 3.6 | plant | - | 2 | - | wholegrain rice | fdc:169703
+idli-rice-dry | Idli rice, dry | 360 | 6.8 | 79.5 | 0.6 | 1.8 | plant | - | 1 | - | parboiled rice, dosa rice | est: parboiled and medium grain white rice (USDA)
+rice-cooked | White rice, cooked | 130 | 2.7 | 28.2 | 0.3 | 0.4 | plant | - | 1 | cup=160 | steamed rice, plain rice, chawal | fdc:169757
+brown-rice-cooked | Brown rice, cooked | 123 | 2.7 | 25.6 | 1 | 1.6 | plant | - | 2 | cup=195 | steamed brown rice | fdc:169704
+poha-dry | Poha (flattened rice), dry | 362 | 6.8 | 79 | 1 | 2 | plant | - | 1 | - | aval, beaten rice, rice flakes | est: flattened from parboiled white rice (USDA)
+puffed-rice | Puffed rice, plain | 402 | 6.3 | 89.8 | 0.5 | 1.7 | plant | - | 1 | - | murmura, kurmura, pori | fdc:173912
+rice-flour | Rice flour | 366 | 6 | 80.1 | 1.4 | 2.4 | plant | - | 1 | - | chawal ka atta | fdc:169714
+rice-noodles-dry | Rice noodles, dry | 364 | 6 | 80.2 | 0.6 | 1.6 | plant | - | 2 | - | pad thai noodles, rice sticks | fdc:169742
+rice-vermicelli-dry | Rice vermicelli, dry | 364 | 6 | 80.2 | 0.6 | 1.6 | plant | - | 2 | - | rice sevai, idiyappam | fdc:169742
+wheat-flour | Whole wheat flour (atta), dry | 340 | 13.2 | 72 | 2.5 | 10.7 | plant | gluten | 1 | - | atta, chapati flour, wholemeal flour | fdc:168893
+white-flour | White flour (maida), dry | 364 | 10.3 | 76.3 | 1 | 2.7 | plant | gluten | 1 | - | maida, all-purpose flour, plain flour | fdc:169761
+semolina-dry | Semolina (rava), dry | 360 | 12.7 | 72.8 | 1.1 | 3.9 | plant | gluten | 1 | - | rava, sooji, suji | fdc:168933
+wheat-vermicelli-dry | Wheat vermicelli, dry | 371 | 13 | 74.7 | 1.5 | 3.2 | plant | gluten | 1 | - | seviyan, semiya | fdc:168927
+broken-wheat-dry | Broken wheat (dalia), dry | 342 | 12.3 | 75.9 | 1.3 | 12.5 | plant | gluten | 1 | - | dalia, bulgur, cracked wheat, lapsi | fdc:170688
+bulgur-dry | Bulgur wheat, dry | 342 | 12.3 | 75.9 | 1.3 | 12.5 | plant | gluten | 2 | - | cracked wheat, burghul | fdc:170688
+couscous-dry | Couscous, dry | 376 | 12.8 | 77.4 | 0.6 | 5 | plant | gluten | 2 | - | cous cous | fdc:169699
+barley-dry | Pearl barley, dry | 352 | 9.9 | 77.7 | 1.2 | 15.6 | plant | gluten | 1 | - | jau | fdc:170284
+quinoa-dry | Quinoa, dry | 368 | 14.1 | 64.2 | 6.1 | 7 | plant | - | 3 | - | - | fdc:168874
+oats-dry | Rolled oats, dry | 379 | 13.2 | 67.7 | 6.5 | 10.1 | plant | gluten | 1 | - | porridge oats, oatmeal | fdc:173904
+ragi-flour | Ragi flour (finger millet), dry | 336 | 7.3 | 72 | 1.5 | 11.5 | plant | - | 1 | - | finger millet, nachni, ragi | est: finger millet from pearl millet and sorghum (USDA), with less fat
+bajra-flour | Bajra flour (pearl millet), dry | 363 | 11 | 68 | 5 | 9 | plant | - | 1 | - | pearl millet, bajra | est: whole millet (USDA) with a little more fat
+jowar-flour | Jowar flour (sorghum), dry | 359 | 8.4 | 76.6 | 3.3 | 6.6 | plant | - | 1 | - | sorghum, jowar, cholam | fdc:168943
+foxtail-millet-dry | Foxtail millet, dry | 378 | 11 | 72.9 | 4.2 | 8.5 | plant | - | 2 | - | thinai, kangni, millet | fdc:169702
+little-millet-dry | Little millet, dry | 378 | 11 | 72.9 | 4.2 | 8.5 | plant | - | 2 | - | samai, kutki, millet | fdc:169702
+buckwheat-flour | Buckwheat flour, dry | 335 | 12.6 | 70.6 | 3.1 | 10 | plant | - | 2 | - | kuttu ka atta | fdc:170687
+amaranth-grain-dry | Amaranth grain, dry | 371 | 13.6 | 65.3 | 7 | 6.7 | plant | - | 2 | - | rajgira | fdc:170682
+maize-flour | Maize flour (makki atta), dry | 361 | 6.9 | 76.9 | 3.9 | 7.3 | plant | - | 1 | - | makki, corn flour, cornmeal | fdc:170290
+masa-harina | Masa harina, dry | 363 | 8.5 | 76.6 | 3.7 | 6.4 | plant | - | 2 | - | corn masa flour | fdc:169749
+polenta-dry | Polenta, dry | 370 | 7.1 | 79.5 | 1.8 | 3.9 | plant | - | 2 | - | cornmeal, makki rava | fdc:168929
+cornflour | Cornflour (corn starch) | 381 | 0.3 | 91.3 | 0.1 | 0.9 | plant | - | 1 | - | corn starch, cornstarch | fdc:169698
+sabudana-dry | Sabudana (tapioca pearls), dry | 358 | 0.2 | 88.7 | 0 | 0.9 | plant | - | 1 | - | sago, tapioca, javvarisi | fdc:169717
+pasta-dry | Pasta, dry | 371 | 13 | 74.7 | 1.5 | 3.2 | plant | gluten | 1 | - | spaghetti, penne, macaroni, fusilli | fdc:168927
+wholewheat-pasta-dry | Wholewheat pasta, dry | 352 | 13.9 | 73.4 | 2.9 | 9.2 | plant | gluten | 2 | - | wholemeal spaghetti, wholegrain penne | fdc:169738
+pasta-cooked | Pasta, cooked | 158 | 5.8 | 30.9 | 0.9 | 1.8 | plant | gluten | 1 | cup=140 | spaghetti, macaroni | fdc:168928
+gnocchi | Potato gnocchi, ready-made, without egg | 156 | 3.9 | 34.1 | 0.3 | 2 | plant | gluten, egg, milk | 2 | - | - | est: boiled potato with about a quarter white flour (USDA)
+soba-noodles-dry | Soba noodles, dry | 336 | 14.4 | 74.6 | 0.7 | 4 | plant | gluten | 3 | - | buckwheat noodles | est: soba noodles (USDA), fibre from similar wheat noodles as the record has none
+udon-noodles-cooked | Udon noodles, cooked | 125 | 3.2 | 26.5 | 0.4 | 1.2 | plant | gluten | 2 | - | - | est: cooked wheat noodles (USDA soba and somen)
+egg-noodles-dry | Egg noodles, dry | 384 | 14.2 | 71.3 | 4.4 | 3.3 | plant, egg | gluten, egg | 2 | - | chow mein noodles | fdc:169755
+hakka-noodles-dry | Hakka noodles (no egg), dry | 371 | 13 | 74.7 | 1.5 | 3.2 | plant | gluten | 1 | - | wheat noodles, chow mein, ramen noodles | fdc:168927
+instant-noodles-dry | Instant noodles with vegetarian seasoning, dry | 440 | 9.5 | 62 | 17 | 2.5 | plant | gluten, soy, milk, egg, sesame, mustard | 1 | pack=70 | maggi, ramen | est: ramen noodle soup, dry (USDA)
+cornflakes | Cornflakes | 384 | 5.9 | 88 | 0.9 | 2.7 | plant | gluten | 2 | bowl=30 | breakfast cereal | fdc:174648
+muesli | Muesli, no added sugar | 370 | 11 | 66 | 7 | 9 | plant | gluten, tree_nut, milk, sesame, peanut, soy | 2 | bowl=50 | - | est: rolled oats with raisins and almonds (USDA)
+
+# Breads and ready breads
+bread-wholewheat | Wholewheat bread | 252 | 12.5 | 42.7 | 3.5 | 6 | plant | gluten, soy, milk | 1 | slice=32 | brown bread, wholemeal bread, toast | fdc:172688
+bread-white | White bread | 266 | 8.9 | 49.4 | 3.3 | 2.7 | plant | gluten, soy, milk | 1 | slice=28 | toast, sandwich bread | fdc:174924
+bread-multigrain | Multigrain bread | 265 | 13.4 | 43.3 | 4.2 | 7.4 | plant | gluten, soy, milk, sesame, tree_nut | 2 | slice=32 | seeded bread, granary bread, toast | fdc:168013
+sourdough-bread | Sourdough bread | 272 | 10.8 | 51.9 | 2.4 | 2.2 | plant | gluten | 3 | slice=50 | crusty bread, toast | fdc:172675
+rye-bread | Rye bread | 259 | 8.5 | 48.3 | 3.3 | 5.8 | plant | gluten, soy, milk | 2 | slice=32 | - | fdc:172684
+baguette | Baguette | 272 | 10.8 | 51.9 | 2.4 | 2.2 | plant | gluten | 2 | piece=60 | french bread, crusty bread, ciabatta | fdc:172675
+pav | Pav (soft bread roll) | 290 | 8.5 | 52 | 5 | 2.3 | plant | gluten, milk, soy, egg | 1 | pav=40 | dinner roll, bread roll | est: soft white rolls and bread (USDA)
+burger-bun | Burger bun, without egg | 279 | 9.8 | 50.1 | 3.9 | 1.8 | plant | gluten, milk, egg, soy, sesame | 2 | bun=55 | hamburger bun, bread roll | fdc:172796
+pita-wholewheat | Wholewheat pita | 262 | 9.8 | 55.9 | 1.7 | 6.1 | plant | gluten | 2 | pita=60 | pitta, flatbread | fdc:174916
+pita-white | White pita | 275 | 9.1 | 55.7 | 1.2 | 2.2 | plant | gluten | 2 | pita=60 | pitta, flatbread | fdc:172816
+naan | Naan, without egg | 291 | 9.6 | 50.4 | 5.7 | 2.2 | plant, dairy | gluten, milk, egg | 2 | naan=90 | flatbread | fdc:171845
+roti | Roti, cooked, no oil | 255 | 9.9 | 54 | 1.9 | 8 | plant | gluten | 1 | roti=40 | chapati, phulka | est: whole wheat flour (USDA) with about a quarter water left after cooking
+paratha | Plain paratha, cooked | 320 | 9.4 | 51.4 | 10.4 | 7.6 | plant, dairy | gluten, milk | 1 | paratha=70 | flatbread | est: whole wheat flour with ghee (USDA) and water left after cooking
+corn-tortilla | Corn tortilla | 218 | 5.7 | 44.6 | 2.9 | 6.3 | plant | - | 2 | tortilla=26 | taco | fdc:175036
+flour-tortilla | Wheat tortilla | 306 | 8.2 | 49.4 | 8 | 3.5 | plant | gluten | 2 | tortilla=50 | wrap, burrito | fdc:175037
+wholewheat-tortilla | Wholewheat tortilla | 310 | 9.8 | 45.9 | 9.8 | 9.8 | plant | gluten | 2 | tortilla=50 | wrap, wholemeal wrap, burrito | fdc:174081
+rice-paper | Rice paper, dry | 340 | 3 | 82 | 0.3 | 1 | plant | - | 2 | sheet=9 | spring roll wrapper | est: tapioca pearls and white rice flour (USDA)
+breadcrumbs | Breadcrumbs, dry | 395 | 13.4 | 72 | 5.3 | 4.5 | plant | gluten, milk, soy, sesame, egg | 1 | - | panko | fdc:174928
+bagel | Bagel, plain | 264 | 10.6 | 52.4 | 1.3 | 1.6 | plant | gluten, soy, sesame, egg | 2 | bagel=95 | - | fdc:174899
+english-muffin | English muffin | 227 | 8.9 | 44.2 | 1.7 | 3.5 | plant, dairy | gluten, milk, soy | 2 | muffin=57 | - | fdc:174994
+pizza-base | Pizza base, plain | 275 | 8.5 | 52 | 3.5 | 2.5 | plant | gluten, milk, soy | 2 | base=120 | pizza crust | est: white flour with oil (USDA) and water left after baking
+
+# Dals, beans and pulses
+toor-dal-dry | Toor dal, dry | 343 | 21.7 | 62.8 | 1.5 | 15 | plant | - | 1 | - | arhar dal, tuvar dal, pigeon peas | fdc:172436
+moong-dal-dry | Moong dal, split, dry | 346 | 24.5 | 61 | 1.2 | 9 | plant | - | 1 | - | mung dal, yellow dal, pasi paruppu | est: whole mung beans (USDA) less the fibre in the skins
+moong-whole-dry | Whole moong beans, dry | 347 | 23.9 | 62.6 | 1.2 | 16.3 | plant | - | 1 | - | green gram, mung beans, sabut moong | fdc:174256
+masoor-dal-dry | Masoor dal (red lentils), dry | 358 | 23.9 | 63.1 | 2.2 | 10.8 | plant | - | 1 | - | red lentils, pink lentils | fdc:174284
+brown-lentils-dry | Brown lentils, dry | 352 | 24.6 | 63.4 | 1.1 | 10.7 | plant | - | 1 | - | sabut masoor, green lentils | fdc:172420
+chana-dal-dry | Chana dal, dry | 362 | 21.5 | 62 | 5 | 14 | plant | - | 1 | - | split chickpeas, bengal gram | est: dry chickpeas (USDA), a little less fat
+urad-dal-dry | Urad dal, white, dry | 343 | 25 | 60 | 1.6 | 11 | plant | - | 1 | - | black gram, ulundu, urad | est: whole mungo beans (USDA) less the fibre in the skins
+urad-whole-dry | Whole black urad, dry | 341 | 25.2 | 59 | 1.6 | 18.3 | plant | - | 1 | - | sabut urad, black gram, black lentils | fdc:174259
+chickpeas-dry | Chickpeas, dry | 378 | 20.5 | 63 | 6 | 12.2 | plant | - | 1 | - | kabuli chana, chole, garbanzo | fdc:173756
+black-chana-dry | Black chickpeas (kala chana), dry | 365 | 20 | 62 | 5 | 16 | plant | - | 1 | - | kala chana, desi chickpeas, kondakadalai | est: dry chickpeas (USDA) with more fibre from the thicker skin
+rajma-dry | Kidney beans (rajma), dry | 333 | 23.6 | 60 | 0.8 | 24.9 | plant | - | 1 | - | rajma, red beans | fdc:175193
+black-beans-dry | Black beans, dry | 341 | 21.6 | 62.4 | 1.4 | 15.5 | plant | - | 2 | - | - | fdc:173734
+lobia-dry | Black-eyed peas (lobia), dry | 336 | 23.5 | 60 | 1.3 | 10.6 | plant | - | 1 | - | lobia, chawli, cowpeas, karamani | fdc:173758
+moth-beans-dry | Moth beans (matki), dry | 343 | 23 | 61.5 | 1.6 | 16 | plant | - | 1 | - | matki | est: mung and mothbeans (USDA)
+dried-peas-dry | Dried white peas (vatana), dry | 364 | 23.1 | 61.6 | 3.9 | 22.2 | plant | - | 1 | - | matar, vatana, split peas | fdc:172428
+chickpeas-cooked | Chickpeas, cooked or canned, drained | 164 | 8.9 | 27.4 | 2.6 | 7.6 | plant | - | 1 | - | chole, garbanzo, kabuli chana | fdc:173757
+kidney-beans-cooked | Kidney beans, cooked or canned, drained | 127 | 8.7 | 22.8 | 0.5 | 6.4 | plant | - | 1 | - | rajma, red beans | fdc:173740
+black-beans-cooked | Black beans, cooked or canned, drained | 132 | 8.9 | 23.7 | 0.5 | 8.7 | plant | - | 2 | - | - | fdc:173735
+white-beans-cooked | White beans, cooked or canned, drained | 139 | 9.7 | 25.1 | 0.4 | 6.3 | plant | - | 2 | - | cannellini, butter beans, haricot beans | fdc:175203
+pinto-beans-cooked | Pinto beans, cooked or canned, drained | 143 | 9 | 26.2 | 0.7 | 9 | plant | - | 2 | - | - | fdc:175200
+lentils-cooked | Lentils, cooked, drained | 116 | 9 | 20.1 | 0.4 | 7.9 | plant | - | 1 | - | brown lentils, green lentils, dal | fdc:172421
+black-eyed-peas-cooked | Black-eyed peas, cooked, drained | 116 | 7.7 | 20.8 | 0.5 | 6.5 | plant | - | 1 | - | lobia, cowpeas | fdc:173759
+broad-beans-cooked | Broad beans (fava), cooked | 110 | 7.6 | 19.7 | 0.4 | 5.4 | plant | - | 2 | - | fava beans, ful | fdc:173753
+besan | Besan (gram flour), dry | 387 | 22.4 | 57.8 | 6.7 | 10.8 | plant | - | 1 | - | chickpea flour, gram flour | fdc:174288
+sattu | Sattu (roasted gram flour) | 387 | 22.4 | 57.8 | 6.7 | 10.8 | plant | gluten | 1 | - | roasted chana flour | est: besan (USDA)
+roasted-chana | Roasted chana | 370 | 21 | 60 | 5.8 | 16 | plant | - | 1 | handful=30 | bhuna chana, roasted chickpeas, pottukadalai | est: dry chickpeas (USDA) after roasting
+moong-sprouts | Moong sprouts, raw | 30 | 3 | 5.9 | 0.2 | 1.8 | plant | - | 1 | - | bean sprouts, mung sprouts | fdc:169957
+hummus | Hummus | 237 | 7.8 | 15 | 17.8 | 5.5 | plant | sesame | 2 | - | houmous | fdc:174289
+baked-beans | Baked beans in tomato sauce, vegetarian | 94 | 4.8 | 21.1 | 0.4 | 4.1 | plant | mustard | 2 | - | - | fdc:175182
+papad | Papad, dry | 371 | 25.6 | 59.9 | 3.3 | 18.6 | plant | gluten | 1 | papad=12 | appalam, poppadom | fdc:168106
+
+# Soya and plant protein
+soya-chunks-dry | Soya chunks, dry | 327 | 51.5 | 33.9 | 1.2 | 17.5 | plant | soy | 1 | - | meal maker, nutrela, soy mince, soya granules | fdc:174275
+tofu-firm | Firm tofu | 83 | 10 | 1.2 | 5.3 | 1 | plant | soy | 2 | - | bean curd, soya paneer | fdc:174290
+tofu-silken | Silken tofu | 61 | 7.2 | 1.2 | 3.7 | 0.2 | plant | soy | 2 | - | soft tofu | fdc:172449
+tempeh | Tempeh | 192 | 20.3 | 7.6 | 10.8 | 5 | plant | soy, gluten | 3 | - | - | est: tempeh (USDA), fibre from cooked soya beans as the record has none
+edamame | Edamame, shelled | 121 | 11.9 | 8.9 | 5.2 | 5.2 | plant | soy | 3 | - | soy beans, soya beans | fdc:168411
+seitan | Seitan (wheat protein), ready to cook | 141 | 24 | 9 | 1.5 | 1 | plant | gluten, soy | 3 | - | wheat gluten | est: vital wheat gluten (USDA) hydrated to about a third
+whey-protein | Whey protein powder | 390 | 76 | 9 | 5.5 | 1 | dairy | milk, soy | 3 | scoop=30 | protein powder | est: whey protein concentrate, typical label values
+pea-protein | Pea protein powder | 385 | 80 | 4 | 5.5 | 1 | plant | soy | 3 | scoop=30 | plant protein powder, vegan protein | est: pea protein isolate, typical label values
+soy-protein | Soya protein powder | 335 | 88.3 | 0 | 3.4 | 0 | plant | soy | 2 | scoop=30 | plant protein powder | fdc:174276
+nutritional-yeast | Nutritional yeast | 375 | 48 | 38 | 4.5 | 20 | plant | - | 3 | tablespoon=5 | - | est: dried baker's yeast (USDA)
+
+# Dairy
+paneer | Paneer | 302 | 19 | 3.5 | 23.5 | 0 | dairy | milk | 2 | - | cottage cheese cubes, indian cheese | est: whole-milk ricotta and queso fresco (USDA), drained further
+paneer-low-fat | Low-fat paneer | 202 | 25 | 5 | 9 | 0 | dairy | milk | 2 | - | light paneer | est: part-skim ricotta (USDA), drained further
+milk-whole | Whole milk | 61 | 3.2 | 4.8 | 3.3 | 0 | dairy | milk | 1 | glass=250 | full cream milk, doodh | fdc:172217
+milk-toned | Toned milk (2 to 3% fat) | 55 | 3.3 | 4.8 | 2.5 | 0 | dairy | milk | 1 | glass=250 | semi-skimmed milk, cow milk, doodh | est: between 2% and whole milk (USDA)
+milk-skimmed | Skimmed milk | 35 | 3.4 | 4.9 | 0.2 | 0 | dairy | milk | 1 | glass=250 | fat free milk, double toned milk | fdc:173432
+curd | Curd (plain yoghurt) | 61 | 3.5 | 4.7 | 3.3 | 0 | dairy | milk | 1 | bowl=150 | dahi, yogurt, yoghurt | fdc:171284
+curd-low-fat | Low-fat curd (plain yoghurt) | 63 | 5.3 | 7 | 1.6 | 0 | dairy | milk | 1 | bowl=150 | dahi, yogurt, yoghurt | fdc:170886
+greek-yogurt | Greek yoghurt, plain, full fat | 97 | 9 | 4 | 5 | 0 | dairy | milk | 3 | bowl=150 | hung curd, strained yogurt | fdc:171304
+greek-yogurt-fat-free | Greek yoghurt, plain, fat free | 61 | 10.3 | 3.6 | 0.4 | 0 | dairy | milk | 3 | bowl=150 | hung curd, strained yogurt, skyr | fdc:330137
+buttermilk | Buttermilk (chaas), plain | 24 | 1.4 | 1.9 | 1.3 | 0 | dairy | milk | 1 | glass=250 | chaas, mor, majjige | est: whole-milk yoghurt (USDA) thinned with water
+cream | Cooking cream (25% fat) | 251 | 2.5 | 4 | 25 | 0 | dairy | milk | 2 | - | fresh cream, malai | est: light whipping cream (USDA), adjusted to 25% fat
+sour-cream | Sour cream | 198 | 2.4 | 4.6 | 19.4 | 0 | dairy | milk | 2 | - | soured cream | fdc:171257
+butter | Butter | 717 | 0.9 | 0.1 | 81.1 | 0 | dairy | milk | 2 | teaspoon=5 | makhan | fdc:173430
+ghee | Ghee | 900 | 0 | 0 | 100 | 0 | dairy | milk | 2 | teaspoon=5 | clarified butter | fdc:171314
+cheddar | Cheddar cheese, vegetarian | 403 | 22.9 | 3.4 | 33.3 | 0 | dairy | milk | 2 | slice=20 | cheese, processed cheese | fdc:173414
+mozzarella | Mozzarella, vegetarian | 299 | 22.2 | 2.4 | 22.1 | 0 | dairy | milk | 2 | - | pizza cheese | fdc:170845
+parmesan | Vegetarian hard cheese (Parmesan style) | 392 | 35.8 | 3.2 | 25 | 0 | dairy | milk | 3 | - | hard cheese | fdc:170848
+feta | Feta cheese, vegetarian | 265 | 14.2 | 3.9 | 21.5 | 0 | dairy | milk | 3 | - | - | fdc:173420
+halloumi | Halloumi, vegetarian | 320 | 22 | 2.5 | 24.7 | 0 | dairy | milk | 3 | - | grilling cheese | est: typical label values, close to whole-milk mozzarella (USDA)
+ricotta | Ricotta, vegetarian | 150 | 7.5 | 7.3 | 10.2 | 0 | dairy | milk | 2 | - | - | fdc:170851
+cottage-cheese | Cottage cheese, low fat | 81 | 10.5 | 4.8 | 2.3 | 0 | dairy | milk | 2 | - | - | fdc:172182
+cream-cheese | Cream cheese | 350 | 6.2 | 5.5 | 34.4 | 0 | dairy | milk | 2 | - | soft cheese | fdc:173418
+goat-cheese | Soft goat's cheese, vegetarian | 264 | 18.5 | 0 | 21.1 | 0 | dairy | milk | 3 | - | chevre | fdc:173435
+milk-powder | Skimmed milk powder | 362 | 36.2 | 52 | 0.8 | 0 | dairy | milk | 2 | - | dried milk | fdc:170877
+khoya | Khoya (reduced milk solids) | 419 | 22 | 27 | 24.8 | 0 | dairy | milk | 2 | - | mawa | est: whole dried milk (USDA) with about a fifth water
+
+# Plant milks and yoghurts
+soy-milk | Soya milk, unsweetened | 33 | 2.9 | 1.7 | 1.6 | 0.5 | plant | soy | 2 | glass=250 | soy milk | fdc:175215
+almond-milk | Almond milk, unsweetened | 15 | 0.4 | 1.3 | 1 | 0.2 | plant | tree_nut | 3 | glass=250 | - | fdc:174832
+oat-milk | Oat milk, unsweetened | 48 | 0.8 | 5.1 | 2.7 | 0 | plant | gluten | 3 | glass=250 | - | fdc:2257046
+coconut-milk | Coconut milk, canned | 197 | 2 | 2.8 | 21.3 | 0.5 | plant | - | 2 | - | thick coconut milk | est: canned coconut milk (USDA), fibre estimated as the record has none
+soy-yogurt | Soya yoghurt, plain, unsweetened | 55 | 4 | 3 | 2.8 | 0.8 | plant | soy | 3 | bowl=150 | vegan yogurt, vegan curd, plant yogurt | est: unsweetened soya milk (USDA) made slightly thicker
+coconut-water | Coconut water | 19 | 0.7 | 3.7 | 0.2 | 1.1 | plant | - | 2 | glass=250 | tender coconut water | fdc:170174
+
+# Eggs, meat, fish
+egg | Egg, whole, raw | 143 | 12.6 | 0.7 | 9.5 | 0 | egg | egg | 1 | egg=50 | eggs, anda | fdc:171287
+egg-boiled | Egg, boiled | 155 | 12.6 | 1.1 | 10.6 | 0 | egg | egg | 1 | egg=50 | eggs, hard-boiled egg, anda | fdc:173424
+egg-white | Egg white, raw | 52 | 10.9 | 0.7 | 0.2 | 0 | egg | egg | 1 | white=33 | egg whites | fdc:172183
+chicken-breast | Chicken breast, skinless, raw | 120 | 22.5 | 0 | 2.6 | 0 | meat | - | 2 | - | chicken | fdc:171077
+chicken-breast-cooked | Chicken breast, skinless, cooked | 165 | 31 | 0 | 3.6 | 0 | meat | - | 2 | - | chicken, grilled chicken | fdc:171477
+chicken-thigh | Chicken thigh, skinless, raw | 121 | 19.7 | 0 | 4.1 | 0 | meat | - | 2 | - | chicken | fdc:173627
+chicken-mince | Chicken mince, raw | 143 | 17.4 | 0 | 8.1 | 0 | meat | - | 2 | - | ground chicken, keema | fdc:171116
+turkey-mince | Turkey mince, lean, raw | 150 | 18.7 | 0 | 8.3 | 0 | meat | - | 3 | - | ground turkey, keema | fdc:172850
+turkey-breast | Turkey breast, skinless, raw | 114 | 23.7 | 0.1 | 1.5 | 0 | meat | - | 3 | - | turkey | fdc:171098
+goat-meat | Goat meat, raw | 109 | 20.6 | 0 | 2.3 | 0 | meat | - | 3 | - | mutton, gosht | fdc:175303
+lamb-leg | Lamb leg, lean, raw | 128 | 20.6 | 0 | 4.5 | 0 | meat | - | 3 | - | lamb, mutton, gosht | fdc:174313
+lamb-mince | Lamb mince, raw | 282 | 16.6 | 0 | 23.4 | 0 | meat | - | 3 | - | ground lamb, keema, mutton keema | fdc:174370
+beef-mince-lean | Beef mince, lean (10% fat), raw | 176 | 20 | 0 | 10 | 0 | meat | - | 3 | - | ground beef | fdc:174030
+beef-steak | Beef sirloin, lean, raw | 131 | 22.1 | 0 | 4.1 | 0 | meat | - | 3 | - | steak, sirloin | fdc:174055
+pork-loin | Pork loin, lean, raw | 109 | 21 | 0 | 2.2 | 0 | meat | - | 2 | - | pork | fdc:168249
+bacon | Bacon, raw | 393 | 13.7 | 0 | 37.1 | 0 | meat | - | 3 | rasher=28 | pork | fdc:168277
+ham | Ham, sliced | 164 | 16.6 | 3.6 | 8.8 | 1.3 | meat | milk, soy, gluten, mustard | 2 | slice=28 | pork | fdc:173864
+chicken-sausage | Chicken sausage, raw | 172 | 16 | 4 | 10.2 | 0.5 | meat | gluten, soy, milk, egg, mustard | 2 | sausage=60 | sausages | est: ground chicken (USDA) with crumb and seasoning
+salmon | Salmon, raw | 208 | 20.4 | 0 | 13.4 | 0 | fish | fish | 3 | - | - | fdc:175167
+smoked-salmon | Smoked salmon | 117 | 18.3 | 0 | 4.3 | 0 | fish | fish | 3 | - | lox | fdc:173687
+tuna-canned | Tuna, canned in water, drained | 86 | 19.4 | 0 | 1 | 0 | fish | fish, soy | 2 | tin=110 | - | fdc:173709
+cod | White fish (cod), raw | 82 | 17.8 | 0 | 0.7 | 0 | fish | fish | 3 | - | haddock, white fish | fdc:171955
+tilapia | Tilapia, raw | 96 | 20.1 | 0 | 1.7 | 0 | fish | fish | 2 | - | white fish, basa | fdc:175176
+rohu | Rohu (carp), raw | 127 | 17.8 | 0 | 5.6 | 0 | fish | fish | 2 | - | carp, river fish | fdc:171952
+pomfret | Pomfret, raw | 146 | 17.3 | 0 | 8 | 0 | fish | fish | 3 | - | butterfish | fdc:171951
+mackerel | Mackerel, raw | 158 | 20.1 | 0 | 7.9 | 0 | fish | fish | 2 | - | bangda, ayala | fdc:173672
+kingfish | Kingfish (surmai), raw | 105 | 20.3 | 0 | 2 | 0 | fish | fish | 3 | - | surmai, seer fish, vanjaram, king mackerel | fdc:175122
+sardines-canned | Sardines, canned in oil, drained | 208 | 24.6 | 0 | 11.5 | 0 | fish | fish | 2 | tin=90 | - | fdc:175139
+anchovies | Anchovies, canned in oil, drained | 210 | 28.9 | 0 | 9.7 | 0 | fish | fish | 3 | fillet=4 | - | fdc:174183
+prawns | Prawns, peeled, raw | 85 | 20.1 | 0 | 0.5 | 0 | shellfish | shellfish | 3 | - | shrimp, jhinga | fdc:175179
+squid | Squid, raw | 92 | 15.6 | 3.1 | 1.4 | 0 | shellfish | shellfish | 3 | - | calamari | fdc:174223
+mussels | Mussels, shelled, raw | 86 | 11.9 | 3.7 | 2.2 | 0 | shellfish | shellfish | 3 | - | - | fdc:174216
+crab | Crab meat, cooked | 83 | 17.9 | 0 | 0.7 | 0 | shellfish | shellfish | 3 | - | - | fdc:174205
+
+# Vegetables, raw unless named
+onion | Onion, raw | 40 | 1.1 | 9.3 | 0.1 | 1.7 | plant | - | 1 | onion=100 | pyaz, onions | fdc:170000
+spring-onion | Spring onion, raw | 32 | 1.8 | 7.3 | 0.2 | 2.6 | plant | - | 1 | stalk=15 | scallion, green onion | fdc:170005
+shallot | Shallots (small onions), raw | 72 | 2.5 | 16.8 | 0.1 | 3.2 | plant | - | 1 | shallot=20 | sambar onions, chinna vengayam | fdc:170499
+leek | Leek, raw | 61 | 1.5 | 14.2 | 0.3 | 1.8 | plant | - | 2 | - | - | fdc:169246
+garlic | Garlic, raw | 149 | 6.4 | 33.1 | 0.5 | 2.1 | plant | - | 1 | clove=4 | lehsun, lasun | fdc:169230
+ginger | Ginger, raw | 80 | 1.8 | 17.8 | 0.8 | 2 | plant | - | 1 | - | adrak | fdc:169231
+green-chilli | Green chilli, raw | 40 | 2 | 9.5 | 0.2 | 1.5 | plant | - | 1 | chilli=5 | hari mirch, chili, jalapeno | fdc:170497
+tomato | Tomato, raw | 18 | 0.9 | 3.9 | 0.2 | 1.2 | plant | - | 1 | tomato=100 | tamatar, tomatoes | fdc:170457
+cherry-tomato | Cherry tomatoes, raw | 18 | 0.9 | 3.9 | 0.2 | 1.2 | plant | - | 2 | - | tomatoes | fdc:170457
+tomato-canned | Chopped tomatoes, canned | 16 | 0.8 | 3.5 | 0.3 | 1.9 | plant | - | 1 | - | tinned tomatoes, passata | fdc:170051
+tomato-puree | Tomato puree, thin | 38 | 1.7 | 9 | 0.2 | 1.9 | plant | - | 1 | - | passata, tomato sauce | fdc:170460
+tomato-paste | Tomato paste, thick | 82 | 4.3 | 18.9 | 0.5 | 4.1 | plant | - | 1 | - | concentrated tomato puree | fdc:170459
+sun-dried-tomato | Sun-dried tomatoes in oil, drained | 213 | 5.1 | 23.3 | 14.1 | 5.8 | plant | - | 3 | - | - | fdc:169384
+potato | Potato, raw | 77 | 2.1 | 17.5 | 0.1 | 2.1 | plant | - | 1 | potato=150 | aloo, potatoes | fdc:170026
+potato-boiled | Potato, boiled, peeled | 86 | 1.7 | 20 | 0.1 | 1.8 | plant | - | 1 | potato=140 | aloo, potatoes | fdc:170440
+sweet-potato | Sweet potato, raw | 86 | 1.6 | 20.1 | 0.1 | 3 | plant | - | 1 | - | shakarkandi | fdc:168482
+carrot | Carrot, raw | 41 | 0.9 | 9.6 | 0.2 | 2.8 | plant | - | 1 | carrot=60 | gajar, carrots | fdc:170393
+beetroot | Beetroot, raw | 43 | 1.6 | 9.6 | 0.2 | 2.8 | plant | - | 1 | - | chukandar, beet | fdc:169145
+radish | White radish (mooli), raw | 18 | 0.6 | 4.1 | 0.1 | 1.6 | plant | - | 1 | - | mooli, daikon | fdc:168451
+red-radish | Red radish, raw | 16 | 0.7 | 3.4 | 0.1 | 1.6 | plant | - | 2 | - | radishes | fdc:169276
+turnip | Turnip, raw | 28 | 0.9 | 6.4 | 0.1 | 1.8 | plant | - | 1 | - | shalgam | fdc:170465
+spinach | Spinach, raw | 23 | 2.9 | 3.6 | 0.4 | 2.2 | plant | - | 1 | - | palak, keerai | fdc:168462
+fenugreek-leaves | Fenugreek leaves (methi), raw | 40 | 4.2 | 6 | 0.8 | 3.5 | plant | - | 1 | - | methi | est: spinach and turnip greens (USDA), with less water
+amaranth-leaves | Amaranth leaves, raw | 23 | 2.5 | 4 | 0.3 | 2.2 | plant | - | 1 | - | chaulai, keerai, thotakura | est: amaranth leaves (USDA) with fibre from similar greens
+mustard-greens | Mustard greens (sarson), raw | 27 | 2.9 | 4.7 | 0.4 | 3.2 | plant | mustard | 1 | - | sarson | fdc:169256
+drumstick | Drumstick (moringa pods), raw | 37 | 2.1 | 8.5 | 0.2 | 3.2 | plant | - | 1 | - | moringa, murungakkai, sahjan | fdc:170483
+kale | Kale, raw | 35 | 2.9 | 4.4 | 1.5 | 4.1 | plant | - | 3 | - | - | fdc:168421
+lettuce | Lettuce, raw | 17 | 1.2 | 3.3 | 0.3 | 2.1 | plant | - | 2 | - | salad leaves, romaine | fdc:169247
+rocket | Rocket, raw | 25 | 2.6 | 3.7 | 0.7 | 1.6 | plant | - | 3 | - | arugula | fdc:169387
+cabbage | Cabbage, raw | 25 | 1.3 | 5.8 | 0.1 | 2.5 | plant | - | 1 | - | patta gobi | fdc:169975
+red-cabbage | Red cabbage, raw | 31 | 1.4 | 7.4 | 0.2 | 2.1 | plant | - | 2 | - | - | fdc:169977
+pak-choi | Pak choi, raw | 13 | 1.5 | 2.2 | 0.2 | 1 | plant | - | 2 | - | bok choy | fdc:170390
+napa-cabbage | Chinese cabbage, raw | 16 | 1.2 | 3.2 | 0.2 | 1.2 | plant | - | 2 | - | napa cabbage | fdc:169979
+cauliflower | Cauliflower, raw | 25 | 1.9 | 5 | 0.3 | 2 | plant | - | 1 | - | gobi, phool gobi | fdc:169986
+broccoli | Broccoli, raw | 34 | 2.8 | 6.6 | 0.4 | 2.6 | plant | - | 2 | - | - | fdc:170379
+green-beans | Green beans, raw | 31 | 1.8 | 7 | 0.2 | 2.7 | plant | - | 1 | - | french beans | fdc:169961
+cluster-beans | Cluster beans (gavar), raw | 35 | 2.5 | 7.5 | 0.2 | 3.3 | plant | - | 1 | - | gavar, guar, kothavarangai | est: raw green beans (USDA), slightly more protein and fibre
+green-peas | Green peas, raw or frozen | 81 | 5.4 | 14.5 | 0.4 | 5.7 | plant | - | 1 | - | matar, peas | fdc:170419
+sweetcorn | Sweetcorn kernels | 88 | 3 | 20.7 | 0.8 | 2.1 | plant | - | 1 | - | corn, makai | fdc:168398
+bell-pepper | Green pepper (capsicum), raw | 20 | 0.9 | 4.6 | 0.2 | 1.7 | plant | - | 1 | pepper=120 | capsicum, shimla mirch, bell pepper | fdc:170427
+red-pepper | Red pepper, raw | 26 | 1 | 6 | 0.3 | 2.1 | plant | - | 2 | pepper=120 | capsicum, bell pepper | fdc:170108
+aubergine | Aubergine (brinjal), raw | 25 | 1 | 5.9 | 0.2 | 3 | plant | - | 1 | - | baingan, brinjal, eggplant | fdc:169228
+okra | Okra (bhindi), raw | 33 | 1.9 | 7.5 | 0.2 | 3.2 | plant | - | 1 | - | bhindi, ladies finger, vendakkai | fdc:169260
+bottle-gourd | Bottle gourd (lauki), raw | 14 | 0.6 | 3.4 | 0 | 0.5 | plant | - | 1 | - | lauki, dudhi, sorakkai | fdc:169232
+ridge-gourd | Ridge gourd (turai), raw | 20 | 1.2 | 4.4 | 0.2 | 1.1 | plant | - | 1 | - | turai, tori, peerkangai | fdc:168414
+bitter-gourd | Bitter gourd (karela), raw | 17 | 1 | 3.7 | 0.2 | 2.8 | plant | - | 1 | - | karela, pavakkai | fdc:168393
+ash-gourd | Ash gourd, raw | 13 | 0.4 | 3 | 0.2 | 2.9 | plant | - | 1 | - | petha, poosanikai, white pumpkin | fdc:170069
+pumpkin | Pumpkin, raw | 26 | 1 | 6.5 | 0.1 | 0.5 | plant | - | 1 | - | kaddu, parangikai | fdc:168448
+butternut-squash | Butternut squash, raw | 45 | 1 | 11.7 | 0.1 | 2 | plant | - | 2 | - | - | fdc:169295
+courgette | Courgette, raw | 17 | 1.2 | 3.1 | 0.3 | 1 | plant | - | 2 | - | zucchini | fdc:169291
+cucumber | Cucumber, raw | 15 | 0.7 | 3.6 | 0.1 | 0.5 | plant | - | 1 | cucumber=200 | kheera | fdc:168409
+celery | Celery, raw | 14 | 0.7 | 3 | 0.2 | 1.6 | plant | - | 2 | stick=40 | - | fdc:169988
+fennel-bulb | Fennel bulb, raw | 31 | 1.2 | 7.3 | 0.2 | 3.1 | plant | - | 3 | - | - | fdc:169385
+asparagus | Asparagus, raw | 20 | 2.2 | 3.9 | 0.1 | 2.1 | plant | - | 3 | - | - | fdc:168389
+mushroom | Button mushrooms, raw | 22 | 3.1 | 3.3 | 0.3 | 1 | plant | - | 2 | - | mushrooms, khumb | fdc:169251
+shiitake | Shiitake mushrooms, raw | 34 | 2.2 | 6.8 | 0.5 | 2.5 | plant | - | 3 | - | mushrooms | fdc:169242
+bamboo-shoots | Bamboo shoots, canned, drained | 19 | 1.7 | 3.2 | 0.4 | 1.4 | plant | - | 2 | - | - | fdc:169212
+avocado | Avocado | 160 | 2 | 8.5 | 14.7 | 6.7 | plant | - | 3 | avocado=150 | guacamole | fdc:171705
+plantain | Raw plantain (green banana), raw | 152 | 1.3 | 36.7 | 0.1 | 2.2 | plant | - | 1 | - | vazhakkai, kaccha kela | fdc:168215
+yam | Yam (suran), raw | 118 | 1.5 | 27.9 | 0.2 | 4.1 | plant | - | 1 | - | suran, senai, elephant yam | fdc:170071
+colocasia | Colocasia root (arbi), raw | 112 | 1.5 | 26.5 | 0.2 | 4.1 | plant | - | 1 | - | arbi, taro, seppankizhangu | fdc:169308
+jackfruit-raw | Young jackfruit, canned or raw | 45 | 2 | 9.5 | 0.3 | 4.5 | plant | - | 2 | - | kathal | est: raw jackfruit (USDA) before its sugars develop
+nori | Nori seaweed, dry | 306 | 36 | 46 | 2 | 32 | plant | shellfish, fish | 3 | sheet=3 | seaweed | est: raw laver (USDA) dried, with fibre typical of seaweed
+kimchi | Kimchi, with fish sauce | 15 | 1.1 | 2.4 | 0.5 | 1.6 | plant, fish, shellfish | fish, shellfish, soy, gluten | 3 | - | - | fdc:170392
+kimchi-vegan | Kimchi without fish | 15 | 1.1 | 2.4 | 0.5 | 1.6 | plant | soy, gluten | 3 | - | kimchi | fdc:170392
+
+# Herbs and flavourings
+coriander-leaves | Coriander leaves, raw | 23 | 2.1 | 3.7 | 0.5 | 2.8 | plant | - | 1 | - | dhania, cilantro | fdc:169997
+mint-leaves | Mint leaves, raw | 44 | 3.3 | 8.4 | 0.7 | 6.8 | plant | - | 1 | - | pudina | fdc:173475
+curry-leaves | Curry leaves, raw | 105 | 6.1 | 18.7 | 1 | 6.4 | plant | - | 1 | - | kadi patta, karuveppilai | est: similar fresh herbs such as thyme and mint (USDA)
+parsley | Parsley, raw | 36 | 3 | 6.3 | 0.8 | 3.3 | plant | - | 2 | - | - | fdc:170416
+basil | Basil, raw | 23 | 3.2 | 2.7 | 0.6 | 1.6 | plant | - | 2 | - | - | fdc:172232
+dill | Dill, raw | 43 | 3.5 | 7 | 1.1 | 2.1 | plant | - | 2 | - | - | fdc:172233
+lemongrass | Lemongrass, raw | 99 | 1.8 | 25.3 | 0.5 | 4 | plant | - | 3 | stalk=15 | - | est: lemongrass (USDA), fibre estimated as the record has none
+lemon-juice | Lemon or lime juice | 22 | 0.4 | 6.9 | 0.2 | 0.3 | plant | - | 1 | - | nimbu, lime juice | fdc:167747
+tamarind | Tamarind pulp | 239 | 2.8 | 62.5 | 0.6 | 5.1 | plant | - | 1 | - | imli, puli | fdc:167763
+kokum | Kokum, dried | 280 | 2 | 68 | 1.5 | 10 | plant | - | 2 | piece=2 | aamsul | est: tamarind pulp (USDA) on a drier basis
+
+# Spices and seasonings
+turmeric | Turmeric powder | 312 | 9.7 | 67.1 | 3.3 | 22.7 | plant | - | 1 | teaspoon=3 | haldi | fdc:172231
+cumin-seeds | Cumin seeds | 375 | 17.8 | 44.2 | 22.3 | 10.5 | plant | - | 1 | teaspoon=2 | jeera, ground cumin, cumin powder | fdc:170923
+mustard-seeds | Mustard seeds | 508 | 26.1 | 28.1 | 36.2 | 12.2 | plant | mustard | 1 | teaspoon=3 | rai, sarson, kadugu | fdc:170929
+coriander-powder | Coriander powder | 298 | 12.4 | 55 | 17.8 | 41.9 | plant | - | 1 | teaspoon=2 | dhania powder, coriander seeds | fdc:170922
+chilli-powder | Red chilli powder | 318 | 12 | 56.6 | 17.3 | 27.2 | plant | - | 1 | teaspoon=3 | lal mirch, chili powder, cayenne | fdc:170932
+dried-red-chilli | Dried red chilli | 324 | 10.6 | 69.9 | 5.8 | 28.7 | plant | - | 1 | chilli=1 | sukhi mirch, chili | fdc:168570
+chilli-flakes | Chilli flakes | 318 | 12 | 56.6 | 17.3 | 27.2 | plant | - | 1 | - | chili flakes, red pepper flakes, gochugaru | fdc:170932
+paprika | Paprika | 282 | 14.1 | 54 | 12.9 | 34.9 | plant | - | 2 | teaspoon=2 | smoked paprika, kashmiri chilli | fdc:171329
+garam-masala | Garam masala | 309 | 12.4 | 57.5 | 14 | 29.3 | plant | mustard | 1 | teaspoon=2 | spice mix | est: mix of cumin, coriander, pepper, cardamom and cinnamon (USDA)
+sambar-powder | Sambar powder | 326 | 15.4 | 58.9 | 11.7 | 28.4 | plant | mustard, gluten | 1 | teaspoon=3 | sambar masala, spice mix | est: mix of coriander, chilli, dals and fenugreek (USDA)
+rasam-powder | Rasam powder | 309 | 12.7 | 57.6 | 13.4 | 29.7 | plant | mustard, gluten | 1 | teaspoon=3 | spice mix | est: mix of coriander, pepper, cumin and chilli (USDA)
+chole-masala | Chole masala | 322 | 11.4 | 57.9 | 15.3 | 26.1 | plant | mustard, gluten | 1 | teaspoon=3 | chana masala, spice mix | est: mix of coriander, cumin, chilli and dried mango (USDA)
+pav-bhaji-masala | Pav bhaji masala | 322 | 11.4 | 57.9 | 15.3 | 26.1 | plant | mustard, gluten | 1 | teaspoon=3 | spice mix | est: mix of coriander, cumin, chilli and dried mango (USDA)
+chaat-masala | Chaat masala | 228 | 6.9 | 41.9 | 7.3 | 7.9 | plant | mustard, gluten | 1 | teaspoon=2 | spice mix | est: mix of cumin, dried mango and about a third salt (USDA)
+curry-powder | Curry powder | 325 | 14.3 | 55.8 | 14 | 53.2 | plant | mustard, gluten | 1 | teaspoon=2 | spice mix | fdc:170924
+asafoetida | Asafoetida (hing) | 330 | 5 | 75 | 1 | 4 | plant | gluten | 1 | pinch=0.2 | hing, perungayam | est: compounded hing, mostly wheat flour (USDA)
+fenugreek-seeds | Fenugreek seeds | 323 | 23 | 58.4 | 6.4 | 24.6 | plant | - | 1 | teaspoon=4 | methi dana, vendhayam | fdc:171324
+kasuri-methi | Dried fenugreek leaves (kasuri methi) | 290 | 25 | 48 | 5 | 27 | plant | - | 1 | teaspoon=1 | kasuri methi | est: dried parsley and coriander leaf (USDA)
+fennel-seeds | Fennel seeds | 345 | 15.8 | 52.3 | 14.9 | 39.8 | plant | - | 1 | teaspoon=2 | saunf | fdc:171323
+carom-seeds | Carom seeds (ajwain) | 333 | 19.8 | 49.9 | 14.6 | 38 | plant | - | 1 | teaspoon=2 | ajwain, omam | fdc:170918
+amchur | Dried mango powder (amchur) | 319 | 2.5 | 78.5 | 1.2 | 9 | plant | - | 1 | teaspoon=2 | amchoor | est: dried mango (USDA), unsweetened
+black-pepper | Black pepper | 251 | 10.4 | 64 | 3.3 | 25.3 | plant | - | 1 | teaspoon=2 | kali mirch | fdc:170931
+cardamom | Cardamom | 311 | 10.8 | 68.5 | 6.7 | 28 | plant | - | 2 | pod=0.2 | elaichi | fdc:170919
+cinnamon | Cinnamon | 247 | 4 | 80.6 | 1.2 | 53.1 | plant | - | 1 | teaspoon=2.5 | dalchini | fdc:171320
+cloves | Cloves | 274 | 6 | 65.5 | 13 | 33.9 | plant | - | 1 | clove=0.1 | laung | fdc:171321
+bay-leaf | Bay leaf | 313 | 7.6 | 75 | 8.4 | 26.3 | plant | - | 1 | leaf=0.2 | tej patta | fdc:170917
+oregano | Oregano, dried | 265 | 9 | 68.9 | 4.3 | 42.5 | plant | - | 1 | teaspoon=1 | mixed herbs, italian herbs | fdc:171328
+thyme | Thyme, dried | 276 | 9.1 | 63.9 | 7.4 | 37 | plant | - | 1 | teaspoon=1 | - | fdc:170938
+rosemary | Rosemary, dried | 331 | 4.9 | 64.1 | 15.2 | 42.6 | plant | - | 1 | teaspoon=1 | - | fdc:171333
+sumac | Sumac | 330 | 5 | 70 | 9 | 30 | plant | sesame | 3 | teaspoon=3 | - | est: ground dried fruit spices (USDA), uncertain
+zaatar | Za'atar | 335 | 10.7 | 46.6 | 18.6 | 27.1 | plant | sesame, gluten | 3 | teaspoon=3 | - | est: mix of dried thyme, oregano and sesame (USDA)
+saffron | Saffron | 310 | 11.4 | 65.4 | 5.9 | 3.9 | plant | - | 3 | pinch=0.1 | kesar | fdc:170934
+salt | Salt | 0 | 0 | 0 | 0 | 0 | - | - | 1 | teaspoon=6 | namak | fdc:173468
+water | Water | 0 | 0 | 0 | 0 | 0 | - | - | 1 | cup=240 | pani | fdc:175103
+
+# Sauces and condiments
+soy-sauce | Soy sauce | 53 | 8.1 | 4.9 | 0.6 | 0.8 | plant | soy, gluten | 2 | tablespoon=16 | soya sauce | fdc:174277
+tamari | Tamari, gluten-free | 60 | 10.5 | 5.6 | 0.1 | 0.8 | plant | soy | 3 | tablespoon=16 | gluten-free soy sauce | fdc:174278
+fish-sauce | Fish sauce | 35 | 5.1 | 3.6 | 0 | 0 | fish | fish | 2 | tablespoon=16 | - | fdc:174531
+oyster-sauce | Oyster sauce | 51 | 1.4 | 10.9 | 0.3 | 0.3 | shellfish, plant | shellfish, soy, gluten | 2 | tablespoon=16 | - | fdc:174529
+hoisin-sauce | Hoisin sauce | 220 | 3.3 | 44.1 | 3.4 | 2.8 | plant | soy, gluten, sesame | 2 | tablespoon=16 | - | fdc:172886
+miso | Miso paste, without fish stock | 198 | 12.8 | 25.4 | 6 | 5.4 | plant | soy, gluten, fish | 3 | tablespoon=17 | - | fdc:172442
+gochujang | Gochujang (Korean chilli paste) | 208 | 5 | 43 | 2 | 3.5 | plant | soy, gluten | 3 | tablespoon=18 | korean chili paste | est: miso with rice syrup and chilli (USDA)
+sriracha | Hot chilli sauce | 93 | 1.9 | 19.2 | 0.9 | 2.2 | plant | - | 2 | teaspoon=5 | sriracha, chili sauce | fdc:171186
+thai-curry-paste | Thai curry paste, with shrimp | 110 | 3 | 17 | 4 | 6 | plant, shellfish, fish | shellfish, fish, soy | 3 | tablespoon=18 | red curry paste, green curry paste | est: fresh chilli, shallot, garlic and oil (USDA)
+thai-curry-paste-vegan | Thai curry paste without shrimp or fish | 110 | 2.5 | 17.5 | 4 | 6 | plant | soy | 3 | tablespoon=18 | red curry paste, green curry paste | est: fresh chilli, shallot, garlic and oil (USDA)
+rice-vinegar | Rice vinegar | 18 | 0 | 4 | 0 | 0 | plant | - | 2 | tablespoon=15 | vinegar | est: cider vinegar (USDA)
+vinegar | Wine or cider vinegar | 21 | 0 | 0.9 | 0 | 0 | plant | - | 1 | tablespoon=15 | white vinegar | fdc:173469
+balsamic-vinegar | Balsamic vinegar | 88 | 0.5 | 17 | 0 | 0 | plant | - | 3 | tablespoon=16 | vinegar | fdc:172241
+ketchup | Tomato ketchup | 101 | 1 | 27.4 | 0.1 | 0.3 | plant | - | 1 | tablespoon=17 | tomato sauce | fdc:168556
+salsa | Tomato salsa | 29 | 1.5 | 6.6 | 0.2 | 1.9 | plant | - | 2 | - | - | fdc:174524
+mayonnaise | Mayonnaise | 680 | 1 | 0.6 | 74.9 | 0 | plant, egg | egg, mustard, soy | 2 | tablespoon=14 | mayo | fdc:171009
+mayonnaise-eggless | Eggless mayonnaise | 390 | 1 | 10 | 38.5 | 0 | plant, dairy | milk, soy, mustard | 2 | tablespoon=14 | mayo, veg mayo | est: light and regular mayonnaise (USDA), typical label values
+dijon-mustard | Mustard, prepared | 60 | 3.7 | 5.8 | 3.3 | 4 | plant | mustard | 2 | teaspoon=5 | dijon, english mustard | fdc:172234
+pesto | Basil pesto, vegetarian | 418 | 9.8 | 10.1 | 37.6 | 1.8 | plant, dairy | milk, tree_nut | 3 | tablespoon=15 | green pesto | fdc:171579
+marinara-sauce | Tomato pasta sauce | 50 | 1.4 | 7.4 | 1.6 | 1.8 | plant | - | 2 | - | marinara, arrabbiata | fdc:171192
+harissa | Harissa paste | 95 | 3 | 12 | 4.5 | 5 | plant | - | 3 | teaspoon=5 | chili paste | est: hot peppers, garlic and oil (USDA)
+vegetable-stock-cube | Vegetable stock cube | 230 | 11 | 30 | 8 | 2 | plant | gluten, soy, milk, egg, mustard | 1 | cube=10 | bouillon, vegetable stock | est: vegetable bouillon cube (USDA)
+chicken-stock-cube | Chicken stock cube | 198 | 14.6 | 23.5 | 4.7 | 0 | meat | gluten, soy, milk, egg, mustard | 1 | cube=10 | bouillon, chicken stock | fdc:171563
+mango-pickle | Indian mango pickle | 190 | 2 | 10 | 16.5 | 4 | plant | mustard, gluten | 1 | teaspoon=8 | achar, aam ka achar | est: raw mango in oil and spices (USDA)
+olives | Olives, drained | 116 | 0.8 | 6 | 10.9 | 1.6 | plant | - | 2 | olive=4 | black olives, green olives | fdc:169094
+capers | Capers, drained | 23 | 2.4 | 4.9 | 0.9 | 3.2 | plant | - | 3 | - | - | fdc:172238
+gherkins | Pickled gherkins | 12 | 0.5 | 2.4 | 0.3 | 1 | plant | mustard | 2 | gherkin=30 | pickles, dill pickle | fdc:168558
+
+# Oils and fats
+oil | Cooking oil (sunflower) | 884 | 0 | 0 | 100 | 0 | plant | - | 1 | teaspoon=5 | vegetable oil, sunflower oil | fdc:171025
+olive-oil | Olive oil | 884 | 0 | 0 | 100 | 0 | plant | - | 3 | teaspoon=5 | - | fdc:171413
+mustard-oil | Mustard oil | 884 | 0 | 0 | 100 | 0 | plant | mustard | 1 | teaspoon=5 | sarson ka tel | fdc:172337
+sesame-oil | Sesame oil | 884 | 0 | 0 | 100 | 0 | plant | sesame | 2 | teaspoon=5 | gingelly oil, til oil, nallennai | fdc:171016
+coconut-oil | Coconut oil | 892 | 0 | 0 | 99.1 | 0 | plant | - | 2 | teaspoon=5 | - | fdc:171412
+peanut-oil | Groundnut oil | 884 | 0 | 0 | 100 | 0 | plant | peanut | 1 | teaspoon=5 | peanut oil | fdc:171410
+vegan-butter | Vegan spread, dairy-free | 533 | 0.2 | 0.9 | 59.8 | 0 | plant | soy | 2 | teaspoon=5 | margarine, dairy-free butter | fdc:172350
+
+# Nuts, seeds, coconut
+almonds | Almonds | 579 | 21.2 | 21.6 | 49.9 | 12.5 | plant | tree_nut | 3 | almond=1.2 | badam | fdc:170567
+cashews | Cashews | 553 | 18.2 | 30.2 | 43.9 | 3.3 | plant | tree_nut | 3 | cashew=1.6 | kaju | fdc:170162
+walnuts | Walnuts | 654 | 15.2 | 13.7 | 65.2 | 6.7 | plant | tree_nut | 3 | half=2 | akhrot | fdc:170187
+pistachios | Pistachios, shelled | 560 | 20.2 | 27.2 | 45.3 | 10.6 | plant | tree_nut | 3 | - | pista | fdc:170184
+hazelnuts | Hazelnuts | 628 | 15 | 16.7 | 60.8 | 9.7 | plant | tree_nut | 3 | - | - | fdc:170581
+pine-nuts | Pine nuts | 673 | 13.7 | 13.1 | 68.4 | 3.7 | plant | tree_nut | 3 | - | chilgoza | fdc:170591
+mixed-nuts | Mixed nuts | 588 | 20.1 | 20.4 | 52.1 | 7.8 | plant | tree_nut, peanut | 3 | handful=30 | dry fruits | est: equal parts almonds, cashews, walnuts and peanuts (USDA)
+peanuts | Peanuts, raw or roasted | 567 | 25.8 | 16.1 | 49.2 | 8.5 | plant | peanut | 1 | handful=30 | groundnuts, moongphali | fdc:172430
+peanut-butter | Peanut butter | 598 | 22.2 | 22.3 | 51.4 | 5 | plant | peanut | 2 | tablespoon=16 | - | fdc:172470
+almond-butter | Almond butter | 614 | 21 | 18.8 | 55.5 | 10.3 | plant | tree_nut | 3 | tablespoon=16 | - | fdc:168588
+tahini | Tahini | 595 | 17 | 21.2 | 53.8 | 9.3 | plant | sesame | 2 | tablespoon=15 | sesame paste | fdc:170189
+sesame-seeds | Sesame seeds | 573 | 17.7 | 23.5 | 49.7 | 11.8 | plant | sesame | 1 | teaspoon=3 | til, ellu | fdc:170150
+chia-seeds | Chia seeds | 486 | 16.5 | 42.1 | 30.7 | 34.4 | plant | - | 3 | tablespoon=12 | - | fdc:170554
+flaxseed | Flaxseed | 534 | 18.3 | 28.9 | 42.2 | 27.3 | plant | - | 1 | tablespoon=10 | alsi, linseed | fdc:169414
+pumpkin-seeds | Pumpkin seeds | 559 | 30.2 | 10.7 | 49.1 | 6 | plant | - | 3 | tablespoon=10 | pepitas | fdc:170556
+sunflower-seeds | Sunflower seeds | 584 | 20.8 | 20 | 51.5 | 8.6 | plant | - | 2 | tablespoon=10 | - | fdc:170562
+poppy-seeds | Poppy seeds | 525 | 18 | 28.1 | 41.6 | 19.5 | plant | - | 2 | teaspoon=3 | khus khus, posto | fdc:171330
+coconut-fresh | Fresh coconut, grated | 354 | 3.3 | 15.2 | 33.5 | 9 | plant | - | 1 | - | nariyal, thengai | fdc:170169
+coconut-dried | Desiccated coconut, unsweetened | 660 | 6.9 | 23.7 | 64.5 | 16.3 | plant | - | 1 | - | copra, dry coconut | fdc:170170
+makhana | Makhana (fox nuts), dry | 345 | 10 | 77 | 0.3 | 7.5 | plant | - | 3 | bowl=25 | fox nuts, lotus seeds, phool makhana | est: dried lotus seeds (USDA) adjusted to popped fox nuts
+
+# Fruit
+banana | Banana | 89 | 1.1 | 22.8 | 0.3 | 2.6 | plant | - | 1 | banana=120 | kela | fdc:173944
+apple | Apple | 52 | 0.3 | 13.8 | 0.2 | 2.4 | plant | - | 2 | apple=180 | seb | fdc:171688
+orange | Orange | 47 | 0.9 | 11.8 | 0.1 | 2.4 | plant | - | 1 | orange=130 | santra, narangi | fdc:169097
+mandarin | Mandarin | 53 | 0.8 | 13.3 | 0.3 | 1.8 | plant | - | 1 | mandarin=80 | santra, tangerine, clementine | fdc:169105
+mango | Mango, ripe | 60 | 0.8 | 15 | 0.4 | 1.6 | plant | - | 2 | mango=200 | aam | fdc:169910
+raw-mango | Raw green mango | 50 | 0.7 | 12 | 0.3 | 2 | plant | - | 1 | - | kairi, kaccha aam | est: ripe mango (USDA) before its sugars develop
+papaya | Papaya | 43 | 0.5 | 10.8 | 0.3 | 1.7 | plant | - | 1 | bowl=150 | papita | fdc:169926
+guava | Guava | 68 | 2.6 | 14.3 | 1 | 5.4 | plant | - | 1 | guava=100 | amrood | fdc:173044
+pineapple | Pineapple | 50 | 0.5 | 13.1 | 0.1 | 1.4 | plant | - | 2 | bowl=150 | ananas | fdc:169124
+watermelon | Watermelon | 30 | 0.6 | 7.6 | 0.2 | 0.4 | plant | - | 1 | bowl=200 | tarbooj | fdc:167765
+muskmelon | Muskmelon | 34 | 0.8 | 8.2 | 0.2 | 0.9 | plant | - | 1 | bowl=200 | kharbuja, cantaloupe | fdc:169092
+grapes | Grapes | 69 | 0.7 | 18.1 | 0.2 | 0.9 | plant | - | 2 | bowl=100 | angoor | fdc:174683
+pomegranate | Pomegranate seeds | 83 | 1.7 | 18.7 | 1.2 | 4 | plant | - | 2 | bowl=100 | anar | fdc:169134
+pear | Pear | 57 | 0.4 | 15.2 | 0.1 | 3.1 | plant | - | 2 | pear=170 | nashpati | fdc:169118
+peach | Peach | 39 | 0.9 | 9.5 | 0.3 | 1.5 | plant | - | 2 | peach=150 | aadu | fdc:169928
+kiwi | Kiwi | 61 | 1.1 | 14.7 | 0.5 | 3 | plant | - | 3 | kiwi=70 | - | fdc:168153
+strawberries | Strawberries | 32 | 0.7 | 7.7 | 0.3 | 2 | plant | - | 3 | bowl=100 | berries | fdc:167762
+blueberries | Blueberries | 57 | 0.7 | 14.5 | 0.3 | 2.4 | plant | - | 3 | bowl=100 | berries | fdc:171711
+mixed-berries | Mixed berries, frozen | 47 | 0.9 | 11.4 | 0.4 | 3.6 | plant | - | 3 | bowl=100 | berries, raspberries, strawberries, blueberries | est: strawberries, blueberries and raspberries in equal parts (USDA)
+raspberries | Raspberries | 52 | 1.2 | 11.9 | 0.7 | 6.5 | plant | - | 3 | bowl=100 | berries | fdc:167755
+dates | Dates, dried | 277 | 1.8 | 75 | 0.2 | 6.7 | plant | - | 2 | date=8 | khajoor | fdc:168191
+raisins | Raisins | 299 | 3.3 | 79.3 | 0.3 | 4.5 | plant | - | 2 | tablespoon=10 | kishmish | fdc:168165
+dried-apricots | Dried apricots | 241 | 3.4 | 62.6 | 0.5 | 7.3 | plant | - | 3 | apricot=8 | khubani | fdc:173941
+dried-figs | Dried figs | 249 | 3.3 | 63.9 | 0.9 | 9.8 | plant | - | 3 | fig=10 | anjeer | fdc:174665
+
+# Sweeteners and baking
+sugar | Sugar | 387 | 0 | 100 | 0 | 0 | plant | - | 1 | teaspoon=4 | cheeni, shakkar | fdc:169655
+jaggery | Jaggery | 383 | 0.4 | 96 | 0.1 | 0 | plant | - | 1 | teaspoon=5 | gur, vellam | est: brown sugar (USDA)
+honey | Honey | 304 | 0.3 | 82.4 | 0 | 0.2 | honey | - | 2 | teaspoon=7 | shahad | fdc:169640
+maple-syrup | Maple syrup | 260 | 0 | 67 | 0.1 | 0 | plant | - | 3 | teaspoon=7 | - | fdc:169661
+cocoa-powder | Cocoa powder, unsweetened | 228 | 19.6 | 57.9 | 13.7 | 37 | plant | - | 2 | tablespoon=6 | cacao | fdc:169593
+dark-chocolate | Dark chocolate, dairy-free, 70% or more | 598 | 7.8 | 45.9 | 42.6 | 10.9 | plant | milk, soy, tree_nut | 3 | square=10 | chocolate | fdc:170273
+baking-powder | Baking powder | 53 | 0 | 27.7 | 0 | 0.2 | plant | gluten | 1 | teaspoon=5 | - | fdc:172803
+baking-soda | Baking soda | 0 | 0 | 0 | 0 | 0 | - | - | 1 | teaspoon=5 | eno, fruit salt | fdc:175040
+yeast | Dried yeast | 325 | 40.4 | 41.2 | 7.6 | 26.9 | plant | - | 1 | teaspoon=3 | - | fdc:175043
+vanilla-extract | Vanilla extract | 288 | 0.1 | 12.7 | 0.1 | 0 | plant | - | 2 | teaspoon=4 | - | fdc:173471
+coffee-powder | Instant coffee powder | 353 | 12.2 | 75.4 | 0.5 | 0 | plant | - | 2 | teaspoon=2 | coffee | fdc:171893
+tea-leaves | Tea leaves, dry (for brewing) | 2 | 0 | 0.5 | 0 | 0 | plant | - | 1 | teaspoon=2 | chai patti, tea | est: only what passes into brewed tea (USDA brewed tea)
+
+# Ready foods people log alone
+tea-with-milk | Tea with milk and sugar | 36 | 1.1 | 5.6 | 1.1 | 0 | plant, dairy | milk | 1 | cup=150 | chai, milk tea | est: one third whole milk, 4% sugar (USDA)
+tea-with-milk-no-sugar | Tea with milk, no sugar | 20 | 1.1 | 1.6 | 1.1 | 0 | plant, dairy | milk | 1 | cup=150 | chai, milk tea | est: one third whole milk (USDA)
+coffee-with-milk | Milk coffee with sugar | 50 | 1.7 | 7.2 | 1.7 | 0 | plant, dairy | milk | 1 | cup=150 | filter coffee, latte | est: half whole milk, 4% sugar (USDA)
+black-coffee | Black coffee | 1 | 0.1 | 0 | 0 | 0 | plant | - | 1 | cup=200 | coffee, americano | fdc:171890
+idli-cooked | Idli, steamed | 134 | 3.9 | 28.4 | 0.3 | 1.4 | plant | - | 1 | idli=45 | - | est: idli rice and urad dal 4 to 1 (USDA) with cooking water
+dosa-cooked | Plain dosa, cooked | 191 | 4.6 | 33.1 | 4.4 | 1.6 | plant | - | 1 | dosa=90 | - | est: idli rice and urad dal 4 to 1 with a little oil (USDA)
+idli-dosa-batter | Idli and dosa batter | 143 | 4.2 | 30.2 | 0.3 | 1.5 | plant | - | 1 | - | dosa batter, idli batter | est: idli rice and urad dal 4 to 1 (USDA) with water
+dal-cooked | Plain dal, cooked, light tempering | 91 | 4.6 | 12.4 | 2.8 | 2.4 | plant, dairy | milk, mustard, gluten | 1 | bowl=200 | dal tadka, dal fry | est: toor and moong dal with water and ghee (USDA)
+samosa | Potato samosa, fried | 300 | 5 | 33 | 16.5 | 3 | plant | gluten, mustard | 1 | samosa=100 | - | est: white flour, potato, peas and oil (USDA)
+marie-biscuits | Marie biscuits | 440 | 7.5 | 76 | 12 | 2.2 | plant, dairy | gluten, milk, soy | 1 | biscuit=6 | tea biscuits, cookies | est: plain sweet biscuits, typical label values
+digestive-biscuits | Digestive biscuits | 480 | 7 | 67 | 20.5 | 4 | plant, dairy | gluten, milk, soy | 1 | biscuit=15 | cookies | est: graham crackers and wholewheat biscuits (USDA), typical label values
+rusk | Rusk, without egg | 407 | 13.5 | 72.3 | 7.2 | 2.5 | plant, dairy | gluten, milk, egg, soy | 1 | rusk=10 | toast biscuit | est: rusk toast (USDA), fibre from white bread as the record has none
+crackers | Wholewheat crackers | 427 | 10.6 | 69.6 | 14.1 | 10.3 | plant | gluten, milk, soy, sesame | 2 | cracker=5 | - | fdc:172749
+potato-crisps | Potato crisps | 532 | 6.4 | 53.8 | 34 | 3.1 | plant | milk, soy, gluten | 1 | pack=30 | chips, wafers | fdc:169677
+namkeen | Namkeen (bhujia mix) | 545 | 16 | 43 | 35 | 6 | plant | gluten, peanut, tree_nut, mustard, sesame | 1 | handful=30 | bhujia, sev, mixture | est: besan, peanuts and oil (USDA), typical label values
+popcorn | Popcorn, air-popped | 387 | 12.9 | 77.8 | 4.5 | 14.5 | plant | - | 1 | bowl=20 | - | fdc:167959
+tortilla-chips | Tortilla chips | 472 | 7.1 | 67.8 | 20.7 | 5.4 | plant | - | 2 | handful=28 | nachos | fdc:167558
+rice-cakes | Rice cakes | 387 | 8.2 | 81.5 | 2.8 | 4.2 | plant | sesame | 2 | cake=9 | - | fdc:170250
+protein-bar | Protein bar, vegetarian, without egg | 370 | 33 | 40 | 11.5 | 8 | plant, dairy | milk, soy, peanut, tree_nut, gluten, egg | 3 | bar=60 | - | est: typical label values, varies a lot
+ice-cream | Vanilla ice cream, without egg | 207 | 3.5 | 23.6 | 11 | 0.7 | plant, dairy | milk, egg, soy | 2 | scoop=65 | - | fdc:167575
+orange-juice | Orange juice | 45 | 0.7 | 10.4 | 0.2 | 0.2 | plant | - | 2 | glass=250 | - | fdc:169098
