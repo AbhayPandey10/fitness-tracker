@@ -1,0 +1,260 @@
+id: shakshuka-chickpeas
+name: Shakshuka with chickpeas
+cuisine: middle_eastern
+slots: breakfast, dinner
+minutes: 30
+portion: 2 eggs in a pan of tomato and chickpea sauce
+scale: 0.5-1.5 step 0.5
+items: egg 100, tomato-canned 220, red-pepper 80, onion 50, garlic 4, olive-oil 7, cumin-seeds 1, paprika 2, parsley 5, chickpeas-cooked 110, salt 1
+steps:
+- Soften the sliced onion and pepper in the oil for 8 minutes.
+- Add the garlic, cumin and paprika, then the tomatoes, chickpeas and salt, and simmer for 10 minutes.
+- Make 2 hollows, crack in the eggs, cover and cook for 6 to 8 minutes, until set.
+- Scatter with the parsley.
+
+id: ful-medames-pita
+name: Ful medames with pita
+cuisine: middle_eastern
+slots: breakfast, lunch
+minutes: 15
+portion: 1 bowl of beans and 1 pita
+scale: 0.5-1.5 step 0.5
+items: broad-beans-cooked 220, tomato 80, onion 20, garlic 4, lemon-juice 12, olive-oil 8, cumin-seeds 1, parsley 5, pita-wholewheat 60, salt 1
+steps:
+- Don't eat broad beans if you have G6PD deficiency. Choose another meal.
+- Simmer the cooked beans with the cumin, salt and a splash of water for 8 minutes.
+- Mash about half of them with the crushed garlic and lemon juice.
+- Top with the chopped tomato, onion, parsley and the oil.
+- Eat with the warm pita.
+
+id: labneh-zaatar-breakfast
+name: Thick yoghurt with za'atar, cucumber and pita
+cuisine: middle_eastern
+slots: breakfast
+minutes: 10
+portion: 1 bowl of yoghurt, 1 pita and chopped vegetables
+scale: 0.5-1.5 step 0.5
+items: greek-yogurt-fat-free 200, zaatar 4, olive-oil 5, cucumber 100, tomato 80, olives 20, pita-wholewheat 60, mint-leaves 2
+steps:
+- Spread the yoghurt in a shallow bowl and top with the za'atar and oil.
+- Slice the cucumber and tomato.
+- Warm the pita.
+- Serve everything together with the olives and mint.
+
+id: cardamom-rice-dates
+name: Cardamom rice pudding with dates and pistachios
+cuisine: middle_eastern
+slots: breakfast
+minutes: 35
+portion: 1 bowl
+scale: 0.5-1.5 step 0.25
+items: basmati-rice-dry 45, milk-toned 300, dates 25, pistachios 12, cardamom 1
+steps:
+- Simmer the rice in about 200 ml water for 10 minutes.
+- Add the milk and cardamom and cook gently for 20 minutes, stirring often, until creamy.
+- Stir in half the chopped dates.
+- Top with the rest of the dates and the pistachios.
+
+id: hummus-vegetable-sticks
+name: Homemade hummus with vegetable sticks
+cuisine: middle_eastern
+slots: snack
+minutes: 10
+portion: 1 small bowl of hummus and a plate of vegetables
+scale: 0.5-2 step 0.25
+items: chickpeas-cooked 100, tahini 12, lemon-juice 10, garlic 2, olive-oil 3, cumin-seeds 1, carrot 80, cucumber 80, red-pepper 50, salt 1
+steps:
+- Blend the chickpeas, tahini, lemon juice, garlic, cumin and salt with a little cold water until smooth.
+- Drizzle with the oil.
+- Cut the carrot, cucumber and pepper into sticks for dipping.
+
+id: smoky-aubergine-dip
+name: Smoky aubergine dip with pita
+cuisine: middle_eastern
+slots: snack
+minutes: 35
+portion: 1 bowl of dip and half a pita
+scale: 0.5-2 step 0.5
+items: aubergine 250, tahini 12, lemon-juice 10, garlic 3, olive-oil 3, pita-wholewheat 30, parsley 3, salt 1
+steps:
+- Char the aubergine over a flame or under the grill for 20 minutes, turning, until it collapses.
+- Peel it, drain the flesh and mash it.
+- Mix with the tahini, lemon juice, garlic and salt.
+- Top with the oil and parsley and eat with the warm pita.
+
+id: tahini-stuffed-dates
+name: Dates with tahini and pistachios
+cuisine: middle_eastern
+slots: snack
+minutes: 5
+portion: 4 dates
+scale: 0.5-1.5 step 0.25
+items: dates 32, tahini 12, pistachios 8
+steps:
+- Slit the dates and take out the stones.
+- Fill each one with tahini.
+- Press in the chopped pistachios.
+
+id: red-lentil-kofte
+name: Red lentil and bulgur kofte in lettuce
+cuisine: middle_eastern
+slots: snack
+minutes: 45
+portion: 4 kofte with lettuce leaves
+scale: 0.5-2 step 0.25
+items: masoor-dal-dry 40, bulgur-dry 20, onion 25, spring-onion 15, tomato-paste 8, oil 6, cumin-seeds 1, parsley 8, lettuce 50, lemon-juice 10, salt 1
+steps:
+- Boil the lentils in about 180 ml water until soft and thick.
+- Take off the heat, stir in the bulgur, cover and leave for 15 minutes.
+- Fry the chopped onion, cumin and tomato paste in the oil and mix them in with the salt.
+- Knead in the spring onion and parsley, and shape into 4 fingers.
+- Serve in the lettuce leaves with the lemon juice.
+
+id: mujaddara-salad
+name: Lentils and rice with golden onions
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 45
+portion: 1 large bowl and a small salad
+scale: 0.5-1.5 step 0.25
+items: brown-lentils-dry 70, basmati-rice-dry 40, onion 130, oil 11, cumin-seeds 1, cinnamon 1, tomato 80, cucumber 80, lemon-juice 10, salt 1
+steps:
+- Boil the lentils in plenty of water for 15 minutes, then drain.
+- Meanwhile fry the sliced onions slowly in the oil for 15 to 20 minutes, until deep golden. Take out half.
+- Add the cumin, cinnamon, rice, lentils, salt and about 250 ml water to the onion pan. Cover and cook gently for 15 minutes.
+- Chop the tomato and cucumber and dress with the lemon juice.
+- Top the rice with the rest of the onions and serve with the salad.
+
+id: red-lentil-soup-bread
+name: Red lentil soup with lemon and bread
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 30
+portion: 1 large bowl of soup and 1 pita
+scale: 0.5-1.5 step 0.5
+items: masoor-dal-dry 75, carrot 60, onion 50, tomato-paste 10, garlic 4, oil 8, cumin-seeds 1, paprika 1, lemon-juice 12, pita-wholewheat 60, salt 1
+steps:
+- Soften the chopped onion, carrot and garlic in the oil for 6 minutes.
+- Stir in the cumin, paprika and tomato paste.
+- Add the rinsed lentils, salt and about 600 ml water and simmer for 18 minutes.
+- Blend until smooth and stir in the lemon juice.
+- Serve with the warm pita.
+
+id: baked-falafel-wrap
+name: Baked falafel wrap with tahini
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 45
+portion: 1 pita with 4 falafel
+scale: 0.5-1.5 step 0.5
+items: chickpeas-dry 60, onion 30, garlic 4, parsley 12, coriander-leaves 8, cumin-seeds 2, olive-oil 8, pita-wholewheat 60, tahini 15, lemon-juice 10, lettuce 30, tomato 80, salt 1
+steps:
+- Soak the chickpeas in plenty of water overnight, then drain. Don't boil them.
+- Pulse with the onion, garlic, parsley, coriander, cumin and salt until crumbly but sticky. Shape into 4 patties.
+- Brush with the oil and bake at 200 °C for 25 minutes, turning once.
+- Mix the tahini, lemon juice and a little water into a sauce.
+- Fill the warm pita with the falafel, lettuce, tomato and sauce.
+
+id: chickpea-fatteh
+name: Chickpea fatteh with yoghurt and crisp pita
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 20
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: chickpeas-cooked 150, greek-yogurt-fat-free 200, pita-wholewheat 50, tahini 12, garlic 3, lemon-juice 8, olive-oil 5, pine-nuts 6, parsley 4, paprika 1, salt 1
+steps:
+- Cut the pita into squares and bake at 200 °C for 6 to 8 minutes, until crisp.
+- Warm the chickpeas in a little water with half the salt.
+- Mix the yoghurt with the tahini, garlic, lemon juice and the rest of the salt.
+- Toast the pine nuts in the oil and stir in the paprika.
+- Layer the pita, drained chickpeas and yoghurt, and top with the nuts and parsley.
+
+id: chicken-shawarma-rice-bowl
+name: Chicken shawarma rice bowl
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 35
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: chicken-thigh 170, basmati-rice-dry 60, cucumber 80, tomato 80, red-cabbage 50, tahini 12, lemon-juice 15, garlic 5, oil 4, cumin-seeds 1, coriander-powder 2, turmeric 1, paprika 2, salt 1
+steps:
+- Coat the sliced chicken with the oil, half the lemon juice, half the garlic, all the spices and the salt. Leave for 10 minutes.
+- Cook the rice.
+- Fry the chicken in a hot pan for 10 minutes, until browned and cooked through.
+- Mix the tahini with the rest of the lemon and garlic and a little water.
+- Serve over the rice with the chopped cucumber, tomato and cabbage, and the sauce on top.
+
+id: lamb-kofta-bulgur
+name: Lamb kofta with bulgur and yoghurt
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 30
+portion: 4 small kofta, a scoop of bulgur and salad
+scale: 0.5-1.5 step 0.25
+items: lamb-mince 120, bulgur-dry 50, greek-yogurt-fat-free 80, onion 30, parsley 15, mint-leaves 5, cucumber 80, tomato 100, cumin-seeds 1, cinnamon 1, lemon-juice 10, salt 1
+steps:
+- Mix the lamb with the grated onion, half the parsley, the cumin, cinnamon and salt. Shape into 4 small fingers.
+- Pour boiling water over the bulgur, cover for 15 minutes, then drain.
+- Grill the kofta for 10 to 12 minutes, turning, until cooked through.
+- Mix the bulgur with the chopped cucumber, tomato, mint, the rest of the parsley and the lemon juice.
+- Serve with the yoghurt.
+
+id: harissa-paneer-couscous
+name: Harissa paneer skewers with couscous
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 25
+portion: 2 skewers, a bowl of couscous and yoghurt sauce
+scale: 0.5-1.5 step 0.5
+items: paneer-low-fat 130, couscous-dry 55, red-pepper 80, onion 40, courgette 80, harissa 12, olive-oil 5, curd-low-fat 80, lemon-juice 10, mint-leaves 4, salt 1
+steps:
+- Coat the cubed paneer, pepper, onion and courgette with the harissa, oil and salt.
+- Thread onto 2 skewers and grill for 10 minutes, turning, until charred at the edges.
+- Pour the same volume of boiling water over the couscous, cover for 5 minutes and fluff with the lemon juice.
+- Mix the curd with the mint and serve on the side.
+
+id: harissa-fish-chickpeas
+name: Harissa fish with chickpeas and greens
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 25
+portion: 1 fillet over a bowl of chickpeas
+scale: 0.5-1.5 step 0.25
+items: kingfish 150, chickpeas-cooked 150, tomato-canned 150, spinach 80, onion 40, garlic 4, harissa 12, olive-oil 6, lemon-juice 8, coriander-leaves 5, salt 1
+steps:
+- Soften the chopped onion and garlic in the oil, then stir in the harissa.
+- Add the tomatoes, chickpeas and salt and simmer for 8 minutes.
+- Stir in the spinach and lay the fish on top.
+- Cover and cook gently for 7 to 8 minutes, until the fish flakes.
+- Finish with the lemon juice and coriander.
+
+id: persian-herb-bean-stew
+name: Persian-style herb and kidney bean stew with rice
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 50
+portion: 1 bowl of stew and 1 cup of rice
+scale: 0.5-1.5 step 0.25
+items: kidney-beans-cooked 180, spinach 100, parsley 30, coriander-leaves 30, spring-onion 30, onion 50, kasuri-methi 3, turmeric 1, oil 11, lemon-juice 15, basmati-rice-dry 55, salt 1
+steps:
+- Fry the chopped onion in a third of the oil until golden, then add the turmeric.
+- In another pan, fry the finely chopped spinach, parsley, coriander and spring onion in the rest of the oil for 10 minutes, until dark and fragrant.
+- Combine them with the beans, dried fenugreek, salt and about 300 ml water and simmer for 25 minutes.
+- Meanwhile cook the rice.
+- Sharpen the stew with the lemon juice and serve with the rice.
+
+id: broad-bean-herb-salad
+name: Warm broad bean and herb salad with tahini
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 15
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: broad-beans-cooked 200, tahini 12, lemon-juice 12, garlic 2, cucumber 80, tomato 80, parsley 15, mint-leaves 4, salt 1
+steps:
+- Don't eat broad beans if you have G6PD deficiency. Choose another meal.
+- Warm the cooked beans in a splash of water, then drain.
+- Mix the tahini, lemon juice, crushed garlic and salt with a little water into a dressing.
+- Chop the cucumber, tomato, parsley and mint.
+- Toss everything together and eat while the beans are warm.

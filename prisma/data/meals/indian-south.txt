@@ -1,0 +1,497 @@
+# Meals from Tamil Nadu, Kerala, Karnataka, Andhra and Telangana. Format: tools/team/nutrition.md. One portion each.
+
+# Breakfasts
+
+id: idli-sambar
+name: Idli with sambar and coconut chutney
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 35
+portion: 4 idlis, 1 bowl of sambar and 2 spoonfuls of chutney
+scale: 0.5-1.5 step 0.25
+items: idli-dosa-batter 180, toor-dal-dry 40, drumstick 40, carrot 30, shallot 25, tomato 40, tamarind 4, sambar-powder 5, turmeric 1, mustard-seeds 1, asafoetida 0.3, curry-leaves 2, oil 4, coconut-fresh 15, roasted-chana 6, green-chilli 2, salt 3
+steps:
+- Use ready batter, or soak, grind and ferment your own from the day before.
+- Pressure-cook the dal with the turmeric. Simmer the vegetables with the tamarind, sambar powder and salt until tender, then stir in the dal.
+- Steam the batter in 4 idli moulds for 10 to 12 minutes.
+- Grind the coconut, roasted chana and chilli with water and a pinch of salt for the chutney.
+- Heat the oil with the mustard seeds, asafoetida and curry leaves and divide it between the sambar and chutney.
+
+id: masala-dosa
+name: Masala dosa with coconut chutney
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 30
+portion: 2 dosas with potato filling and chutney
+scale: 0.5-1.5 step 0.5
+items: idli-dosa-batter 160, potato-boiled 110, onion 50, green-chilli 4, mustard-seeds 1, chana-dal-dry 4, curry-leaves 2, turmeric 1, oil 11, coconut-fresh 18, roasted-chana 10, salt 3
+steps:
+- Use ready fermented batter, thinned with a little water.
+- Heat a third of the oil and fry the mustard seeds, chana dal, curry leaves, onion and half the chilli. Fold in the crushed potato, turmeric and salt.
+- Grind the coconut, roasted chana and remaining chilli with water into a chutney.
+- Spread half the batter thinly on a hot pan, dribble oil around the edge and cook until crisp. Repeat.
+- Fill with the potato, fold and serve with the chutney.
+
+id: pesarattu
+name: Pesarattu with ginger chutney
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 25
+portion: 2 large pesarattus and a spoonful of chutney
+scale: 0.5-1.5 step 0.5
+items: moong-whole-dry 85, rice-flour 8, onion 40, ginger 15, green-chilli 4, cumin-seeds 1, tamarind 4, jaggery 6, oil 8, coriander-leaves 5, salt 2
+steps:
+- Soak the whole moong overnight.
+- Grind it with the rice flour, coriander, half the chilli, a third of the ginger, salt and water into a smooth batter.
+- Fry the rest of the ginger and chilli in a little oil, then grind with the tamarind and jaggery into a chutney.
+- Spread half the batter on a hot pan, scatter with onion and cumin and cook in oil until crisp. Repeat.
+
+id: rava-upma
+name: Rava upma with vegetables and cashews
+cuisine: south_indian
+slots: breakfast
+minutes: 20
+portion: 1 bowl
+scale: 0.5-1.5 step 0.25
+items: semolina-dry 65, onion 40, carrot 30, green-beans 30, green-peas 40, cashews 8, urad-dal-dry 4, mustard-seeds 1, curry-leaves 2, ginger 3, green-chilli 3, oil 8, lemon-juice 5, salt 2
+steps:
+- Dry-roast the semolina until it smells toasted, then tip it out.
+- Heat the oil and brown the cashews, mustard seeds and urad dal. Add the curry leaves, ginger, chilli and onion.
+- Add the vegetables, salt and about 2 and a half cups of water per cup of semolina, and boil until tender.
+- Rain in the semolina while stirring, cover for 3 minutes on a low heat and finish with lemon juice.
+
+id: ven-pongal
+name: Ven pongal with cashews
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 25
+portion: 1 bowl
+scale: 0.5-1.5 step 0.25
+items: white-rice-dry 45, moong-dal-dry 45, ghee 9, cashews 8, cumin-seeds 2, black-pepper 1, ginger 3, curry-leaves 2, asafoetida 0.3, salt 2
+steps:
+- Roast the dal until it smells nutty and rinse it with the rice.
+- Pressure-cook with salt and 5 times as much water until very soft, then mash lightly.
+- Brown the cashews in the ghee with the cumin, crushed pepper, ginger, curry leaves and asafoetida.
+- Stir everything together and loosen with hot water if it sets.
+
+id: adai-tomato-chutney
+name: Mixed dal adai with tomato chutney
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 30
+portion: 2 thick adais and chutney
+scale: 0.5-1.5 step 0.5
+items: chana-dal-dry 25, toor-dal-dry 25, moong-dal-dry 20, idli-rice-dry 30, dried-red-chilli 2, asafoetida 0.3, curry-leaves 2, shallot 30, tomato 80, garlic 3, oil 9, salt 2
+steps:
+- Soak the dals and rice overnight with half the red chilli.
+- Grind coarsely with the asafoetida and most of the salt, then stir in the curry leaves and half the shallots.
+- Fry the remaining shallots, garlic, red chilli and tomato in a little oil and grind them into a chutney.
+- Spread 2 thick rounds on a hot pan, make a hole in the middle and cook in the rest of the oil until brown on both sides.
+
+id: ragi-dosa-peanut-chutney
+name: Instant ragi dosa with peanut chutney
+cuisine: south_indian
+slots: breakfast
+minutes: 20
+portion: 2 thin dosas and chutney
+scale: 0.5-1.5 step 0.5
+items: ragi-flour 50, rice-flour 15, onion 30, cumin-seeds 1, green-chilli 4, curry-leaves 2, oil 6, peanuts 22, garlic 2, tamarind 2, salt 2
+steps:
+- Whisk the flours, cumin, half the chilli, curry leaves, onion and most of the salt with water into a very thin batter.
+- Blend the roasted peanuts, garlic, tamarind and remaining chilli and salt with water into a chutney.
+- Pour half the batter over a hot, oiled pan so that it forms a lace.
+- Cook until crisp and lift off without turning. Repeat and serve with the chutney.
+
+id: appam-vegetable-stew
+name: Appam with Kerala vegetable stew
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 35
+portion: 2 appams and 1 bowl of stew
+scale: 0.5-1.5 step 0.5
+items: idli-rice-dry 65, coconut-milk 80, yeast 1, sugar 3, potato 70, carrot 50, green-beans 40, green-peas 60, onion 40, ginger 4, green-chilli 4, curry-leaves 2, cinnamon 0.5, cloves 0.3, coconut-oil 4, salt 2
+steps:
+- The day before, soak the rice for 4 hours, grind it with a third of the coconut milk, the yeast and sugar, and leave to rise overnight.
+- Warm the coconut oil with the cinnamon, cloves, ginger, chilli, curry leaves and onion without browning.
+- Add the vegetables, salt and a cup of water and simmer until tender. Stir in the remaining coconut milk and take off the heat.
+- Swirl a ladle of batter around a small hot curved pan, cover and cook until the edges are crisp. Make 2 and serve with the stew.
+
+id: puttu-kadala
+name: Puttu with kadala curry
+cuisine: south_indian
+slots: breakfast, lunch
+minutes: 50
+portion: 1 cylinder of puttu and 1 bowl of kadala curry
+scale: 0.5-1.5 step 0.5
+items: rice-flour 60, coconut-fresh 25, black-chana-dry 55, shallot 40, tomato 40, garlic 4, ginger 3, coriander-powder 4, chilli-powder 1, turmeric 1, mustard-seeds 1, curry-leaves 2, coconut-oil 5, salt 2
+steps:
+- Soak the chana overnight and pressure-cook until soft.
+- Rub salted water into the rice flour until it is damp and crumbly. Layer it with half the coconut in a puttu maker and steam for 8 minutes.
+- Heat the oil, pop the mustard seeds and brown the shallots with the ginger, garlic and curry leaves.
+- Add the ground spices, tomato and the rest of the coconut, cook for 4 minutes and grind to a paste.
+- Simmer the paste with the chana and some of its water for 10 minutes and serve.
+
+id: paneer-uttapam
+name: Paneer and vegetable uttapam
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 20
+portion: 2 uttapams and a small bowl of spiced curd
+scale: 0.5-1.5 step 0.5
+items: idli-dosa-batter 170, paneer-low-fat 80, onion 30, tomato 40, bell-pepper 30, green-chilli 2, coriander-leaves 4, oil 6, curd-low-fat 100, mustard-seeds 1, curry-leaves 1, salt 2
+steps:
+- Use ready fermented batter and keep it thick.
+- Pour 2 rounds on an oiled pan and press on the onion, tomato, pepper, chilli and crumbled paneer.
+- Cover and cook until set, then turn for 2 minutes to brown the topping.
+- Pop the mustard seeds and curry leaves in the last drops of oil and stir into the salted curd.
+- Scatter the uttapams with coriander and serve with the curd.
+
+id: soya-podimas-dosa
+name: Dosa with soya podimas
+cuisine: south_indian
+slots: breakfast, lunch, dinner
+minutes: 30
+portion: 2 dosas and 1 bowl of soya
+scale: 0.5-1.5 step 0.5
+items: idli-dosa-batter 160, soya-chunks-dry 40, onion 60, tomato 50, garlic 3, ginger 3, green-chilli 3, mustard-seeds 1, curry-leaves 2, turmeric 1, black-pepper 1, coconut-fresh 10, oil 9, salt 2
+steps:
+- Soak the soya chunks in boiling water for 5 minutes, squeeze them dry and pulse to crumbs.
+- Heat half the oil and fry the mustard seeds, curry leaves, onion, garlic, ginger and chilli.
+- Add the tomato, turmeric, pepper and salt, then the soya with a splash of water. Cook for 6 minutes until dry and stir in the coconut.
+- Spread 2 dosas from ready batter, cook in the remaining oil until crisp and fill with the soya.
+
+id: idiyappam-egg-roast
+name: Idiyappam with Kerala egg roast
+cuisine: south_indian
+slots: breakfast, dinner
+minutes: 30
+portion: 3 idiyappams and 2 eggs in masala
+scale: 0.5-1.5 step 0.5
+items: rice-vermicelli-dry 65, coconut-fresh 10, egg-boiled 100, onion 100, tomato 60, ginger 4, garlic 4, curry-leaves 2, chilli-powder 1, coriander-powder 2, turmeric 1, black-pepper 1, coconut-oil 7, salt 2
+steps:
+- Boil the eggs for 9 minutes and peel them.
+- Fry the sliced onion slowly in the oil with the curry leaves, ginger and garlic until deep brown.
+- Add the ground spices, salt and tomato and cook to a thick masala. Turn the eggs in it.
+- Soak the vermicelli in hot water until soft, drain, shape into 3 nests and steam for 3 minutes with the coconut.
+- Serve the nests with the egg roast.
+
+# Lunches and dinners
+
+id: bisi-bele-bath
+name: Bisi bele bath
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 45
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: white-rice-dry 50, toor-dal-dry 50, carrot 40, green-beans 40, green-peas 40, shallot 25, tomato 40, tamarind 5, sambar-powder 6, cinnamon 0.5, coconut-dried 4, peanuts 10, mustard-seeds 1, asafoetida 0.3, curry-leaves 2, ghee 7, turmeric 1, salt 3
+steps:
+- Pressure-cook the rice and dal with the turmeric and plenty of water until mashable.
+- Boil the vegetables and shallots with the tamarind, tomato and salt until tender.
+- Stir in the sambar powder, cinnamon and coconut, then the rice and dal. Simmer for 10 minutes to a loose porridge.
+- Fry the peanuts, mustard seeds, asafoetida and curry leaves in the ghee and pour on top.
+
+id: curd-rice
+name: Curd rice with pomegranate
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: rice-cooked 200, curd-low-fat 220, carrot 25, cucumber 40, pomegranate 25, mustard-seeds 1, urad-dal-dry 4, curry-leaves 2, ginger 3, green-chilli 2, oil 5, salt 2
+steps:
+- Use freshly cooked rice that has cooled, or rice chilled within an hour of cooking and no more than a day old. Mash it lightly and fold in the curd, salt, grated carrot and cucumber.
+- Heat the oil and fry the mustard seeds and urad dal until golden, then add the curry leaves, ginger and chilli.
+- Stir this into the rice and top with the pomegranate.
+
+id: lemon-rice-sprouts
+name: Lemon rice with sprouts and peanuts
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 15
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: rice-cooked 230, moong-sprouts-short 80, peanuts 20, chana-dal-dry 6, mustard-seeds 1, curry-leaves 2, green-chilli 4, ginger 4, turmeric 1, lemon-juice 15, oil 7, salt 2
+steps:
+- Heat the oil and fry the chana dal and peanuts until golden, then pop the mustard seeds.
+- Add the curry leaves, ginger, chilli, turmeric and sprouts and cook covered for 5 minutes.
+- Fold in the cooked rice and salt and heat until steaming hot. Leftover rice is fine if it was chilled within an hour and is no more than a day old.
+- Take off the heat and stir in the lemon juice.
+
+id: rasam-rice-soya-fry
+name: Rasam rice with soya pepper fry
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 35
+portion: 1 bowl of rice, 1 bowl of rasam and a side of soya
+scale: 0.5-1.5 step 0.25
+items: white-rice-dry 65, toor-dal-dry 15, tomato 100, tamarind 4, rasam-powder 4, garlic 5, coriander-leaves 5, mustard-seeds 1, asafoetida 0.3, curry-leaves 3, soya-chunks-dry 40, onion 60, black-pepper 2, turmeric 1, oil 9, salt 3
+steps:
+- Boil the rice. Cook the dal until soft and mash it.
+- Simmer the tomato, tamarind, rasam powder, half the garlic and half the salt in 2 cups of water for 10 minutes. Add the dal and coriander and stop when it froths.
+- Sizzle the mustard seeds, asafoetida and half the curry leaves in a third of the oil and pour over the rasam.
+- Boil the soya chunks for 5 minutes, rinse and squeeze dry.
+- Brown the onion with the rest of the garlic and curry leaves in the remaining oil. Add the soya, turmeric, pepper and remaining salt and fry until dark at the edges.
+
+id: palakura-pappu
+name: Andhra spinach dal with rice
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 30
+portion: 1 large bowl of dal and 1 bowl of rice
+scale: 0.5-1.5 step 0.25
+items: toor-dal-dry 70, spinach 120, tomato 50, onion 30, green-chilli 5, tamarind 3, turmeric 1, garlic 5, mustard-seeds 1, cumin-seeds 1, dried-red-chilli 1, curry-leaves 2, oil 8, white-rice-dry 65, salt 2
+steps:
+- Pressure-cook the dal with the onion, tomato, chilli and turmeric. Boil the rice.
+- Mash the dal, add the chopped spinach, tamarind and salt and simmer for 6 minutes.
+- Heat the oil with the mustard seeds, cumin, crushed garlic, red chilli and curry leaves.
+- Pour over the dal and serve with the rice.
+
+id: ash-gourd-kootu
+name: Ash gourd and moong kootu
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 30
+portion: 1 large bowl of kootu and 1 small bowl of rice
+scale: 0.5-1.5 step 0.25
+items: ash-gourd 200, moong-dal-dry 50, coconut-fresh 12, cumin-seeds 1, green-chilli 3, turmeric 1, mustard-seeds 1, urad-dal-dry 3, curry-leaves 2, coconut-oil 4, white-rice-dry 25, salt 2
+steps:
+- Boil the rice. In another pan simmer the dal with the turmeric until half cooked.
+- Add the cubed ash gourd and salt and cook until both are soft.
+- Grind the coconut, cumin and chilli, stir in and simmer for 4 minutes.
+- Fry the mustard seeds, urad dal and curry leaves in the coconut oil and pour over.
+
+id: ragi-mudde-saaru
+name: Ragi mudde with black-eyed pea saaru
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 45
+portion: 1 large ragi ball and 1 bowl of saaru
+scale: 0.5-1.5 step 0.5
+items: ragi-flour 70, lobia-dry 60, amaranth-leaves 80, onion 50, tomato 50, garlic 6, coconut-fresh 12, coriander-powder 3, chilli-powder 1, tamarind 3, mustard-seeds 1, curry-leaves 2, oil 6, salt 3
+steps:
+- Soak the black-eyed peas for a few hours or overnight, then pressure-cook until tender.
+- Fry the onion and garlic in half the oil and grind with the tomato, coconut, tamarind and ground spices.
+- Simmer the paste with the peas, their water, the leaves and most of the salt for 12 minutes.
+- Pop the mustard seeds and curry leaves in the remaining oil and add to the saaru.
+- Stir the ragi flour into boiling salted water, cook covered for 5 minutes, beat until smooth and shape into a ball with wet hands.
+
+id: tofu-moilee-brown-rice
+name: Tofu moilee with brown rice
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 40
+portion: 1 bowl of moilee and 1 bowl of rice
+scale: 0.5-1.5 step 0.25
+items: tofu-firm 200, coconut-milk 60, green-peas 60, onion 50, tomato 50, ginger 5, garlic 4, green-chilli 4, curry-leaves 2, turmeric 1, mustard-seeds 1, coconut-oil 3, lemon-juice 5, brown-rice-dry 50, salt 2
+steps:
+- Put the brown rice on first, as it takes about 35 minutes.
+- Pop the mustard seeds in the coconut oil and soften the onion, ginger, garlic, chilli and curry leaves.
+- Stir in the turmeric, half the coconut milk, a cup of water and the salt. Add the tofu and peas and simmer for 8 minutes.
+- Add the tomato slices and remaining coconut milk and warm without boiling.
+- Finish with lemon juice and serve with the rice.
+
+id: soya-biryani
+name: Hyderabadi-style soya biryani with raita
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 50
+portion: 1 large plate and a small bowl of raita
+scale: 0.5-1.5 step 0.25
+items: basmati-rice-dry 80, soya-chunks-dry 40, curd-low-fat 150, onion 80, ginger 5, garlic 5, green-chilli 4, mint-leaves 6, coriander-leaves 6, garam-masala 2, chilli-powder 1, turmeric 1, bay-leaf 0.3, lemon-juice 5, oil 11, salt 3
+steps:
+- Boil the soya chunks for 5 minutes, rinse and squeeze dry. Mix with half the curd, the ginger, garlic, spices and most of the salt.
+- Fry the sliced onion in the oil until dark gold and lift half out.
+- Cook the soya with its marinade in the same pot for 8 minutes.
+- Boil the rice with the bay leaf until almost done, drain and layer over the soya with the chilli, mint, coriander, fried onion and lemon juice.
+- Seal and steam on a very low heat for 15 minutes. Serve with the remaining curd, lightly salted.
+
+id: paneer-ghee-roast-dosa
+name: Mangalorean paneer ghee roast with dosa
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 35
+portion: 1 bowl of paneer and 2 dosas
+scale: 0.5-1.5 step 0.5
+items: paneer-low-fat 130, curd-low-fat 40, dried-red-chilli 4, coriander-powder 3, cumin-seeds 1, black-pepper 1, garlic 5, tamarind 4, jaggery 3, ghee 9, curry-leaves 2, idli-dosa-batter 160, oil 3, salt 2
+steps:
+- Soak the red chilli in hot water, then grind with the coriander powder, cumin, pepper, garlic and tamarind.
+- Fry the paste slowly in the ghee until dark and fragrant.
+- Stir in the curd, jaggery and salt, then the paneer and curry leaves. Cook until the masala clings.
+- Spread 2 dosas from ready batter, cook in the oil and serve with the paneer.
+
+id: kerala-fish-curry-rice
+name: Kerala red fish curry with rice
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 35
+portion: 1 bowl of fish curry and 1 bowl of rice
+scale: 0.5-1.5 step 0.25
+items: kingfish 170, shallot 50, tomato 40, ginger 6, garlic 6, kokum 4, chilli-powder 3, coriander-powder 2, turmeric 1, fenugreek-seeds 0.5, mustard-seeds 1, curry-leaves 3, coconut-oil 9, white-rice-dry 70, salt 3
+steps:
+- Soak the kokum in half a cup of warm water. Boil the rice.
+- Heat the coconut oil, pop the mustard and fenugreek seeds and brown the shallots, ginger, garlic and curry leaves.
+- Lower the heat, stir in the ground spices for a minute and add the tomato, kokum with its water, salt and another cup of water.
+- Simmer for 8 minutes, slide in the fish and cook for 8 more, swirling the pan and not stirring.
+
+id: chicken-chettinad-rice
+name: Chicken Chettinad with rice
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 50
+portion: 1 bowl of chicken and 1 bowl of rice
+scale: 0.5-1.5 step 0.25
+items: chicken-thigh 170, shallot 60, tomato 60, ginger 5, garlic 6, coconut-fresh 12, black-pepper 2, fennel-seeds 2, coriander-powder 3, dried-red-chilli 2, cinnamon 0.5, curry-leaves 3, turmeric 1, sesame-oil 7, white-rice-dry 65, salt 3
+steps:
+- Dry-roast the pepper, fennel, red chilli, cinnamon and coconut until brown and grind with a little water.
+- Fry the shallots and curry leaves in the sesame oil until golden, then the ginger, garlic and tomato.
+- Add the chicken, turmeric, coriander powder and salt and sear for 5 minutes.
+- Stir in the ground masala and a cup of water, cover and simmer for 20 minutes until cooked through.
+- Serve with boiled rice.
+
+id: prawn-pepper-masala
+name: Prawn pepper masala with rice
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 25
+portion: 1 bowl of prawns and 1 bowl of rice
+scale: 0.5-1.5 step 0.25
+items: prawns 180, onion 80, tomato 60, garlic 6, ginger 4, black-pepper 2, fennel-seeds 1, chilli-powder 1, turmeric 1, curry-leaves 3, coconut-oil 9, white-rice-dry 70, salt 3
+steps:
+- Boil the rice. Toss the prawns with the turmeric, chilli powder and half the salt.
+- Brown the onion, garlic, ginger and curry leaves in the coconut oil.
+- Add the tomato, crushed fennel and remaining salt and cook until thick.
+- Add the prawns and pepper and cook on a high heat for 4 minutes, until pink all the way through.
+
+# Snacks
+
+id: chickpea-sundal
+name: Chickpea sundal
+cuisine: south_indian
+slots: snack
+minutes: 10
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: chickpeas-cooked 130, coconut-fresh 8, mustard-seeds 1, urad-dal-dry 3, curry-leaves 2, green-chilli 2, asafoetida 0.2, coconut-oil 3, lemon-juice 5, salt 1
+steps:
+- Heat the coconut oil and fry the mustard seeds, urad dal, curry leaves, chilli and asafoetida.
+- Toss in the cooked chickpeas and salt and stir for 4 minutes.
+- Finish with the coconut and lemon juice.
+
+id: masala-pori
+name: Spiced puffed rice with peanuts
+cuisine: south_indian
+slots: snack
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: puffed-rice 30, peanuts 12, roasted-chana 15, garlic 2, curry-leaves 2, turmeric 0.5, chilli-powder 0.5, coconut-oil 4, salt 1
+steps:
+- Heat the coconut oil and fry the crushed garlic, curry leaves and peanuts until crisp.
+- Stir in the roasted chana, turmeric, chilli powder and salt.
+- Add the puffed rice and toss on a low heat for 3 minutes until crunchy.
+
+id: parippu-vada
+name: Pan-fried parippu vada
+cuisine: south_indian
+slots: snack
+minutes: 25
+portion: 4 small vadas
+scale: 0.5-1.5 step 0.25
+items: chana-dal-dry 50, shallot 20, ginger 3, green-chilli 3, curry-leaves 2, fennel-seeds 1, oil 9, salt 1
+steps:
+- Soak the chana dal for 3 hours or overnight and drain it very well.
+- Grind coarsely without water, keeping some dal whole.
+- Mix in the chopped shallots, ginger, chilli, curry leaves, fennel and salt.
+- Shape 4 flat vadas and cook them slowly in the oil until deep brown on both sides.
+
+id: ragi-malt
+name: Ragi malt with milk
+cuisine: south_indian
+slots: breakfast, snack
+minutes: 10
+portion: 1 large mug
+scale: 0.5-1.5 step 0.5
+items: ragi-flour 30, milk-toned 250, jaggery 10, cardamom 0.3, water 100
+steps:
+- Whisk the ragi flour into the cold water until smooth.
+- Bring the milk to a simmer, pour in the ragi and stir for 5 minutes until glossy.
+- Take off the heat and add the jaggery and cardamom.
+
+id: filter-coffee-shake
+name: Cold coffee whey shake
+cuisine: south_indian
+slots: snack
+minutes: 5
+portion: 1 tall glass
+scale: 0.5-1.5 step 0.5
+items: milk-skimmed 250, whey-protein 22, coffee-powder 2, sugar 5, water 30
+steps:
+- Dissolve the coffee and sugar in the hot water, or use the same amount of strong filter coffee.
+- Blend with the cold milk and whey for 10 seconds.
+
+id: kuzhi-paniyaram
+name: Vegetable kuzhi paniyaram
+cuisine: south_indian
+slots: breakfast, snack
+minutes: 20
+portion: 6 paniyarams
+scale: 0.5-2 step 0.5
+items: idli-dosa-batter 150, onion 25, carrot 25, green-chilli 2, mustard-seeds 1, chana-dal-dry 4, curry-leaves 2, oil 5, salt 1
+steps:
+- Use ready fermented batter.
+- Fry the mustard seeds, chana dal, curry leaves, onion, carrot and chilli in half the oil, then stir them into the batter with the salt.
+- Spoon into an oiled paniyaram pan, cover and cook for 3 minutes.
+- Turn and cook until golden all over.
+
+id: tofu-pepper-fry
+name: Tofu pepper fry
+cuisine: south_indian
+slots: snack
+minutes: 15
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: tofu-firm 150, onion 40, garlic 3, black-pepper 1.5, fennel-seeds 1, curry-leaves 2, coconut-oil 4, lemon-juice 4, salt 1
+steps:
+- Press the tofu dry and cut it into small cubes.
+- Fry in the coconut oil until golden on most sides.
+- Add the onion, garlic, curry leaves and crushed fennel and cook for 4 minutes.
+- Toss with the pepper, salt and lemon juice.
+
+id: boiled-peanut-salad
+name: Warm boiled peanut salad
+cuisine: south_indian
+slots: snack
+minutes: 25
+portion: 1 small bowl
+scale: 0.5-1.5 step 0.25
+items: peanuts 40, raw-mango 20, onion 20, carrot 25, green-chilli 2, coriander-leaves 4, lemon-juice 4, salt 1
+steps:
+- Soak the raw peanuts for a few hours or overnight, then pressure-cook in salted water for 15 minutes.
+- Drain and mix with the chopped mango, onion, chilli and grated carrot.
+- Finish with coriander and lemon juice.
+
+id: ragi-soya-smoothie
+name: Banana, ragi and soya milk smoothie
+cuisine: south_indian
+slots: breakfast, snack
+minutes: 10
+portion: 1 large glass
+scale: 0.5-1.5 step 0.5
+items: soy-milk 250, soy-protein 12, ragi-flour 20, banana 90, dates 10, cardamom 0.3
+steps:
+- Cook the ragi flour in half the soya milk, stirring, until it thickens. Let it cool a little.
+- Blend with the rest of the soya milk, the banana, dates, cardamom and soya protein until smooth.
+
+id: chicken-pepper-bites
+name: Pepper chicken bites
+cuisine: south_indian
+slots: snack
+minutes: 20
+portion: 1 small plate
+scale: 0.5-2 step 0.25
+items: chicken-breast 110, cornflour 5, ginger 3, garlic 3, black-pepper 1.5, chilli-powder 1, curry-leaves 2, coconut-oil 5, onion 25, lemon-juice 5, salt 1
+steps:
+- Cut the chicken into small pieces and mix with the cornflour, ginger, garlic, chilli powder, pepper and salt.
+- Fry in the hot coconut oil in one layer until browned and cooked through, about 8 minutes.
+- Add the curry leaves for the last minute and serve with onion and lemon juice.

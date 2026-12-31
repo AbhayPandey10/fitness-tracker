@@ -1,0 +1,240 @@
+id: yoghurt-figs-walnuts
+name: Greek yoghurt with figs, walnuts and honey
+cuisine: mediterranean
+slots: breakfast
+minutes: 5
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: greek-yogurt-fat-free 250, dried-figs 35, walnuts 18, honey 10, cinnamon 1
+steps:
+- Spoon the yoghurt into a bowl.
+- Chop the figs and walnuts and scatter them over.
+- Finish with the honey and cinnamon.
+
+id: orange-date-couscous
+name: Breakfast couscous with orange, dates and almonds
+cuisine: mediterranean
+slots: breakfast
+minutes: 10
+portion: 1 bowl
+scale: 0.5-1.5 step 0.25
+items: couscous-dry 55, soy-milk 200, orange 100, dates 20, almonds 15, cinnamon 1
+steps:
+- Heat the soya milk with the cinnamon until it steams.
+- Pour it over the couscous, cover and leave for 5 minutes.
+- Stir well. It should be soft and spoonable, like porridge.
+- Top with orange pieces, chopped dates and almonds.
+
+id: spinach-feta-omelette
+name: Spinach and feta omelette with toast
+cuisine: mediterranean
+slots: breakfast, lunch
+minutes: 15
+portion: 1 two-egg omelette and 1 slice of toast
+scale: 0.5-2 step 0.5
+items: egg 100, spinach 80, feta 30, dill 3, olive-oil 5, black-pepper 1, bread-wholewheat 32
+steps:
+- Wilt the spinach in half the oil, then squeeze out the water.
+- Beat the eggs with the pepper and dill.
+- Heat the rest of the oil and pour in the eggs. Cook gently until nearly set.
+- Add the spinach and crumbled feta, fold and cook for 2 more minutes, until no runny egg is left.
+- Serve with the toasted bread.
+
+id: socca-tomato-olive
+name: Chickpea flour pancake with tomatoes and olives
+cuisine: mediterranean
+slots: breakfast, lunch
+minutes: 25
+portion: 1 large pancake with salad
+scale: 0.5-2 step 0.5
+items: besan 75, olive-oil 8, cherry-tomato 100, olives 20, rocket 20, rosemary 1, salt 1, black-pepper 1
+steps:
+- Whisk the gram flour with about 130 ml water, the salt, pepper and rosemary. Rest for 10 minutes.
+- Heat most of the oil in a wide non-stick pan and pour in the batter.
+- Cook on medium for 4 minutes, until the edges lift, then turn and cook for 3 more.
+- Warm the halved tomatoes in the rest of the oil.
+- Top the pancake with the tomatoes, olives and rocket.
+
+id: tzatziki-pita-sticks
+name: Tzatziki with pita and carrot sticks
+cuisine: mediterranean
+slots: snack
+minutes: 10
+portion: 1 small bowl of dip, half a pita and a handful of carrot sticks
+scale: 0.5-2 step 0.5
+items: greek-yogurt-fat-free 150, cucumber 80, garlic 2, dill 3, lemon-juice 5, olive-oil 4, carrot 60, pita-wholewheat 30, salt 1
+steps:
+- Grate the cucumber and squeeze out the water.
+- Mix it with the yoghurt, crushed garlic, dill, lemon juice and salt.
+- Drizzle with the oil.
+- Warm the pita, cut it into strips and dip with the carrot sticks.
+
+id: white-bean-olive-cup
+name: Lemon white bean and olive salad cup
+cuisine: mediterranean
+slots: snack
+minutes: 10
+portion: 1 small bowl
+scale: 0.5-2 step 0.25
+items: white-beans-cooked 130, olives 20, celery 30, parsley 8, lemon-juice 10, olive-oil 5, black-pepper 1
+steps:
+- Rinse the beans and drain them well.
+- Chop the olives, celery and parsley.
+- Toss everything with the lemon juice, oil and pepper.
+
+id: watermelon-feta-mint
+name: Watermelon with feta and mint
+cuisine: mediterranean
+slots: snack
+minutes: 5
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: watermelon 250, feta 35, pumpkin-seeds 10, mint-leaves 3, lemon-juice 5
+steps:
+- Cut the watermelon into cubes.
+- Crumble over the feta and add the mint and pumpkin seeds.
+- Squeeze over the lemon and eat cold.
+
+id: paprika-roast-chickpeas
+name: Crisp paprika chickpeas
+cuisine: mediterranean
+slots: snack
+minutes: 35
+portion: 1 small bowl
+scale: 0.5-2 step 0.25
+items: chickpeas-cooked 130, oil 6, paprika 2, cumin-seeds 1, salt 1
+steps:
+- Heat the oven to 200 °C.
+- Dry the chickpeas very well in a clean cloth.
+- Toss with the oil, paprika, cumin and salt.
+- Roast for 25 to 30 minutes, shaking the tray once, until crisp.
+
+id: greek-salad-chickpeas
+name: Greek salad with chickpeas
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 10
+portion: 1 very large bowl
+scale: 0.5-1.5 step 0.25
+items: chickpeas-cooked 130, feta 50, cucumber 120, tomato 150, bell-pepper 50, onion 25, olives 20, olive-oil 6, vinegar 8, oregano 1
+steps:
+- Cut the cucumber, tomatoes and pepper into chunks and slice the onion thinly.
+- Mix with the drained chickpeas and olives.
+- Dress with the oil, vinegar and oregano.
+- Lay the feta on top.
+
+id: fasolada-bean-soup
+name: Greek white bean and vegetable soup
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 40
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: white-beans-cooked 200, carrot 80, celery 50, onion 60, tomato-canned 150, tomato-paste 10, olive-oil 8, parsley 5, bay-leaf 1, salt 1
+steps:
+- Soften the chopped onion, carrot and celery in most of the oil for 8 minutes.
+- Stir in the tomato paste, tomatoes, bay leaf and salt.
+- Add the beans and about 300 ml water and simmer for 25 minutes.
+- Crush a few beans against the pot to thicken the soup.
+- Finish with the parsley and the rest of the oil.
+
+id: spinach-chickpea-garlic-bread
+name: Spanish spinach and chickpeas with bread
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 20
+portion: 1 bowl and 1 thick slice of bread
+scale: 0.5-2 step 0.5
+items: chickpeas-cooked 200, spinach 200, tomato-canned 100, garlic 8, olive-oil 8, paprika 2, cumin-seeds 1, vinegar 5, sourdough-bread 50, salt 1
+steps:
+- Warm the sliced garlic and cumin in the oil until the garlic turns golden.
+- Stir in the paprika, then the tomatoes at once so the spice doesn't burn.
+- Add the chickpeas and salt and simmer for 6 minutes.
+- Wilt in the spinach and sharpen with the vinegar.
+- Serve with the toasted bread.
+
+id: chicken-souvlaki-pita
+name: Chicken souvlaki with pita and yoghurt
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 35
+portion: 2 skewers, 1 pita, salad and a spoon of yoghurt
+scale: 0.5-1.5 step 0.5
+items: chicken-breast 150, pita-wholewheat 60, greek-yogurt-fat-free 80, cucumber 80, tomato 100, onion 20, olive-oil 8, lemon-juice 10, garlic 4, oregano 1, salt 1
+steps:
+- Cube the chicken and mix with the oil, half the lemon juice, half the garlic, the oregano and salt. Leave for 10 minutes.
+- Thread onto skewers and grill for 10 to 12 minutes, turning, until cooked through.
+- Mix the yoghurt with the rest of the garlic and lemon.
+- Warm the pita and serve with the chicken, chopped cucumber, tomato, onion and yoghurt.
+
+id: baked-fish-potatoes-tomato
+name: Baked white fish with potatoes, tomatoes and olives
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 50
+portion: 1 large fillet with vegetables
+scale: 0.5-1.5 step 0.25
+items: cod 180, potato 250, tomato 150, onion 50, olives 20, olive-oil 10, garlic 4, lemon-juice 10, parsley 5, salt 1
+steps:
+- Heat the oven to 200 °C.
+- Slice the potatoes and onion thinly, toss with the oil and salt, and roast for 25 minutes.
+- Add the tomatoes, garlic and olives and lay the fish on top.
+- Bake for 12 to 15 minutes, until the fish flakes easily.
+- Finish with the lemon juice and parsley.
+
+id: prawn-saganaki-rice
+name: Prawns in tomato and feta sauce with rice
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 30
+portion: 1 bowl of prawns and 1 cup of rice
+scale: 0.5-1.5 step 0.25
+items: prawns 170, tomato-canned 200, feta 30, onion 50, garlic 4, olive-oil 8, white-rice-dry 65, chilli-flakes 1, parsley 5
+steps:
+- Boil the rice until tender.
+- Soften the chopped onion and garlic in the oil, then add the tomatoes and chilli flakes and simmer for 10 minutes.
+- Add the prawns and cook for 3 to 4 minutes, until pink all through.
+- Crumble in the feta, cover for 1 minute, add the parsley and serve with the rice.
+
+id: ratatouille-beans-quinoa
+name: Ratatouille with white beans and quinoa
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 45
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: aubergine 120, courgette 120, red-pepper 80, onion 50, tomato-canned 200, white-beans-cooked 130, quinoa-dry 55, olive-oil 10, garlic 4, thyme 1, basil 5, salt 1
+steps:
+- Brown the cubed aubergine, courgette and pepper in the oil for 10 minutes.
+- Add the chopped onion and garlic and cook for 5 minutes.
+- Stir in the tomatoes, thyme and salt, cover and simmer for 20 minutes.
+- Meanwhile rinse the quinoa and simmer it for 15 minutes.
+- Warm the beans through in the stew and serve over the quinoa with the basil.
+
+id: halloumi-lentil-salad
+name: Warm lentil salad with grilled halloumi
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 20
+portion: 1 large bowl with a few slices of halloumi
+scale: 0.5-1.5 step 0.25
+items: lentils-cooked 200, halloumi 65, red-pepper 100, rocket 40, onion 20, olive-oil 4, balsamic-vinegar 10, dijon-mustard 4, parsley 5
+steps:
+- Slice the pepper and fry it in the oil until soft.
+- Warm the lentils in the same pan, then mix in the vinegar, mustard, sliced onion and parsley.
+- Fry the halloumi in a dry non-stick pan for 2 minutes a side, until golden.
+- Fold the rocket through the lentils and top with the halloumi.
+
+id: beetroot-lentil-curd-salad
+name: Beetroot and lentil salad with garlic curd
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 30
+portion: 1 medium bowl with a large spoon of curd
+scale: 0.5-2 step 0.25
+items: lentils-cooked 160, beetroot 100, curd-low-fat 130, onion 20, garlic 2, oil 5, vinegar 8, dill 3, salt 1
+steps:
+- Boil the beetroot in small cubes for 15 to 20 minutes, until tender, then drain.
+- Toss the beetroot, lentils and sliced onion with the oil, vinegar and half the salt.
+- Mix the curd with the crushed garlic and the rest of the salt.
+- Spoon the curd over the salad and top with the dill.
