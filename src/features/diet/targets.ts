@@ -8,6 +8,8 @@ export type Person = {
   goal: Goal; targetWeightKg: number | null; experience: Experience; activity: keyof typeof ACTIVITY; trainingDays: number; minutes: number;
   /** Set once they arrived at their target weight, and from which side: by losing ("less") or by gaining ("more"). */
   reached?: "less" | "more";
+  /** Set once they were too light for a deficit, until they are clearly above that weight again. */
+  light?: boolean;
 };
 export type Step = { label: string; value: string; detail: string };
 export type WorkedOut = { targets: Targets; working: Step[]; notes: string[] };
@@ -16,7 +18,7 @@ export type WorkedOut = { targets: Targets; working: Step[]; notes: string[] };
 export const KCAL_PER_KG = 7700;
 export const LEAST_HEALTHY_BMI = 18.5;
 /** Below this nobody is given less than they use, so a deficit ends well before someone is underweight. */
-const LEAST_BMI_TO_LOSE = 20;
+export const LEAST_BMI_TO_LOSE = 20;
 const FULL_AGE = 18;
 const LEAST_KCAL = { MALE: 1500, FEMALE: 1200 } as const;
 /** Part of body weight that may be lost in a week. */
@@ -42,7 +44,7 @@ export const activityFactor = ({ activity, trainingDays, minutes }: Pick<Person,
 export const maintenanceKcal = (person: Person) => restingKcal(person) * activityFactor(person);
 
 /** Under-18s and light people are never given less than they use. */
-export const mayLose = (person: Person) => person.age >= FULL_AGE && bmi(person.weightKg, person.heightCm) >= LEAST_BMI_TO_LOSE;
+export const mayLose = (person: Person) => person.age >= FULL_AGE && !person.light && bmi(person.weightKg, person.heightCm) >= LEAST_BMI_TO_LOSE;
 
 /** Protein and fat needs grow with lean weight, so weight above a BMI of 25 counts for half, and above 30 for a quarter. */
 export function referenceWeight({ weightKg, heightCm }: Pick<Person, "weightKg" | "heightCm">) {

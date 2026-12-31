@@ -18,7 +18,7 @@ cuisine: middle_eastern
 slots: breakfast, lunch
 minutes: 15
 portion: 1 bowl of beans and 1 pita
-scale: 0.5-2 step 0.5
+scale: 0.5-1.5 step 0.5
 items: broad-beans-cooked 220, tomato 80, onion 20, garlic 4, lemon-juice 12, olive-oil 8, cumin-seeds 1, parsley 5, pita-wholewheat 60, salt 1
 steps:
 - Don't eat broad beans if you have G6PD deficiency. Choose another meal.
@@ -162,7 +162,7 @@ cuisine: middle_eastern
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl
-scale: 0.5-2 step 0.25
+scale: 0.5-1.5 step 0.25
 items: chickpeas-cooked 150, greek-yogurt-fat-free 200, pita-wholewheat 50, tahini 12, garlic 3, lemon-juice 8, olive-oil 5, pine-nuts 6, parsley 4, paprika 1, salt 1
 steps:
 - Cut the pita into squares and bake at 200 °C for 6 to 8 minutes, until crisp.

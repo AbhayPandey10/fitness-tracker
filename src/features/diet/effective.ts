@@ -1,6 +1,6 @@
 import type { Day } from "@/lib/days";
 import { bmi } from "@/features/onboarding/steps";
-import { floorKcal, goalChange, LEAST_HEALTHY_BMI, maintenanceKcal, mayLose, withEnergy, workOutTargets, type Person, type Step, type WorkedOut } from "./targets";
+import { floorKcal, goalChange, LEAST_BMI_TO_LOSE, LEAST_HEALTHY_BMI, maintenanceKcal, mayLose, withEnergy, workOutTargets, type Person, type Step, type WorkedOut } from "./targets";
 
 /** Targets as setup, new answers or an accepted review decided them. */
 export type Decided = WorkedOut & {
@@ -11,12 +11,16 @@ export type Decided = WorkedOut & {
   /** An accepted review keeps its number, even when an old weight is corrected or the weight changes a lot. */
   keep: boolean;
 };
+/** What the weigh-ins say about the person, for a review to go on from. */
+export type Fitted = Required<Pick<Person, "light">> & { reached: Person["reached"] };
 type Weight = { day: Day; kg: number };
 
 /** Within this many kilos the target weight counts as reached. */
 const CLOSE = 0.5;
-/** Once reached it stays reached until the weight is further away than this, because weight moves by a kilo or so from day to day. */
-const LEFT = 1.5;
+/** Once reached it stays reached until the weight is further away than this, because weight moves by a kilo or more from day to day, and more in heavier people. */
+const leftAt = (kg: number) => Math.max(1.5, 0.03 * kg);
+/** Someone who was too light for a deficit gets none until their BMI is above this. */
+const LIGHT_UNTIL = 20.7;
 
 /** Whether the person is on the way down or up to a target weight. */
 function heading(person: Person): Person["reached"] {
@@ -34,42 +38,45 @@ const BACK = 0.05;
 const apart = (a: number, b: number) => Math.abs(a / b - 1);
 
 /** Follows the weigh-ins in order, so the answer depends only on the stored weights. `basis` is the weight to work the row out from. */
-function follow(from: Person, weights: Weight[], keep: boolean): { basis: number; reached: Person["reached"] } {
+function follow(from: Person, weights: Weight[], keep: boolean): { basis: number; reached: Person["reached"]; light: boolean } {
   const target = from.targetWeightKg ?? 0;
   let basis = from.weightKg;
   let way = heading(from);
   let reached = from.reached !== undefined;
+  let light = from.light ?? false;
   for (const { kg } of weights) {
+    const mass = bmi(kg, from.heightCm);
+    light = mass < LEAST_BMI_TO_LOSE || (light && mass <= LIGHT_UNTIL);
     const togo = way === "more" ? target - kg : kg - target;
     const next = keep ? basis : apart(kg, from.weightKg) <= BACK ? from.weightKg : apart(kg, basis) > FAR ? kg : basis;
     // Jumping far past the target weight means the first weight was wrong, so the way there may be too.
-    if (next !== basis && !reached && !(togo <= CLOSE && togo >= -LEFT)) way = heading({ ...from, weightKg: next });
+    if (next !== basis && !reached && !(togo <= CLOSE && togo >= -leftAt(kg))) way = heading({ ...from, weightKg: next });
     basis = next;
     const left = way === "more" ? target - kg : kg - target;
     const was = reached;
-    reached = way !== undefined && left <= (reached ? LEFT : CLOSE);
+    reached = way !== undefined && left <= (reached ? leftAt(kg) : CLOSE);
     // Worked out near the target weight, the row would have no plan to go back to.
     if (was && !reached && basis !== from.weightKg) basis = kg;
   }
-  return { basis, reached: reached ? way : undefined };
+  return { basis, reached: reached ? way : undefined, light };
 }
 
 /**
  * The targets that count on a day: what was decided, made safe for the weight of that day. Nothing here is stored, so correcting a weight corrects the targets.
  * `weights` are in day order: the last one on or before the day of the decision, then every later one up to the day asked for.
  */
-export function effectiveTargets(decided: Decided, weights: Weight[]): WorkedOut & { reached: Person["reached"] } {
+export function effectiveTargets(decided: Decided, weights: Weight[]): WorkedOut & Fitted {
   const { on, keep, from: stored, ...row } = decided;
   const first = weights.findLast(({ day }) => day <= on)?.kg ?? stored.weightKg;
   const from = { ...stored, weightKg: first };
-  const { basis, reached } = follow(from, weights, keep);
+  const { basis, reached, light } = follow(from, weights, keep);
   // The weight behind the row has been corrected since, or is far from the latest one.
   const { targets, working, notes } = !keep && Math.abs(basis - stored.weightKg) > 0.001 ? workOutTargets({ ...from, weightKg: basis }) : row;
   const moved: Step[] = basis === first ? [] : [{ label: "Your weight", value: `${Number(basis.toFixed(1))} kg`, detail: "Your weight is quite different from when this was set, so it's worked out again" }];
-  const now: Person = { ...from, weightKg: weights.at(-1)?.kg ?? first, reached };
+  const now: Person = { ...from, weightKg: weights.at(-1)?.kg ?? first, reached, light };
   const fitted = (person: Person, energy: number, why: string) => {
     const worked = withEnergy(person, energy, why);
-    return { ...worked, working: [...moved, ...worked.working], reached };
+    return { ...worked, working: [...moved, ...worked.working], reached, light };
   };
 
   let kcal = targets.kcal;
@@ -78,7 +85,7 @@ export function effectiveTargets(decided: Decided, weights: Weight[]): WorkedOut
   if (reached === "less") kcal = Math.max(kcal, maintenanceKcal(settled));
   if (reached === "more") kcal = Math.min(kcal, maintenanceKcal(settled));
   const floor = floorKcal(now);
-  if (kcal === targets.kcal && kcal >= floor) return { targets, working: [...moved, ...working], notes, reached };
+  if (kcal === targets.kcal && kcal >= floor) return { targets, working: [...moved, ...working], notes, reached, light };
   if (kcal >= floor) return fitted(settled, kcal, "You're at your target weight, so this keeps you there");
   const why = mayLose(now) ? "The least the app gives at your latest weight, so your body gets what it needs" : "What you use at your latest weight. The app doesn't plan less than that for you";
   return fitted(now, floor, why);

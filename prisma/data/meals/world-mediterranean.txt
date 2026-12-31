@@ -144,7 +144,7 @@ cuisine: mediterranean
 slots: lunch, dinner
 minutes: 20
 portion: 1 bowl and 1 thick slice of bread
-scale: 0.5-2 step 0.5
+scale: 0.5-1.5 step 0.5
 items: chickpeas-cooked 200, spinach 200, tomato-canned 100, garlic 8, olive-oil 8, paprika 2, cumin-seeds 1, vinegar 5, sourdough-bread 50, salt 1
 steps:
 - Warm the sliced garlic and cumin in the oil until the garlic turns golden.
@@ -217,7 +217,7 @@ cuisine: mediterranean
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl with a few slices of halloumi
-scale: 0.5-2 step 0.25
+scale: 0.5-1.5 step 0.25
 items: lentils-cooked 200, halloumi 65, red-pepper 100, rocket 40, onion 20, olive-oil 4, balsamic-vinegar 10, dijon-mustard 4, parsley 5
 steps:
 - Slice the pepper and fry it in the oil until soft.

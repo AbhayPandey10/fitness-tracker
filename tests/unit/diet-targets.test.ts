@@ -182,8 +182,17 @@ describe("review of targets", () => {
     expect(at(Math.ceil(maintenanceKcal(man) * 1.25)).message).toContain("Keep eating this much, and ask a doctor for a check-up soon. Show them your weights.");
   });
   it("ignores one mistyped weight", () => {
-    const typed = weights(0).map((item, index) => (index === 5 ? { ...item, kg: 158 } : item));
+    const typed = weights(0).map((item, index) => (index === 3 ? { ...item, kg: 158 } : item));
     expect(review({ weights: typed })).toBeNull();
+  });
+  it("waits while the newest weigh-in looks mistyped", () => {
+    const boy: Person = { ...person, age: 16 };
+    const real = weights(-0.7);
+    const start = workOutTargets(boy).targets;
+    expect(review({ person: boy, targets: start, weights: real })).not.toBeNull();
+    const typed = real.map((item, index) => (index === 5 ? { ...item, kg: 156 } : item));
+    const wrong: Person = { ...boy, weightKg: 156 };
+    expect(review({ person: wrong, targets: { ...start, kcal: floorKcal(wrong) }, weights: typed })).toBeNull();
   });
   it("never crosses the floors or 150 kcal, for anyone and any trend", () => {
     const problems: string[] = [];

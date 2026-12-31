@@ -273,7 +273,7 @@ export async function acceptReview(): Promise<Reply> {
     const known = await loadPerson(tx, userId, today);
     const current = await currentTargets(tx, userId, today, today);
     if (!known || !current) return NO_SETUP;
-    const person = { ...known, reached: current.reached };
+    const person = { ...known, reached: current.reached, light: current.light };
     await saveTargets(tx, userId, today, person, withEnergy(person, review.targets.kcal, review.message), "review");
     return { ok: true };
   });

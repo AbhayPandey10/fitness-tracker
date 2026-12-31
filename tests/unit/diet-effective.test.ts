@@ -15,7 +15,7 @@ describe("targets fitted to the latest weight", () => {
   it("stay exactly as decided while nothing is wrong", () => {
     for (const person of [testPerson, loser, gainer]) {
       const row = decided(person);
-      expect(after(row, person.weightKg)).toEqual({ targets: row.targets, working: row.working, notes: row.notes, reached: undefined });
+      expect(after(row, person.weightKg)).toEqual({ targets: row.targets, working: row.working, notes: row.notes, reached: undefined, light: false });
       expect(effectiveTargets(row, []).targets).toEqual(row.targets);
     }
     expect(kcalAfter(decided(loser), 75, 74, 72, 71)).toBe(decided(loser).targets.kcal);
@@ -32,9 +32,9 @@ describe("targets fitted to the latest weight", () => {
     }
   });
 
-  it("go back to the plan more than 1.5 kg away from the target weight", () => {
-    expect(kcalAfter(decided(loser), 75, 70, 71.6)).toBe(decided(loser).targets.kcal);
-    expect(kcalAfter(decided(gainer), 62, 66, 64.4)).toBe(decided(gainer).targets.kcal);
+  it("go back to the plan clearly away from the target weight", () => {
+    expect(kcalAfter(decided(loser), 75, 70, 72.3)).toBe(decided(loser).targets.kcal);
+    expect(kcalAfter(decided(gainer), 62, 66, 63.9)).toBe(decided(gainer).targets.kcal);
     // Not reached yet, so there is nothing to hold on to.
     expect(kcalAfter(decided(loser), 75, 71)).toBe(decided(loser).targets.kcal);
   });
@@ -104,15 +104,45 @@ describe("targets fitted to the latest weight", () => {
     expect(new Set(near).size).toBe(1);
   });
 
-  it("keep the target weight reached through 10%, and give the deficit back only 1.5 kg above it", () => {
+  it("keep the target weight reached through 10%, and give the deficit back only 3% above it", () => {
     for (const [targetWeightKg, down] of [[67, [70, 67.6, 67.4]], [67.5, [70, 67.9, 67.2]], [70, [72, 70, 68, 67]]] as const) {
       const row = decided({ ...loser, targetWeightKg });
       const there = after(row, 75, ...down);
       expect(there.reached).toBe("less");
-      expect(kcalAfter(row, 75, ...down, targetWeightKg + 1.4)).toBe(there.targets.kcal);
-      const back = after(row, 75, ...down, targetWeightKg + 1.6);
+      expect(kcalAfter(row, 75, ...down, targetWeightKg * 1.025)).toBe(there.targets.kcal);
+      const back = after(row, 75, ...down, targetWeightKg * 1.035);
       expect(back.reached).toBeUndefined();
-      expect(back.targets.kcal).toBeLessThan(maintenanceKcal({ ...loser, weightKg: targetWeightKg + 1.6 }) - 100);
+      expect(back.targets.kcal).toBeLessThan(maintenanceKcal({ ...loser, weightKg: targetWeightKg * 1.035 }) - 100);
     }
+  });
+
+  it("don't jump when weight swings near a limit for 60 days", () => {
+    const tall = { ...testPerson, age: 30, heightCm: 180, goal: "fat_loss", physique: "average", targetWeightKg: null } as const;
+    const cases: [string, Person, number][] = [
+      ["BMI 20", { ...tall, weightKg: 68 }, 20 * 1.8 ** 2],
+      ["70 kg target", { ...loser, weightKg: 76 }, 70],
+      ["110 kg target", { ...tall, weightKg: 118, physique: "heavier", targetWeightKg: 110 }, 110],
+      ["75 kg muscle target", { ...gainer, heightCm: 180, weightKg: 70, targetWeightKg: 75 }, 75],
+    ];
+    for (const [name, person, middle] of cases) for (const size of [0.6, 0.8, 1]) {
+      // Two waves out of step, so the days don't repeat.
+      const swings = Array.from({ length: 60 }, (_, day) => middle + size * (0.6 * Math.sin(day * 2.1) + 0.4 * Math.sin(day * 0.9)));
+      const row = decided(person);
+      const days = swings.map((_, index) => kcalAfter(row, person.weightKg, ...swings.slice(0, index + 1)));
+      const jumps = days.slice(1).map((kcal, index) => kcal - days[index]!);
+      // Arriving is one real change: the plan ends. After that nothing may jump, and it must never go back.
+      expect(jumps.filter((jump) => Math.abs(jump) >= 100).length, `${name}, ${size} kg`).toBeLessThanOrEqual(1);
+      const arrived = days.findIndex((kcal) => Math.abs(kcal - row.targets.kcal) >= 100);
+      expect(arrived, name).toBeGreaterThanOrEqual(0);
+      for (const kcal of days.slice(arrived)) expect(Math.abs(kcal - days[arrived]!), `${name}, ${size} kg`).toBeLessThan(100);
+    }
+  });
+
+  it("allow a deficit again only clearly above BMI 20", () => {
+    const person: Person = { ...loser, heightCm: 180, weightKg: 68, targetWeightKg: null };
+    const at = (mass: number) => mass * 1.8 ** 2;
+    expect(after(decided(person), 68, at(19.9), at(20.6)).light).toBe(true);
+    expect(kcalAfter(decided(person), 68, at(19.9), at(20.6))).toBeGreaterThanOrEqual(maintenanceKcal({ ...person, weightKg: at(20.6) }));
+    expect(kcalAfter(decided(person), 68, at(19.9), at(20.8))).toBe(decided(person).targets.kcal);
   });
 });

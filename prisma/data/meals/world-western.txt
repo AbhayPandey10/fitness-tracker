@@ -328,7 +328,7 @@ cuisine: western
 slots: lunch
 minutes: 10
 portion: 1 large sandwich
-scale: 0.5-2 step 0.5
+scale: 0.5-1.5 step 0.5
 items: bread-wholewheat 64, chickpeas-cooked 140, soy-yogurt 50, dijon-mustard 5, gherkins 20, onion 15, cucumber 40, lettuce 20, lemon-juice 5, black-pepper 1
 steps:
 - Mash the chickpeas roughly with the soya yoghurt, mustard, lemon juice and pepper.

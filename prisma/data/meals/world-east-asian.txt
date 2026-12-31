@@ -292,7 +292,7 @@ cuisine: east_asian
 slots: lunch, dinner
 minutes: 10
 portion: 1 large bowl
-scale: 0.5-2 step 0.25
+scale: 0.5-1.5 step 0.25
 items: tofu-silken 230, rice-cooked 170, cucumber 80, peanuts 12, spring-onion 10, ginger 3, tamari 9, vinegar 5, sesame-oil 2, chilli-flakes 1
 steps:
 - Heat the cooked rice until steaming hot.

@@ -201,7 +201,7 @@ cuisine: south_indian
 slots: lunch, dinner
 minutes: 10
 portion: 1 large bowl
-scale: 0.5-2 step 0.25
+scale: 0.5-1.5 step 0.25
 items: rice-cooked 200, curd-low-fat 220, carrot 25, cucumber 40, pomegranate 25, mustard-seeds 1, urad-dal-dry 4, curry-leaves 2, ginger 3, green-chilli 2, oil 5, salt 2
 steps:
 - Use freshly cooked rice that has cooled, or rice chilled within an hour of cooking and no more than a day old. Mash it lightly and fold in the curd, salt, grated carrot and cucumber.

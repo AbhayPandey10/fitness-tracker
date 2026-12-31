@@ -25,6 +25,8 @@ export function reviewTargets({ weights, targets, goal, person, today }: Input):
   const middle = lately.map(({ kg }) => kg).sort((a, b) => a - b)[Math.floor(lately.length / 2)] ?? 0;
   const seen = lately.filter(({ kg }) => Math.abs(kg / middle - 1) <= 0.1);
   const [first, last] = [seen[0], seen.at(-1)];
+  // A mistyped newest weight would decide the lower limit, and an accepted review keeps its number.
+  if (last !== lately.at(-1)) return null;
   if (!first || !last || seen.length < LEAST_WEIGHTS || daysBetween(first.day, last.day) < LEAST_DAYS || daysBetween(last.day, today) > 7) return null;
 
   // A straight line through the weigh-ins.

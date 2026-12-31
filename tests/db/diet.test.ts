@@ -324,6 +324,19 @@ describe("targets over time", () => {
     expect(await kcalNow()).toBe(corrected);
   });
 
+  it("offers no review while the newest weigh-in looks mistyped", async () => {
+    signIn((me = await newPerson(boy)));
+    await losingWeight();
+    await actions.logWeight(156, today);
+    const mistaken = await dayOf(me);
+    expect(mistaken.review).toBeNull();
+    expect((await actions.acceptReview()).ok).toBe(false);
+    await actions.logWeight(56, today);
+    const corrected = await dayOf(me);
+    expect(corrected.targets.kcal).toBeLessThan(mistaken.targets.kcal - 500);
+    expect(corrected.review).not.toBeNull();
+  });
+
   it("gets over a weight mistyped at setup when the next weigh-in is right", async () => {
     const before = await kcalNow();
     signIn((me = await newPerson({ you: { ...answers().you, weightKg: 158 } })));

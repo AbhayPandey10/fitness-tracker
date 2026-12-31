@@ -88,7 +88,7 @@ export async function getReview(tx: Prisma.TransactionClient, userId: string, to
   const known = await loadPerson(tx, userId, today);
   const since = await reviewWaitFrom(tx, userId, today);
   if (!current || !known || !since || since > addDays(today, -REVIEW_DAYS)) return null;
-  const person = { ...known, reached: current.reached };
+  const person = { ...known, reached: current.reached, light: current.light };
   const rows = await tx.measurement.findMany({ where: { userId, weightKg: { not: null }, day: { gte: asDate(since), lte: asDate(today) } }, orderBy: { day: "asc" }, select: { day: true, weightKg: true } });
   return reviewTargets({ weights: rows.map((row) => ({ day: asDay(row.day), kg: row.weightKg! })), targets: current.targets, goal: person.goal, person, today });
 }

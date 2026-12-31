@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { loadPlanInput } from "@/features/plan/context";
 import type { Day } from "@/lib/days";
-import { effectiveTargets } from "./effective";
+import { effectiveTargets, type Fitted } from "./effective";
 import { workOutTargets, type Person, type Step, type WorkedOut } from "./targets";
 import type { DietRules, FoodInfo, MealInfo } from "./types";
 
@@ -100,13 +100,13 @@ async function readRow(tx: Tx, userId: string, row: Row, day: Day, today: Day) {
   const plain = { targets: { kcal, protein, carbs, fat, fibre, waterMl }, working: saved.steps, notes: saved.notes };
   const on = saved.on ?? asDay(row.startsOn);
   const from = saved.from ?? (await loadPerson(tx, userId, today));
-  if (!from) return { ...plain, reached: undefined };
+  if (!from) return { ...plain, reached: undefined, light: false };
   // Without the answers it is unknown which weight an old row was worked out from, so its number stays.
   return effectiveTargets({ ...plain, on, from, keep: reason === "review" || !saved.from }, await weightsBetween(tx, userId, on, day > on ? day : on));
 }
 
 /** The targets that count on a day. People who set up before the app had food get theirs on the first visit. */
-export async function currentTargets(tx: Tx, userId: string, day: Day, today: Day): Promise<(WorkedOut & { reached: Person["reached"] }) | null> {
+export async function currentTargets(tx: Tx, userId: string, day: Day, today: Day): Promise<(WorkedOut & Fitted) | null> {
   // A day before the first targets uses the first ones.
   let row = (await newestRow(tx, userId, day)) ?? (await firstRow(tx, userId));
   if (!row) {
