@@ -37,6 +37,7 @@ name: Pesarattu with ginger chutney
 cuisine: south_indian
 slots: breakfast, dinner
 minutes: 25
+ahead: yes
 portion: 2 large pesarattus and a spoonful of chutney
 scale: 0.5-1.5 step 0.5
 items: moong-whole-dry 85, rice-flour 8, onion 40, ginger 15, green-chilli 4, cumin-seeds 1, tamarind 4, jaggery 6, oil 8, coriander-leaves 5, salt 2
@@ -52,7 +53,7 @@ cuisine: south_indian
 slots: breakfast
 minutes: 20
 portion: 1 bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: semolina-dry 65, onion 40, carrot 30, green-beans 30, green-peas 40, cashews 8, urad-dal-dry 4, mustard-seeds 1, curry-leaves 2, ginger 3, green-chilli 3, oil 8, lemon-juice 5, salt 2
 steps:
 - Dry-roast the semolina until it smells toasted, then tip it out.
@@ -79,6 +80,7 @@ name: Mixed dal adai with tomato chutney
 cuisine: south_indian
 slots: breakfast, dinner
 minutes: 30
+ahead: yes
 portion: 2 thick adais and chutney
 scale: 0.5-1.5 step 0.5
 items: chana-dal-dry 25, toor-dal-dry 25, moong-dal-dry 20, idli-rice-dry 30, dried-red-chilli 2, asafoetida 0.3, curry-leaves 2, shallot 30, tomato 80, garlic 3, oil 9, salt 2
@@ -94,7 +96,7 @@ cuisine: south_indian
 slots: breakfast
 minutes: 20
 portion: 2 thin dosas and chutney
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: ragi-flour 50, rice-flour 15, onion 30, cumin-seeds 1, green-chilli 4, curry-leaves 2, oil 6, peanuts 22, garlic 2, tamarind 2, salt 2
 steps:
 - Whisk the flours, cumin, half the chilli, curry leaves, onion and most of the salt with water into a very thin batter.
@@ -107,6 +109,7 @@ name: Appam with Kerala vegetable stew
 cuisine: south_indian
 slots: breakfast, dinner
 minutes: 35
+ahead: yes
 portion: 2 appams and 1 bowl of stew
 scale: 0.5-1.5 step 0.5
 items: idli-rice-dry 65, coconut-milk 80, yeast 1, sugar 3, potato 70, carrot 50, green-beans 40, green-peas 60, onion 40, ginger 4, green-chilli 4, curry-leaves 2, cinnamon 0.5, cloves 0.3, coconut-oil 4, salt 2
@@ -121,6 +124,7 @@ name: Puttu with kadala curry
 cuisine: south_indian
 slots: breakfast, lunch
 minutes: 50
+ahead: yes
 portion: 1 cylinder of puttu and 1 bowl of kadala curry
 scale: 0.5-1.5 step 0.5
 items: rice-flour 60, coconut-fresh 25, black-chana-dry 55, shallot 40, tomato 40, garlic 4, ginger 3, coriander-powder 4, chilli-powder 1, turmeric 1, mustard-seeds 1, curry-leaves 2, coconut-oil 5, salt 2
@@ -137,7 +141,7 @@ cuisine: south_indian
 slots: breakfast, dinner
 minutes: 20
 portion: 2 uttapams and a small bowl of spiced curd
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: idli-dosa-batter 170, paneer-low-fat 80, onion 30, tomato 40, bell-pepper 30, green-chilli 2, coriander-leaves 4, oil 6, curd-low-fat 100, mustard-seeds 1, curry-leaves 1, salt 2
 steps:
 - Use ready fermented batter and keep it thick.
@@ -197,7 +201,7 @@ cuisine: south_indian
 slots: lunch, dinner
 minutes: 10
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: rice-cooked 200, curd-low-fat 220, carrot 25, cucumber 40, pomegranate 25, mustard-seeds 1, urad-dal-dry 4, curry-leaves 2, ginger 3, green-chilli 2, oil 5, salt 2
 steps:
 - Use freshly cooked rice that has cooled, or rice chilled within an hour of cooking and no more than a day old. Mash it lightly and fold in the curd, salt, grated carrot and cucumber.
@@ -210,7 +214,7 @@ cuisine: south_indian
 slots: lunch, dinner
 minutes: 15
 portion: 1 large plate
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: rice-cooked 230, moong-sprouts-short 80, peanuts 20, chana-dal-dry 6, mustard-seeds 1, curry-leaves 2, green-chilli 4, ginger 4, turmeric 1, lemon-juice 15, oil 7, salt 2
 steps:
 - Heat the oil and fry the chana dal and peanuts until golden, then pop the mustard seeds.
@@ -266,6 +270,7 @@ name: Ragi mudde with black-eyed pea saaru
 cuisine: south_indian
 slots: lunch, dinner
 minutes: 45
+ahead: yes
 portion: 1 large ragi ball and 1 bowl of saaru
 scale: 0.5-1.5 step 0.5
 items: ragi-flour 70, lobia-dry 60, amaranth-leaves 80, onion 50, tomato 50, garlic 6, coconut-fresh 12, coriander-powder 3, chilli-powder 1, tamarind 3, mustard-seeds 1, curry-leaves 2, oil 6, salt 3
@@ -363,6 +368,48 @@ steps:
 - Add the tomato, crushed fennel and remaining salt and cook until thick.
 - Add the prawns and pepper and cook on a high heat for 4 minutes, until pink all the way through.
 
+id: tamarind-rice-tofu
+name: Quick tamarind rice with tofu
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large plate
+scale: 0.5-2 step 0.25
+items: rice-cooked 200, tofu-firm 140, peanuts 12, tamarind 6, jaggery 3, mustard-seeds 1, dried-red-chilli 1, curry-leaves 2, turmeric 1, asafoetida 0.3, sesame-oil 6, salt 2
+steps:
+- Stir the tamarind and jaggery into 3 spoonfuls of hot water. Pat the tofu dry and cut it into small cubes.
+- Heat the oil and brown the tofu and peanuts for 4 minutes.
+- Add the mustard seeds, red chilli, curry leaves, asafoetida and turmeric, then the tamarind and salt. Bubble for a minute.
+- Fold in the cooked rice and heat until steaming.
+
+id: bread-upma-paneer
+name: Bread upma with paneer
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large plate
+scale: 0.5-2 step 0.25
+items: bread-wholewheat 96, paneer-low-fat 80, onion 40, tomato 60, green-chilli 2, mustard-seeds 1, curry-leaves 2, turmeric 1, oil 6, lemon-juice 4, salt 1
+steps:
+- Cut the bread and paneer into cubes and chop the onion, tomato and chilli.
+- Heat the oil, pop the mustard seeds and curry leaves and fry the onion and chilli for 2 minutes.
+- Add the tomato, turmeric and salt and cook until soft.
+- Toss in the paneer and bread for 2 minutes, until hot and lightly crisp, and finish with lemon juice.
+
+id: dadpe-poha
+name: Dadpe poha with coconut and roasted chana
+cuisine: south_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: poha-dry 60, coconut-fresh 15, onion 35, tomato 40, roasted-chana 25, peanuts 12, green-chilli 2, mustard-seeds 1, curry-leaves 2, oil 5, lemon-juice 8, coriander-leaves 5, sugar 2, salt 2
+steps:
+- Use thin poha. Mix it with the chopped onion and tomato, coconut, lemon juice, sugar and salt.
+- Press it down with a plate for 5 minutes so that the juices soften it.
+- Fry the peanuts in the oil until crisp, then the mustard seeds, chilli and curry leaves.
+- Pour this over the poha and toss with the roasted chana and coriander.
+
 # Snacks
 
 id: chickpea-sundal
@@ -396,6 +443,7 @@ name: Pan-fried parippu vada
 cuisine: south_indian
 slots: snack
 minutes: 25
+ahead: yes
 portion: 4 small vadas
 scale: 0.5-1.5 step 0.25
 items: chana-dal-dry 50, shallot 20, ginger 3, green-chilli 3, curry-leaves 2, fennel-seeds 1, oil 9, salt 1
@@ -411,7 +459,7 @@ cuisine: south_indian
 slots: breakfast, snack
 minutes: 10
 portion: 1 large mug
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: ragi-flour 30, milk-toned 250, jaggery 10, cardamom 0.3, water 100
 steps:
 - Whisk the ragi flour into the cold water until smooth.
@@ -463,6 +511,7 @@ name: Warm boiled peanut salad
 cuisine: south_indian
 slots: snack
 minutes: 25
+ahead: yes
 portion: 1 small bowl
 scale: 0.5-1.5 step 0.25
 items: peanuts 40, raw-mango 20, onion 20, carrot 25, green-chilli 2, coriander-leaves 4, lemon-juice 4, salt 1
@@ -477,7 +526,7 @@ cuisine: south_indian
 slots: breakfast, snack
 minutes: 10
 portion: 1 large glass
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: soy-milk 250, soy-protein 12, ragi-flour 20, banana 90, dates 10, cardamom 0.3
 steps:
 - Cook the ragi flour in half the soya milk, stirring, until it thickens. Let it cool a little.

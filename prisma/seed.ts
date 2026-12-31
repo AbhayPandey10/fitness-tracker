@@ -48,8 +48,8 @@ await db.$transaction(
       const food = { ...rest, ...per100 };
       await tx.food.upsert({ where: { id: food.id }, create: food, update: { ...food, archivedAt: null } });
     }
-    for (const { id, name, cuisine, slots, minutes, steps, portion, least, most, step } of meals) {
-      const meal = { id, name, cuisine, slots, minutes, steps, portion, least, most, step };
+    for (const { id, name, cuisine, slots, minutes, ahead, steps, portion, least, most, step } of meals) {
+      const meal = { id, name, cuisine, slots, minutes, ahead, steps, portion, least, most, step };
       await tx.meal.upsert({ where: { id: meal.id }, create: meal, update: { ...meal, archivedAt: null } });
     }
     await tx.mealIngredient.deleteMany({ where: { mealId: { in: mealIds } } });

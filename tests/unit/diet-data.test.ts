@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { allowed } from "@/features/diet/filter";
 import { parseFoods, parseMeals } from "@/features/diet/parse";
 import { nutrientsOf } from "@/features/diet/portion";
-import { extraCost, rankMeals } from "@/features/diet/rank";
+import { DAYS_BACK, extraCost, rankMeals } from "@/features/diet/rank";
 import { searchFoodList } from "@/features/diet/search";
 import { slotsFor } from "@/features/diet/slots";
 import { workOutTargets } from "@/features/diet/targets";
-import { SLOTS, type Allergen, type DietRules, type Nutrients, type Option } from "@/features/diet/types";
+import { SLOTS, type Allergen, type DietRules, type Logged, type Nutrients, type Option } from "@/features/diet/types";
 import { wordsOf } from "@/features/diet/words";
 import { ALLERGIES, CUISINES, DIETS } from "@/features/onboarding/options";
 import { addDays } from "@/lib/days";
@@ -105,6 +105,12 @@ describe("the meals", () => {
     expect(wrong.map((meal) => `${meal.id} ${nutrientsOf(meal, 1).kcal}`)).toEqual([]);
   });
 
+  it("warn about G6PD deficiency wherever broad beans are used", () => {
+    const beans = meals.filter((meal) => meal.items.some((item) => item.food.id.startsWith("broad-beans")));
+    expect(beans.length).toBeGreaterThan(0);
+    expect(beans.filter((meal) => !meal.steps.some((step) => step.includes("G6PD"))).map((meal) => meal.id)).toEqual([]);
+  });
+
   it("have every allergen their name points to", () => expect(meals.flatMap((meal) => missing(meal.name, inside(meal)))).toEqual([]));
 
   it("give at least 4 choices at every meal time for every diet and single allergy", () => {
@@ -134,7 +140,7 @@ describe("suggestions from the real meals", () => {
     for (const rules of [testRules, everything, vegan]) for (let ahead = 0; ahead < 7; ahead++) {
       const day = addDays(DAY, ahead);
       const lunch = (kcal: number, protein: number, carbs: number, fat: number, fibre: number) =>
-        rankMeals({ meals, rules, marks: {}, recent: [], targets, logs: [log("breakfast", { kcal, protein, carbs, fat, fibre }, { day })], slots: slotsFor(4), slotId: "lunch", day, page: 0 });
+        rankMeals({ meals, rules, marks: {}, recent: [], targets, logs: [log("breakfast", { kcal, protein, carbs, fat, fibre }, { day })], slots: slotsFor(4), slotId: "lunch", day, today: day, page: 0 });
       const [normal, afterCarbs] = [lunch(545, 26, 73, 17, 8), lunch(550, 6, 125, 3, 4)];
       expect(afterCarbs.map((option) => option.meal.id)).not.toEqual(normal.map((option) => option.meal.id));
       expect(mean(afterCarbs, (item) => item.protein)).toBeGreaterThan(mean(normal, (item) => item.protein) * 1.1);
@@ -142,4 +148,28 @@ describe("suggestions from the real meals", () => {
       expect(mean(afterCarbs, (item) => item.kcal)).toBeLessThan(850);
     }
   });
+
+  it("give big eaters with little time enough, every day for four weeks", () => {
+    const hungry = { ...testPerson, age: 22, heightCm: 174, weightKg: 63, physique: "slim", goal: "muscle" } as const;
+    const large = { ...testPerson, age: 28, heightCm: 185, weightKg: 85, physique: "average", goal: "muscle", activity: "active", trainingDays: 5, minutes: 60 } as const;
+    for (const [person, rules] of [[hungry, { ...testRules, eggs: true, budget: "low", cookingMinutes: 10, mealsPerDay: 3 }], [large, { ...testRules, dietType: "vegan", dairy: false, mealsPerDay: 6 }]] as const) {
+      const { kcal } = workOutTargets(person).targets;
+      const slots = slotsFor(rules.mealsPerDay);
+      let logs: Logged[] = [];
+      const days: number[] = [];
+      for (let ahead = 0; ahead < 28; ahead++) {
+        const day = addDays(DAY, ahead);
+        const sameDay: Logged[] = [];
+        for (const slot of slots) {
+          const [top] = rankMeals({ meals, rules, marks: {}, recent: logs.filter((item) => item.day >= addDays(day, -DAYS_BACK)), targets: workOutTargets(person).targets, logs: sameDay, slots, slotId: slot.id, day, today: day, page: 0 });
+          sameDay.push(log(slot.id, top!.nutrients, { day, mealId: top!.meal.id }));
+        }
+        logs = [...logs, ...sameDay];
+        days.push(sameDay.reduce((sum, item) => sum + item.nutrients.kcal, 0) / kcal);
+      }
+      expect(Math.min(...days)).toBeGreaterThan(0.9);
+      expect(days.reduce((sum, part) => sum + part, 0) / days.length).toBeGreaterThan(0.97);
+      expect(Math.max(...days)).toBeLessThan(1.15);
+    }
+  }, 60_000);
 });

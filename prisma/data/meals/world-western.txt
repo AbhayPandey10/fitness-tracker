@@ -3,8 +3,9 @@ name: Overnight protein oats with banana
 cuisine: western
 slots: breakfast
 minutes: 5
+ahead: yes
 portion: 1 large jar
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: oats-dry 50, milk-toned 200, whey-protein 25, banana 80, chia-seeds 6, cinnamon 1
 steps:
 - The night before, whisk the whey into the milk.
@@ -30,7 +31,7 @@ cuisine: western
 slots: breakfast
 minutes: 10
 portion: 2 eggs, a pile of mushrooms and 2 slices of toast
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: egg 100, milk-toned 20, mushroom 100, butter 7, bread-wholewheat 64, black-pepper 1, salt 1
 steps:
 - Fry the sliced mushrooms in half the butter until browned.
@@ -56,7 +57,7 @@ cuisine: western
 slots: breakfast, lunch
 minutes: 15
 portion: 1 plate of scramble on 2 slices of toast
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: tofu-firm 150, bread-wholewheat 64, cherry-tomato 80, spinach 50, nutritional-yeast 5, turmeric 1, thyme 1, oil 5, black-pepper 1, salt 1
 steps:
 - Crumble the tofu into the hot oil and cook for 4 minutes.
@@ -70,7 +71,7 @@ cuisine: western
 slots: breakfast
 minutes: 20
 portion: 4 small pancakes with toppings
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: buckwheat-flour 50, buttermilk 90, baking-soda 1, oil 6, greek-yogurt-fat-free 120, mixed-berries 80, maple-syrup 10
 steps:
 - Mix the flour and baking soda with the buttermilk to a thick batter. Rest for 5 minutes.
@@ -84,7 +85,7 @@ cuisine: western
 slots: breakfast, lunch
 minutes: 5
 portion: 1 filled bagel
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: bagel 95, smoked-salmon 60, cream-cheese 25, cucumber 40, dill 2, lemon-juice 3
 steps:
 - Split and toast the bagel.
@@ -123,7 +124,7 @@ cuisine: western
 slots: snack
 minutes: 5
 portion: 1 apple and a large spoon of peanut butter
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: apple 170, peanut-butter 20
 steps:
 - Core the apple and cut it into wedges.
@@ -135,7 +136,7 @@ cuisine: western
 slots: snack
 minutes: 5
 portion: 1 large glass
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: milk-toned 250, whey-protein 25, cocoa-powder 5
 steps:
 - Pour the milk into a shaker or blender.
@@ -160,7 +161,7 @@ cuisine: western
 slots: snack
 minutes: 15
 portion: 2 eggs' worth of salad and 5 crackers
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: egg-boiled 100, curd-low-fat 30, dijon-mustard 4, celery 20, crackers 25, black-pepper 1
 steps:
 - Boil the eggs for 9 minutes, then cool and peel them.
@@ -370,7 +371,7 @@ cuisine: western
 slots: breakfast, dinner
 minutes: 20
 portion: 1 plate of hash with 2 eggs
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: potato-boiled 180, egg 100, bell-pepper 60, onion 40, oil 8, paprika 1, black-pepper 1, salt 1
 steps:
 - Fry the diced boiled potato in most of the oil until crisp underneath.
@@ -384,7 +385,7 @@ cuisine: western
 slots: breakfast
 minutes: 10
 portion: 1 bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: oats-dry 45, curd-low-fat 200, apple 100, raisins 12, sunflower-seeds 8, cinnamon 1
 steps:
 - Mix the oats, curd, raisins and cinnamon with a splash of water. Leave overnight in the fridge, or for at least 10 minutes if you like them chewy.
@@ -418,3 +419,17 @@ steps:
 - Mix the cottage cheese with the chopped cucumber, spring onion, dill, pepper and half the salt.
 - Halve the potatoes and toss them with the oil and the rest of the salt.
 - Serve with the cottage cheese.
+
+id: pepper-paneer-peas-corn
+name: Pepper paneer with buttery peas and sweetcorn
+cuisine: western
+slots: lunch, dinner
+minutes: 10
+portion: 1 large plate
+scale: 0.5-2 step 0.25
+items: paneer 80, green-peas 100, sweetcorn 100, butter 4, lemon-juice 5, thyme 1, black-pepper 1, salt 1
+steps:
+- Boil the peas and sweetcorn for 4 minutes and drain.
+- Meanwhile cut the paneer into thick strips and brown it in a dry non-stick pan for 2 minutes a side.
+- Toss the vegetables with the butter, thyme and salt.
+- Add the paneer and finish with the pepper and lemon juice.

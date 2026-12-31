@@ -1,6 +1,6 @@
 import type { Goal } from "@/features/plan/options";
 import { addDays, type Day } from "@/lib/days";
-import { floorKcal, goalChange, KCAL_PER_KG, withEnergy, type Person } from "./targets";
+import { floorKcal, goalChange, KCAL_PER_KG, maintenanceKcal, withEnergy, workOutTargets, type Person } from "./targets";
 import type { Targets } from "./types";
 
 type Input = { weights: { day: Day; kg: number }[]; targets: Targets; goal: Goal; person: Person; today: Day };
@@ -11,6 +11,8 @@ const LOOK_BACK = 28;
 const LEAST_WEIGHTS = 4;
 const LARGEST_CHANGE = 150;
 const SMALLEST_CHANGE = 30;
+/** Reviews never raise energy more than 25% above what the person uses, or above their planned energy when that is larger. Needing even more is a question for a doctor. */
+const HIGHEST = 1.25;
 /** Smaller differences than this part of body weight a week are noise. */
 const CLOSE = 0.002;
 
@@ -18,7 +20,10 @@ const daysBetween = (from: Day, to: Day) => (Date.parse(`${to}T00:00:00Z`) - Dat
 
 /** Suggests a small change when weight isn't moving as planned. `weights` are the weigh-ins since the targets began. */
 export function reviewTargets({ weights, targets, goal, person, today }: Input): null | { targets: Targets; message: string } {
-  const seen = weights.filter(({ day }) => day >= addDays(today, -LOOK_BACK) && day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  const lately = weights.filter(({ day }) => day >= addDays(today, -LOOK_BACK) && day <= today).sort((a, b) => a.day.localeCompare(b.day));
+  // One mistyped weight must not decide anything.
+  const middle = lately.map(({ kg }) => kg).sort((a, b) => a - b)[Math.floor(lately.length / 2)] ?? 0;
+  const seen = lately.filter(({ kg }) => Math.abs(kg / middle - 1) <= 0.1);
   const [first, last] = [seen[0], seen.at(-1)];
   if (!first || !last || seen.length < LEAST_WEIGHTS || daysBetween(first.day, last.day) < LEAST_DAYS || daysBetween(last.day, today) > 7) return null;
 
@@ -35,12 +40,17 @@ export function reviewTargets({ weights, targets, goal, person, today }: Input):
   if (Math.abs(off) < now.weightKg * CLOSE) return null;
 
   const change = Math.max(-LARGEST_CHANGE, Math.min(LARGEST_CHANGE, (-off * KCAL_PER_KG) / 7));
-  const kcal = Math.max(Math.round((targets.kcal + change) / 10) * 10, floorKcal(now));
+  const amount = Math.abs(perWeek).toFixed(1);
+  const trend = amount === "0.0" ? "Your weight has stayed about the same" : `Your weight has gone ${perWeek > 0 ? "up" : "down"} by about ${amount} kg a week`;
+  const highest = Math.floor((Math.max(workOutTargets(now).targets.kcal, maintenanceKcal(now)) * HIGHEST) / 10) * 10;
+  if (change > 0 && targets.kcal > highest - SMALLEST_CHANGE) {
+    return { targets, message: `${trend}, although your target is well above the usual amount. Keep eating this much, and ask a doctor for a check-up soon. Show them your weights.` };
+  }
+  const wanted = Math.round((targets.kcal + change) / 10) * 10;
+  const kcal = Math.max(change > 0 ? Math.min(wanted, highest) : wanted, floorKcal(now));
   const real = kcal - targets.kcal;
   // The lower limit can leave nothing to change, and must never turn "eat less" into "eat more".
   if (Math.abs(real) < SMALLEST_CHANGE || Math.abs(real) > LARGEST_CHANGE || Math.sign(real) !== Math.sign(change)) return null;
-  const amount = Math.abs(perWeek).toFixed(1);
-  const trend = amount === "0.0" ? "Your weight has stayed about the same" : `Your weight has gone ${perWeek > 0 ? "up" : "down"} by about ${amount} kg a week`;
   const aim = Math.abs(planned) < 0.05 ? "the plan was to stay about the same" : `the plan was about ${Math.abs(planned).toFixed(1)} kg ${planned > 0 ? "up" : "down"}`;
   const message = `${trend}, and ${aim}. Eating about ${Math.abs(real)} kcal ${real > 0 ? "more" : "less"} a day should bring it closer.`;
   return { targets: withEnergy(now, kcal, message).targets, message };

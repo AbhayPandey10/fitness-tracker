@@ -7,10 +7,10 @@ import { addDays, dayIn } from "@/lib/days";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { foodRefusal, refusal } from "./filter";
-import { nutrientsOf, ofGrams, times } from "./portion";
+import { exactNutrientsOf, ofGrams, times } from "./portion";
 import { getOptions, getReview, type FoundFood, type MealOption } from "./queries";
 import { searchFoodList } from "./search";
-import { asDate, currentTargets, keepSafe, loadFoods, loadMeals, loadPerson, loadRules, saveTargets } from "./server";
+import { asDate, currentTargets, keepTargets, loadFoods, loadMeals, loadPerson, loadRules, saveTargets } from "./server";
 import { SLOT_IDS, slotsFor } from "./slots";
 import { withEnergy } from "./targets";
 import type { Nutrients } from "./types";
@@ -29,6 +29,7 @@ const MOST_LOGS = 40;
 const MOST_WATER = 10_000;
 /** How far back a day can still be changed. */
 const LOOK_BACK = 366;
+const WRONG_DAY = "Choose today or a day in the past year.";
 
 const id = z.string().min(1).max(60);
 const slotId = z.enum(SLOT_IDS, "Choose a meal time.");
@@ -37,12 +38,16 @@ const portions = z.number("Choose a portion.").min(0.25, "Choose a portion from 
 const weight = z.number("Enter the weight in grams.").min(1, "Enter 1 to 3000 g.").max(3000, "Enter 1 to 3000 g.");
 const label = z.string().trim().min(1, "Enter a name.").max(80, "Use a shorter name.");
 const amount = (most: number) => z.number("Enter a number.").min(0, "Use zero or more.").max(most, `Enter ${most} or less.`);
-const quick = z.object({ name: label, kcal: amount(5000), protein: amount(500).default(0), carbs: amount(1000).default(0), fat: amount(500).default(0), fibre: amount(200).default(0) });
+/** Protein, carbs and fat can't hold far more energy than stated. Fibre may count for nothing, and labels are rounded. */
+const agrees = ({ kcal, protein, carbs, fat, fibre }: Nutrients) => 4 * protein + 4 * Math.max(0, carbs - fibre) + 9 * fat <= kcal * 1.25 + 30;
+const DISAGREES = "Protein, carbs and fat hold more energy than that. Check the numbers. For sugar-free foods, leave carbs empty.";
+const quick = z.object({ name: label, kcal: amount(5000), protein: amount(500).default(0), carbs: amount(1000).default(0), fat: amount(500).default(0), fibre: amount(200).default(0) }).refine(agrees, DISAGREES);
 const newFood = z.object({
   name: label,
   per100: z
     .object({ kcal: amount(902), protein: amount(100).default(0), carbs: amount(100).default(0), fat: amount(100).default(0), fibre: amount(100).default(0) })
-    .refine((food) => food.protein + food.carbs + food.fat <= 101, "Protein, carbs and fat can't add up to more than 100 g in 100 g."),
+    .refine((food) => food.protein + food.carbs + food.fat <= 101, "Protein, carbs and fat can't add up to more than 100 g in 100 g.")
+    .refine(agrees, DISAGREES),
 }, "Enter the food's name and numbers.");
 
 const no = (message: string): Reply => ({ ok: false, message });
@@ -58,7 +63,7 @@ async function run<T extends z.ZodType>(schema: T, values: unknown, work: (tx: T
   if (!input.success) return no(firstProblem(input.error));
   const today = dayIn(user.profile.timeZone);
   const chosen = (input.data as { day?: string }).day;
-  if (chosen !== undefined && (chosen > today || chosen < addDays(today, -LOOK_BACK))) return no("Choose today or a day in the past year.");
+  if (chosen !== undefined && (chosen > today || chosen < addDays(today, -LOOK_BACK))) return no(WRONG_DAY);
   const reply = await db().$transaction(async (tx) => {
     await lockUser(tx, user.id);
     return work(tx, user.id, input.data, today);
@@ -68,12 +73,12 @@ async function run<T extends z.ZodType>(schema: T, values: unknown, work: (tx: T
 }
 
 type Entry = { slot: string; day: string; status: "eaten" | "skipped" | "out"; name: string; mealId?: string; amount?: number; nutrients: Nutrients };
-/** Adds an entry, unless the same one was added a moment ago. */
+/** Adds an entry, unless the same one was added a moment ago. Another portion of the same meal is a new entry. */
 async function add(tx: Tx, userId: string, entry: Entry): Promise<Reply> {
   const { slot, status, name, mealId = null, amount = null, nutrients } = entry;
   const now = new Date();
   const place = { userId, day: asDate(entry.day), slot };
-  const same = mealId ? { mealId } : { mealId, name, amount, kcal: nutrients.kcal };
+  const same = mealId ? { mealId, amount } : { mealId, name, amount, kcal: nutrients.kcal };
   const twin = await tx.mealLog.findFirst({ where: { ...place, ...same, status, createdAt: { gte: new Date(now.getTime() - DOUBLE_TAP_MS) } }, select: { id: true } });
   if (twin) return { ok: true, id: twin.id };
   if ((await tx.mealLog.count({ where: { userId, day: place.day } })) >= MOST_LOGS) return no("That is a lot of entries for one day. Remove one first.");
@@ -88,6 +93,8 @@ export async function moreOptions(forDay: string, slot: string, page: number): P
   const user = await requireUser();
   const input = z.object({ day, slot: slotId, page: z.number().int().min(0).max(1000) }).safeParse({ day: forDay, slot, page });
   if (!input.success) return { ok: false, message: firstProblem(input.error) };
+  const today = dayIn(user.profile.timeZone);
+  if (input.data.day > today || input.data.day < addDays(today, -LOOK_BACK)) return { ok: false, message: WRONG_DAY };
   return { ok: true, options: await getOptions(user.id, input.data.day, input.data.slot, input.data.page) };
 }
 
@@ -97,9 +104,10 @@ export async function searchFoods(text: string): Promise<FoundFood[]> {
   const query = z.string().trim().min(1).max(60).safeParse(text);
   const rules = query.success ? await loadRules(db(), user.id) : null;
   if (!query.success || !rules) return [];
-  return searchFoodList(await loadFoods(db(), user.id), query.data).slice(0, 20)
-    // What a person typed in has no allergy facts, so nothing is claimed about it.
-    .map((food) => ({ id: food.id, name: food.name, per100: food.per100, unitName: food.unitName, unitGrams: food.unitGrams, conflict: food.own ? null : foodRefusal(food, { ...rules, dislikes: [] }) }));
+  // What a person typed in has no allergy facts, so nothing is claimed about it.
+  const conflict = (food: Awaited<ReturnType<typeof loadFoods>>[number]) => (food.own ? null : foodRefusal(food, { ...rules, dislikes: [] }));
+  return searchFoodList(await loadFoods(db(), user.id), query.data, (food) => conflict(food) !== null).slice(0, 20)
+    .map((food) => ({ id: food.id, name: food.name, per100: food.per100, unitName: food.unitName, unitGrams: food.unitGrams, conflict: conflict(food) }));
 }
 
 export async function logMeal(slot: string, mealId: string, scale: number, onDay: string): Promise<Reply> {
@@ -110,7 +118,7 @@ export async function logMeal(slot: string, mealId: string, scale: number, onDay
     if (!meal) return NO_MEAL;
     const why = refusal(meal, { ...rules, dislikes: [] });
     if (why) return no(`${why}. If you already ate it, add it as a food or a quick entry.`);
-    return add(tx, userId, { slot: input.slot, day: input.day, status: "eaten", mealId: meal.id, name: meal.name, amount: input.scale, nutrients: nutrientsOf(meal, input.scale) });
+    return add(tx, userId, { slot: input.slot, day: input.day, status: "eaten", mealId: meal.id, name: meal.name, amount: input.scale, nutrients: exactNutrientsOf(meal, input.scale) });
   });
 }
 
@@ -219,11 +227,15 @@ export async function addToShopping(mealId: string, scale: number): Promise<Repl
     const why = refusal(meal, { ...rules, dislikes: [] });
     if (why) return no(`${why}, so it wasn't added.`);
     const have = new Map((await tx.shoppingItem.findMany({ where: { userId } })).map((item) => [item.foodId, item]));
-    for (const { food, grams } of meal.items) {
-      if (food.id === "water") continue;
+    const items = meal.items.filter(({ food }) => food.id !== "water");
+    const addedFor = `${meal.id} ${input.scale}`;
+    const now = new Date();
+    // Every ingredient was just added for this same portion: the second tap of a double tap.
+    if (items.every(({ food }) => have.get(food.id)?.addedFor === addedFor && now.getTime() - have.get(food.id)!.addedAt.getTime() < DOUBLE_TAP_MS)) return { ok: true };
+    for (const { food, grams } of items) {
       const old = have.get(food.id);
       const total = grams * input.scale + (old && !old.bought ? old.grams : 0);
-      await tx.shoppingItem.upsert({ where: { userId_foodId: { userId, foodId: food.id } }, create: { userId, foodId: food.id, grams: total }, update: { grams: total, bought: false } });
+      await tx.shoppingItem.upsert({ where: { userId_foodId: { userId, foodId: food.id } }, create: { userId, foodId: food.id, grams: total, addedFor, addedAt: now }, update: { grams: total, bought: false, addedFor, addedAt: now } });
     }
     return { ok: true };
   });
@@ -244,35 +256,32 @@ export async function clearShopping(what: "all" | "bought" = "all"): Promise<Rep
   });
 }
 
-/** Saves a weigh-in in kg. Targets stay as they are, unless they would now be a deficit for someone underweight. */
+/** Saves a weigh-in in kg. Nothing else is stored: targets are fitted to the latest weight whenever they are read. */
 export async function logWeight(kg: number, onDay: string): Promise<Reply> {
-  return run(z.object({ kg: z.number("Enter your weight.").min(30, "Enter a weight from 30 to 300 kg.").max(300, "Enter a weight from 30 to 300 kg."), day }), { kg, day: onDay }, async (tx, userId, input, today) => {
+  return run(z.object({ kg: z.number("Enter your weight.").min(30, "Enter a weight from 30 to 300 kg.").max(300, "Enter a weight from 30 to 300 kg."), day }), { kg, day: onDay }, async (tx, userId, input) => {
     const key = { userId, day: asDate(input.day) };
     await tx.measurement.upsert({ where: { userId_day: key }, create: { ...key, weightKg: input.kg }, update: { weightKg: input.kg } });
-    await keepSafe(tx, userId, today);
     return { ok: true };
   });
 }
 
 /** Worked out again here, so only a change the app itself suggests can be accepted. */
 export async function acceptReview(): Promise<Reply> {
-  const user = await requireUser();
-  const review = await getReview(user.id, dayIn(user.profile.timeZone));
-  if (!review) return no("There is no change waiting.");
   return run(z.object({}), {}, async (tx, userId, _input, today) => {
-    const person = await loadPerson(tx, userId, today);
-    if (!person) return NO_SETUP;
-    await saveTargets(tx, userId, today, withEnergy(person, review.targets.kcal, review.message), "review");
+    const review = await getReview(tx, userId, today);
+    if (!review) return no("There is no change waiting.");
+    const known = await loadPerson(tx, userId, today);
+    const current = await currentTargets(tx, userId, today, today);
+    if (!known || !current) return NO_SETUP;
+    const person = { ...known, reached: current.reached };
+    await saveTargets(tx, userId, today, person, withEnergy(person, review.targets.kcal, review.message), "review");
     return { ok: true };
   });
 }
 
-/** Saves the same numbers again from today, so the question waits another two weeks. */
+/** Keeps what was decided and starts it again from today, so the question waits another two weeks. */
 export async function declineReview(): Promise<Reply> {
   return run(z.object({}), {}, async (tx, userId, _input, today) => {
-    const current = await currentTargets(tx, userId, today, today);
-    if (!current) return NO_SETUP;
-    if (current.startsOn < today) await saveTargets(tx, userId, today, current, "review");
-    return { ok: true };
+    return (await keepTargets(tx, userId, today)) ? { ok: true } : NO_SETUP;
   });
 }

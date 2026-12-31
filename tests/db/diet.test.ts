@@ -125,11 +125,33 @@ describe("logging", () => {
     expect((await actions.skipMeal("snack", today)).ok).toBe(false);
   });
 
+  it("logs another portion of the same meal, even at once", async () => {
+    const { meal } = (await getOptions(me, today, "lunch"))[0]!;
+    expect(idOf(await actions.logMeal("lunch", meal.id, 1, today))).not.toBe(idOf(await actions.logMeal("lunch", meal.id, 0.5, today)));
+  });
+
+  it("keeps small amounts exact, so changing them loses nothing", async () => {
+    const [cucumber] = await actions.searchFoods("cucumber");
+    const id = idOf(await actions.logFood("lunch", cucumber!.id, 2, today));
+    idOf(await actions.changeLog(id, 200));
+    const [log] = await logsAt(me, "lunch");
+    expect(log!.nutrients.kcal).toBe(Math.round(cucumber!.per100.kcal * 2));
+    expect(log!.nutrients.kcal).toBeGreaterThan(0);
+    expect(Number.isInteger((await dayOf(me)).eaten.kcal)).toBe(true);
+  });
+
+  it("sends only what a card shows", async () => {
+    const options = await getOptions(me, today, "lunch");
+    expect(Object.keys(options[0]!.meal).sort()).toEqual(["ahead", "id", "least", "minutes", "most", "name", "portion", "step"]);
+    expect(JSON.stringify(options).length).toBeLessThan(3000);
+  });
+
   it("refuses values that make no sense", async () => {
     const { id } = await db().meal.findFirstOrThrow({ where: { ownerId: null, archivedAt: null } });
     const replies = await Promise.all([
       actions.logMeal("brunch", id, 1, today), actions.logMeal("lunch", id, 99, today), actions.logMeal("lunch", id, Number.NaN, today), actions.logMeal("lunch", id, 1, addDays(today, 1)),
       actions.logMeal("lunch", id, 1, "2026-02-31"), actions.logQuick("lunch", { name: "", kcal: 1 }, today), actions.logQuick("lunch", { name: "x", kcal: -1 }, today), actions.logWeight(5, today),
+      actions.logQuick("lunch", { name: "Impossible", kcal: 50, protein: 100, carbs: 100 }, today), actions.moreOptions(addDays(today, 1), "lunch", 1), actions.moreOptions("1999-01-01", "lunch", 1),
     ]);
     expect(replies.map((reply) => reply.ok)).toEqual(replies.map(() => false));
     expect(await db().mealLog.count({ where: { userId: me } })).toBe(0);
@@ -143,13 +165,14 @@ describe("allergies and privacy", () => {
     expect(withMilk.length).toBeGreaterThan(20);
     await db().mealMark.createMany({ data: withMilk.map((meal) => ({ userId: me, mealId: meal.id, mark: "favourite" })) });
     await db().mealLog.create({ data: { userId: me, day: date(yesterday), slot: "lunch", status: "eaten", mealId: withMilk[0]!.id, name: "Old", kcal: 500, protein: 20, carbs: 60, fat: 20, fibre: 5 } });
+    const ingredients = new Map((await db().meal.findMany({ include: { ingredients: { include: { food: true } } } })).map((meal) => [meal.id, meal.ingredients.map((item) => item.food)]));
     let shown = 0;
     for (const slot of ["breakfast", "lunch", "snack", "dinner"]) for (let page = 0; page < 15; page++) {
       const reply = await actions.moreOptions(today, slot, page);
       if (!reply.ok) throw new Error(reply.message);
       for (const { meal } of reply.options) {
         shown++;
-        expect(meal.items.some(({ food }) => food.allergens.includes("milk") || food.origins.some((origin) => ["dairy", "meat", "fish", "shellfish"].includes(origin))), meal.id).toBe(false);
+        expect(ingredients.get(meal.id)!.some((food) => food.allergens.includes("milk") || food.origins.some((origin) => ["dairy", "meat", "fish", "shellfish"].includes(origin))), meal.id).toBe(false);
       }
     }
     expect(shown).toBeGreaterThan(200);
@@ -185,6 +208,20 @@ describe("allergies and privacy", () => {
 });
 
 describe("water, shopping and history", () => {
+  it("counts a double tap on the shopping list once, and says when something no longer suits", async () => {
+    const meals = await db().meal.findMany({ where: { ownerId: null, archivedAt: null, ingredients: { some: { foodId: "paneer" } } }, take: 1 });
+    const { id } = meals[0]!;
+    await Promise.all([actions.addToShopping(id, 1), actions.addToShopping(id, 1)]);
+    const once = await getShopping(me);
+    const grams = await db().mealIngredient.findMany({ where: { mealId: id, foodId: { not: "water" } } });
+    expect(once.map((line) => [line.foodId, line.grams]).sort()).toEqual(grams.map((item) => [item.foodId, item.grams]).sort());
+    expect(once.every((line) => line.conflict === null)).toBe(true);
+    await actions.addToShopping(id, 2);
+    expect((await getShopping(me)).find((line) => line.foodId === "paneer")!.grams).toBeCloseTo(3 * grams.find((item) => item.foodId === "paneer")!.grams, 5);
+    await apply(me, NO_MILK);
+    expect((await getShopping(me)).find((line) => line.foodId === "paneer")!.conflict).toContain("allergic to");
+  });
+
   it("adds up water, also when tapped quickly, and never goes below zero", async () => {
     await Promise.all([250, 250, 250].map((ml) => actions.addWater(ml, today)));
     expect((await dayOf(me)).waterMl).toBe(750);
@@ -218,7 +255,8 @@ describe("targets over time", () => {
     const start = addDays(today, -20);
     await db().measurement.deleteMany({ where: { userId: me } });
     await db().measurement.createMany({ data: [0, 4, 8, 12, 16, 20].map((after) => ({ userId: me, day: date(addDays(start, after)), weightKg: 58 - after / 14 })) });
-    await db().dailyTarget.updateMany({ where: { userId: me }, data: { startsOn: date(start) } });
+    const [row] = await db().dailyTarget.findMany({ where: { userId: me } });
+    await db().dailyTarget.update({ where: { id: row!.id }, data: { startsOn: date(start), working: { ...(row!.working as object), on: start } } });
   }
 
   it("asks before changing, and a no keeps it quiet", async () => {
@@ -238,9 +276,123 @@ describe("targets over time", () => {
     expect((await dayOf(me)).targets.kcal).toBe(2330);
   });
 
+  const kcalNow = async () => (await dayOf(me)).targets.kcal;
+  const boy = { you: { ...answers().you, age: 16 } };
+  const loser = { you: { ...answers().you, age: 30, weightKg: 75 }, goal: { goal: "fat_loss", priorityGroups: [], targetWeightKg: 70 } } satisfies Partial<Answers>;
+
+  /** Moves everything stored so far into the past, as if it had happened then. */
+  async function daysPass(days: number) {
+    for (const row of await db().dailyTarget.findMany({ where: { userId: me }, orderBy: { startsOn: "asc" } })) {
+      const working = row.working as { on: string };
+      await db().dailyTarget.update({ where: { id: row.id }, data: { startsOn: date(addDays(row.startsOn.toISOString().slice(0, 10), -days)), working: { ...working, on: addDays(working.on, -days) } } });
+    }
+    for (const { id, day } of await db().measurement.findMany({ where: { userId: me }, orderBy: { day: "asc" } })) await db().measurement.update({ where: { id }, data: { day: date(addDays(day.toISOString().slice(0, 10), -days)) } });
+  }
+
+  it("puts targets right when a mistyped weight is corrected, whatever happened in between", async () => {
+    for (const [who, wrong, right] of [[boy, 158, 58], [loser, 45, 75], [loser, 69, 75]] as const) {
+      signIn((me = await newPerson(who)));
+      const before = await kcalNow();
+      await daysPass(10);
+      await actions.logWeight(wrong, today);
+      const mistaken = await kcalNow();
+      expect(mistaken).not.toBe(before);
+      expect(await db().dailyTarget.count({ where: { userId: me } })).toBe(1);
+      // A no to a review on a later day, then the correction three weeks after the mistake.
+      await daysPass(5);
+      expect((await actions.declineReview()).ok).toBe(true);
+      expect(await kcalNow()).toBe(mistaken);
+      await daysPass(16);
+      await actions.logWeight(right, addDays(today, -21));
+      expect(await kcalNow()).toBe(before);
+      // Days before the corrected weigh-in never moved.
+      expect((await dayOf(me, addDays(today, -25))).targets.kcal).toBe(before);
+    }
+  });
+
+  it("works targets out again when answers were applied on top of a mistyped weight", async () => {
+    signIn((me = await newPerson(loser)));
+    await daysPass(3);
+    const longer = { ...loser, week: { days: [1, 2, 4, 5], minutes: 60 } };
+    await actions.logWeight(57, today);
+    await apply(me, longer);
+    const mistaken = await kcalNow();
+    await actions.logWeight(75, today);
+    const corrected = await kcalNow();
+    expect(corrected).not.toBe(mistaken);
+    signIn((me = await newPerson(longer)));
+    expect(await kcalNow()).toBe(corrected);
+  });
+
+  it("gets over a weight mistyped at setup when the next weigh-in is right", async () => {
+    const before = await kcalNow();
+    signIn((me = await newPerson({ you: { ...answers().you, weightKg: 158 } })));
+    const mistaken = await kcalNow();
+    await daysPass(3);
+    await actions.logWeight(58, today);
+    expect(await kcalNow()).toBe(before);
+    expect((await dayOf(me, yesterday)).targets.kcal).toBe(mistaken);
+  });
+
+  it("keeps earlier days when answers change, and reads rows from before answers were saved", async () => {
+    signIn((me = await newPerson(loser)));
+    const before = await kcalNow();
+    await daysPass(3);
+    await apply(me, { ...loser, goal: { goal: "muscle", priorityGroups: [], targetWeightKg: null }, level: { experience: "new", activity: "very_active" } });
+    expect(await kcalNow()).toBeGreaterThan(before);
+    expect((await dayOf(me, yesterday)).targets.kcal).toBe(before);
+
+    signIn((me = await newPerson(loser)));
+    const [row] = await db().dailyTarget.findMany({ where: { userId: me } });
+    const { steps, notes } = row!.working as { steps: object[]; notes: string[] };
+    await db().dailyTarget.update({ where: { id: row!.id }, data: { working: { steps, notes } } });
+    expect(await kcalNow()).toBe(before);
+    await actions.logWeight(52, today);
+    expect(await kcalNow()).toBeGreaterThan(before);
+  });
+
+  it("keeps the wait for a review whatever is weighed, also on the day it began", async () => {
+    signIn((me = await newPerson(boy)));
+    await actions.logWeight(158, today);
+    await actions.logWeight(58, today);
+    await losingWeight();
+    await db().dailyTarget.updateMany({ where: { userId: me }, data: { kcal: 1800, reason: "review" } });
+    await actions.logWeight(56.5, today);
+    expect(await kcalNow()).toBeGreaterThan(1800);
+    expect((await dayOf(me)).review).not.toBeNull();
+  });
+
+  it("explains sugar-free foods, and takes them without carbs", async () => {
+    const sweets = (carbs?: number) => actions.logFood("dinner", { name: "Made-up sugar-free sweets", per100: { kcal: 240, carbs } }, 20, today);
+    expect(await sweets(100)).toMatchObject({ ok: false, message: expect.stringContaining("leave carbs empty") });
+    expect((await sweets()).ok).toBe(true);
+  });
+
+  it("ends a deficit when the target weight is reached, and says why", async () => {
+    signIn((me = await newPerson(loser)));
+    const before = await kcalNow();
+    await daysPass(3);
+    await actions.logWeight(72, today);
+    expect(await kcalNow()).toBe(before);
+    await actions.logWeight(70, today);
+    const after = await dayOf(me);
+    expect(after.targets.kcal).toBeGreaterThan(before);
+    expect(after.working.find((step) => step.label === "Your daily energy")!.detail).toContain("at your target weight");
+  });
+
+  it("leaves targets and weigh-ins alone when only the units change", async () => {
+    await losingWeight();
+    await actions.acceptReview();
+    const weighIns = await db().measurement.findMany({ where: { userId: me } });
+    await apply(me, { you: { ...answers().you, units: "IMPERIAL", weightKg: 58.01, heightCm: 169.9 } });
+    expect(await kcalNow()).toBe(2330);
+    expect(await db().measurement.findMany({ where: { userId: me } })).toEqual(weighIns);
+  });
+
   it("ends a deficit at once when a weigh-in shows someone is underweight", async () => {
     signIn((me = await newPerson({ you: { ...answers().you, age: 30, weightKg: 62 }, goal: { goal: "fat_loss", priorityGroups: [], targetWeightKg: null } })));
     const before = (await dayOf(me)).targets.kcal;
+    await daysPass(3);
     expect((await actions.logWeight(52, today)).ok).toBe(true);
     const after = await dayOf(me);
     expect(after.targets.kcal).toBeGreaterThan(before);

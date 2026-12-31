@@ -4,7 +4,7 @@ cuisine: mediterranean
 slots: breakfast
 minutes: 5
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: greek-yogurt-fat-free 250, dried-figs 35, walnuts 18, honey 10, cinnamon 1
 steps:
 - Spoon the yoghurt into a bowl.
@@ -17,7 +17,7 @@ cuisine: mediterranean
 slots: breakfast
 minutes: 10
 portion: 1 bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: couscous-dry 55, soy-milk 200, orange 100, dates 20, almonds 15, cinnamon 1
 steps:
 - Heat the soya milk with the cinnamon until it steams.
@@ -217,7 +217,7 @@ cuisine: mediterranean
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl with a few slices of halloumi
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: lentils-cooked 200, halloumi 65, red-pepper 100, rocket 40, onion 20, olive-oil 4, balsamic-vinegar 10, dijon-mustard 4, parsley 5
 steps:
 - Slice the pepper and fry it in the oil until soft.
@@ -238,3 +238,16 @@ steps:
 - Toss the beetroot, lentils and sliced onion with the oil, vinegar and half the salt.
 - Mix the curd with the crushed garlic and the rest of the salt.
 - Spoon the curd over the salad and top with the dill.
+
+id: tuna-pea-couscous
+name: Lemon couscous with tuna and peas
+cuisine: mediterranean
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: couscous-dry 55, tuna-canned 110, green-peas 60, tomato 100, olive-oil 7, lemon-juice 12, parsley 5, black-pepper 1, salt 1
+steps:
+- Put the couscous, peas and salt in a bowl, cover with boiling water by a finger's width and put a lid on for 5 minutes.
+- Meanwhile chop the tomato and parsley and drain the tuna.
+- Fluff the couscous and fold everything together with the oil, lemon juice and pepper.

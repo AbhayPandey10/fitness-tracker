@@ -18,7 +18,7 @@ cuisine: middle_eastern
 slots: breakfast, lunch
 minutes: 15
 portion: 1 bowl of beans and 1 pita
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: broad-beans-cooked 220, tomato 80, onion 20, garlic 4, lemon-juice 12, olive-oil 8, cumin-seeds 1, parsley 5, pita-wholewheat 60, salt 1
 steps:
 - Don't eat broad beans if you have G6PD deficiency. Choose another meal.
@@ -33,7 +33,7 @@ cuisine: middle_eastern
 slots: breakfast
 minutes: 10
 portion: 1 bowl of yoghurt, 1 pita and chopped vegetables
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: greek-yogurt-fat-free 200, zaatar 4, olive-oil 5, cucumber 100, tomato 80, olives 20, pita-wholewheat 60, mint-leaves 2
 steps:
 - Spread the yoghurt in a shallow bowl and top with the za'atar and oil.
@@ -145,6 +145,7 @@ name: Baked falafel wrap with tahini
 cuisine: middle_eastern
 slots: lunch, dinner
 minutes: 45
+ahead: yes
 portion: 1 pita with 4 falafel
 scale: 0.5-1.5 step 0.5
 items: chickpeas-dry 60, onion 30, garlic 4, parsley 12, coriander-leaves 8, cumin-seeds 2, olive-oil 8, pita-wholewheat 60, tahini 15, lemon-juice 10, lettuce 30, tomato 80, salt 1
@@ -161,7 +162,7 @@ cuisine: middle_eastern
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: chickpeas-cooked 150, greek-yogurt-fat-free 200, pita-wholewheat 50, tahini 12, garlic 3, lemon-juice 8, olive-oil 5, pine-nuts 6, parsley 4, paprika 1, salt 1
 steps:
 - Cut the pita into squares and bake at 200 °C for 6 to 8 minutes, until crisp.
@@ -258,3 +259,34 @@ steps:
 - Mix the tahini, lemon juice, crushed garlic and salt with a little water into a dressing.
 - Chop the cucumber, tomato, parsley and mint.
 - Toss everything together and eat while the beans are warm.
+
+id: shawarma-tofu-pita
+name: Shawarma-spiced tofu in pita
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 15
+portion: 1 filled pita
+scale: 0.5-2 step 0.5
+items: tofu-firm 140, pita-wholewheat 60, cabbage 50, cucumber 50, tahini 12, lemon-juice 10, oil 5, coriander-powder 2, paprika 1, turmeric 1, salt 1
+steps:
+- Slice the tofu into thin strips and coat with the coriander powder, paprika, turmeric and salt.
+- Fry in the oil on high heat for 6 minutes, turning once, until browned.
+- Meanwhile shred the cabbage and slice the cucumber.
+- Mix the tahini and lemon juice with a little water.
+- Warm the pita and fill it with the tofu, vegetables and sauce.
+
+id: broad-bean-dill-rice
+name: Dill rice with broad beans
+cuisine: middle_eastern
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: rice-cooked 190, broad-beans-cooked 130, dill 10, garlic 4, turmeric 1, oil 7, lemon-juice 5, salt 1
+steps:
+- Don't eat broad beans if you have G6PD deficiency. Choose another meal.
+- Chop the dill and garlic.
+- Warm the garlic and turmeric in the oil for 30 seconds.
+- Add the cooked beans and salt and fry for 2 minutes.
+- Add the cooked rice with a splash of water, cover and steam until very hot.
+- Fold in the dill and lemon juice.

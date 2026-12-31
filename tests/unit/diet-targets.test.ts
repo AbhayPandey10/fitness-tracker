@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reviewTargets } from "@/features/diet/review";
-import { floorKcal, goalChange, maintenanceKcal, referenceWeight, restingKcal, withEnergy, workOutTargets, type Person } from "@/features/diet/targets";
+import { activityFactor, floorKcal, goalChange, maintenanceKcal, referenceWeight, restingKcal, withEnergy, workOutTargets, type Person } from "@/features/diet/targets";
 import { ACTIVITY, PHYSIQUES } from "@/features/onboarding/options";
 import { bmi } from "@/features/onboarding/steps";
 import { GOALS } from "@/features/plan/options";
@@ -54,10 +54,10 @@ describe("daily targets", () => {
       const lowest = Math.max(restingKcal(person), person.sex === "MALE" ? 1500 : 1200);
       const perWeek = ((kcal - maintenance) * 7) / 7700 / person.weightKg;
       // The hair of room below is for computer rounding only.
-      const fragile = person.age < 18 || bmi(person.weightKg, person.heightCm) < 18.5;
+      const fragile = person.age < 18 || bmi(person.weightKg, person.heightCm) < 20;
       return [
         kcal < lowest && "below the lower limit",
-        fragile && kcal < maintenance - 0.001 && "a deficit for someone under 18 or underweight",
+        fragile && kcal < maintenance - 0.001 && "a deficit for someone under 18 or light",
         perWeek < -0.00701 && "loses too fast",
         kcal < maintenance * 0.8 && "more than 20% below",
         // 10 kcal of rounding, unless the lower limit itself is above what the person uses.
@@ -73,7 +73,7 @@ describe("daily targets", () => {
       return [
         (protein / weight < 1.6 || protein / weight > 2.2 + 1 / weight) && "protein out of range",
         (fat < 0.8 * weight || fat * 9 < 0.2 * kcal) && "too little fat",
-        carbs < 40 && "hardly any carbs",
+        carbs < Math.min(98, (maintenanceKcal(person) - weight * 13.6) / 4 - 3) && "hardly any carbs",
         Math.abs(protein * 4 + carbs * 4 + fat * 9 - kcal) > 4 && "does not add up",
         Math.abs(fibre - (14 * kcal) / 1000) > 1 && "fibre out of range",
         (waterMl < 1500 || waterMl > 4000) && "water out of range",
@@ -84,6 +84,51 @@ describe("daily targets", () => {
   it("does lower energy for an adult who wants to lose fat and safely can", () => {
     const person: Person = { ...testPerson, age: 30, weightKg: 90, goal: "fat_loss", physique: "heavier" };
     expect(workOutTargets(person).targets.kcal).toBeLessThan(maintenanceKcal(person) * 0.9);
+  });
+
+  it("counts work, training and goals", () => {
+    const factors = (["sitting", "light", "active", "very_active"] as const).map((activity) => activityFactor({ activity, trainingDays: 4, minutes: 45 }));
+    expect(factors.map((factor) => Number(factor.toFixed(2)))).toEqual([1.4, 1.52, 1.68, 1.85]);
+    const share = (change: Partial<Person>) => {
+      const person = { ...testPerson, age: 30, ...change };
+      return goalChange(person).kcal / maintenanceKcal(person);
+    };
+    expect(share({ weightKg: 85, physique: "heavier" })).toBeCloseTo(-0.12, 5);
+    expect(share({ weightKg: 72, goal: "fat_loss" })).toBeCloseTo(-0.17, 5);
+    // BMI 21: light, so a smaller deficit. BMI 19.4: none.
+    expect(share({ weightKg: 60.7, goal: "fat_loss" })).toBeCloseTo(-0.08, 5);
+    expect(share({ weightKg: 56, goal: "fat_loss" })).toBe(0);
+  });
+
+  it("ends every deficit at the target weight, and says why", () => {
+    for (const goal of keys(GOALS)) for (const physique of keys(PHYSIQUES)) {
+      const person: Person = { ...testPerson, age: 40, weightKg: 90, goal, physique, targetWeightKg: 90 };
+      const { working, targets } = workOutTargets(person);
+      expect([goalChange(person).kcal < 0, targets.kcal >= maintenanceKcal(person)]).toEqual([false, true]);
+      if (goalChange({ ...person, targetWeightKg: 80 }).kcal < 0) expect(working.find((step) => step.label === "Your goal")!.detail).toContain("at your target weight");
+    }
+  });
+
+  it("changes protein and fat gradually with weight", () => {
+    for (const goal of keys(GOALS)) for (let weightKg = 60; weightKg < 130; weightKg++) {
+      const at = (kg: number) => workOutTargets({ ...testPerson, age: 40, physique: "average", weightKg: kg, goal, targetWeightKg: 50 }).targets;
+      // Where the deficit itself begins or grows, a step is real.
+      const part = (kg: number) => { const person: Person = { ...testPerson, age: 40, physique: "average", weightKg: kg, goal, targetWeightKg: 50 }; return goalChange(person).kcal / maintenanceKcal(person); };
+      const step = Math.abs(part(weightKg) - part(weightKg + 1)) < 0.001;
+      if (step) expect(Math.abs(at(weightKg + 1).protein - at(weightKg).protein), `${goal} ${weightKg}`).toBeLessThanOrEqual(4);
+      if (step) expect(Math.abs(at(weightKg + 1).fat - at(weightKg).fat), `${goal} ${weightKg}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("leaves room for carbs when a small older person loses weight", () => {
+    const { targets } = workOutTargets({ ...testPerson, sex: "FEMALE", age: 75, heightCm: 152, weightKg: 66, physique: "heavier", goal: "fat_loss", trainingDays: 2, minutes: 30 });
+    expect(targets.carbs).toBeGreaterThanOrEqual(99);
+  });
+
+  it("suggests a doctor to anyone underweight, kindly", () => {
+    const notes = workOutTargets({ ...testPerson, weightKg: 50 }).notes.join(" ");
+    expect(notes).toContain("asking a doctor");
+    expect(notes).not.toContain("on purpose");
   });
 
   it("never goes below the limit, whatever energy is asked for", () => {
@@ -114,6 +159,32 @@ describe("review of targets", () => {
     expect(down.message).toContain("150 kcal more");
     expect(review({ weights: weights(0.2) })!.targets.kcal).toBe(targets.kcal - 150);
   });
+  it("stops raising at 25% above the formula and suggests a doctor", () => {
+    let now = targets;
+    let last = review({ weights: weights(-0.5), targets: now });
+    for (let times = 0; times < 20 && last && last.targets.kcal !== now.kcal; times++) {
+      now = last.targets;
+      last = review({ weights: weights(-0.5), targets: now });
+    }
+    expect(now.kcal).toBeLessThanOrEqual(targets.kcal * 1.25);
+    expect(now.kcal).toBeGreaterThan(targets.kcal * 1.2);
+    expect(last!.targets).toEqual(now);
+    expect(last!.message).toContain("doctor");
+  });
+  it("doesn't call a planned deficit high", () => {
+    const man: Person = { ...person, age: 40, heightCm: 180, weightKg: 95, physique: "heavier", goal: "fat_loss" };
+    const at = (kcal: number) => review({ person: man, goal: "fat_loss", weights: weights(-1.5, undefined, 95), targets: { ...targets, kcal } })!;
+    // Above 25% more than the deficit, but close to what this person uses.
+    const planned = workOutTargets(man).targets.kcal;
+    const kcal = Math.ceil((planned * 1.25) / 10) * 10 + 50;
+    expect(kcal).toBeLessThan(maintenanceKcal(man) * 1.1);
+    expect(at(kcal).targets.kcal).toBe(kcal + 150);
+    expect(at(Math.ceil(maintenanceKcal(man) * 1.25)).message).toContain("Keep eating this much, and ask a doctor for a check-up soon. Show them your weights.");
+  });
+  it("ignores one mistyped weight", () => {
+    const typed = weights(0).map((item, index) => (index === 5 ? { ...item, kg: 158 } : item));
+    expect(review({ weights: typed })).toBeNull();
+  });
   it("never crosses the floors or 150 kcal, for anyone and any trend", () => {
     const problems: string[] = [];
     let count = 0;
@@ -124,7 +195,7 @@ describe("review of targets", () => {
       count++;
       if (!result) continue;
       const off = result.targets.kcal - start.kcal;
-      if (result.targets.kcal < floorKcal(other) || Math.abs(off) > 150 || !result.message.includes(off > 0 ? "more a day" : "less a day")) problems.push(JSON.stringify({ other, perWeek, off }));
+      if (result.targets.kcal < floorKcal(other) || Math.abs(off) > 150 || (off === 0 ? !result.message.includes("doctor") : !result.message.includes(off > 0 ? "more a day" : "less a day"))) problems.push(JSON.stringify({ other, perWeek, off }));
     }
     expect(count).toBe(2100);
     expect(problems).toEqual([]);

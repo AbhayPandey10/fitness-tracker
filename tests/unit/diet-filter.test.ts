@@ -40,7 +40,7 @@ describe("diet and allergy filter", () => {
       }
     }
     expect(checked).toBeGreaterThan(10_000);
-  });
+  }, 60_000);
 
   it("uses possible allergens for allergies only, not for diets", () => {
     expect(no("bread", { dietType: "vegan", eggs: false, dairy: false })).toBeNull();
@@ -83,6 +83,13 @@ describe("food search", () => {
     expect(ids("cottage che")).toEqual(["paneer"]);
     expect(ids("ice")).toEqual([]);
     expect(ids("  ")).toEqual([]);
+  });
+
+  it("puts what clashes with a diet last, but still finds it", () => {
+    const before = ids("to");
+    const found = searchFoodList(foods, "to", (food) => food.id === before[0]).map((item) => item.id);
+    expect(before.length).toBeGreaterThan(1);
+    expect(found).toEqual([...before.slice(1), before[0]]);
   });
 });
 

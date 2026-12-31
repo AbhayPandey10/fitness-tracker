@@ -18,7 +18,7 @@ cuisine: east_asian
 slots: breakfast, lunch
 minutes: 20
 portion: 1 large bowl of soup and 1 cup of rice
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: tofu-firm 150, miso 18, white-rice-dry 45, shiitake 40, spinach 50, spring-onion 10, nori 2
 steps:
 - Boil the rice.
@@ -87,8 +87,9 @@ name: Soy eggs with cucumber
 cuisine: east_asian
 slots: snack
 minutes: 15
+ahead: yes
 portion: 2 eggs and half a cucumber
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: egg-boiled 100, soy-sauce 8, rice-vinegar 5, cucumber 150, ginger 3, sesame-seeds 3
 steps:
 - Start a few hours ahead, or the night before. Boil the eggs for 9 minutes, then cool and peel them.
@@ -137,7 +138,7 @@ steps:
 - Fry the onion, garlic, ginger and bruised lemongrass in the oil until soft, then add the turmeric, coriander powder and chilli flakes.
 - Add the cubed pumpkin, salt and a cup of water and simmer for 10 minutes.
 - Add the chickpeas and coconut milk and simmer for 5 minutes.
-- Take out the lemongrass, add the lime juice and basil, and serve with the rice.
+- Take out the lemongrass, add the lemon juice and basil, and serve with the rice.
 
 id: soya-hakka-noodles
 name: Hakka noodles with soya chunks and vegetables
@@ -167,7 +168,7 @@ steps:
 - Mix half the fish sauce, garlic and sugar with the finely chopped lemongrass and coat the sliced chicken.
 - Fry the chicken in the oil for 8 to 10 minutes, until browned and cooked through.
 - Soak the noodles in boiling water until soft, then drain and cool them.
-- Mix the rest of the fish sauce, garlic and sugar with the lime juice and a little water.
+- Mix the rest of the fish sauce, garlic and sugar with the lemon juice and a little water.
 - Fill a bowl with the noodles, lettuce, cucumber, carrot, mint and chicken and pour over the dressing.
 
 id: prawn-pad-thai
@@ -183,7 +184,7 @@ steps:
 - Mix the tamarind, fish sauce and jaggery with a splash of water.
 - Fry the prawns in the oil until pink all through, push them aside and scramble the egg until fully set.
 - Add the noodles and sauce and toss until the noodles are tender.
-- Stir in the sprouts and spring onion and cook for 2 minutes. Top with the peanuts, lime juice and chilli flakes.
+- Stir in the sprouts and spring onion and cook for 2 minutes. Top with the peanuts, lemon juice and chilli flakes.
 
 id: bibimbap-egg
 name: Bibimbap with egg and vegetables
@@ -221,7 +222,7 @@ cuisine: east_asian
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: soba-noodles-dry 65, edamame 120, red-cabbage 60, carrot 50, cucumber 60, peanut-butter 18, soy-sauce 12, rice-vinegar 8, ginger 3, spring-onion 10
 steps:
 - Boil the soba until tender, adding the edamame for the last 4 minutes. Rinse under cold water.
@@ -269,3 +270,33 @@ steps:
 - Brown them in half the oil with the garlic and ginger.
 - Add the rest of the oil, the shredded cabbage, carrot and pepper and fry over high heat for 4 minutes.
 - Stir in the soy sauce and black pepper and scatter over the crushed peanuts.
+
+id: egg-pea-fried-rice
+name: Egg fried rice with peas
+cuisine: east_asian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl with 2 eggs
+scale: 0.5-2 step 0.5
+items: rice-cooked 190, egg 100, green-peas 80, spring-onion 25, garlic 4, tamari 8, oil 8, black-pepper 1
+steps:
+- Slice the spring onion and garlic and beat the eggs.
+- Scramble the eggs in half the oil until set, then take them out.
+- Fry the garlic, spring onion and peas in the rest of the oil for 2 minutes.
+- Add cold cooked rice and fry on high heat until steaming hot.
+- Stir in the eggs, tamari and pepper.
+
+id: silken-tofu-rice-bowl
+name: Silken tofu on hot rice with peanuts and cucumber
+cuisine: east_asian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: tofu-silken 230, rice-cooked 170, cucumber 80, peanuts 12, spring-onion 10, ginger 3, tamari 9, vinegar 5, sesame-oil 2, chilli-flakes 1
+steps:
+- Heat the cooked rice until steaming hot.
+- Slice the cucumber and spring onion, grate the ginger and crush the peanuts.
+- Mix the tamari, vinegar, sesame oil, ginger and chilli flakes.
+- Drain the tofu and spoon it over the rice in large pieces.
+- Pour over the sauce and top with the cucumber, spring onion and peanuts.

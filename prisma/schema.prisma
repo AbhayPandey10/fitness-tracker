@@ -489,6 +489,8 @@ model Meal {
   /// breakfast, lunch, snack, dinner
   slots       String[]
   minutes     Int
+  /// Needs hours of soaking, chilling or resting first
+  ahead       Boolean          @default(false)
   steps       String[]
   portion     String
   least       Float
@@ -593,12 +595,15 @@ model WaterLog {
 }
 
 model ShoppingItem {
-  userId String
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  foodId String
-  food   Food    @relation(fields: [foodId], references: [id], onDelete: Cascade)
-  grams  Float
-  bought Boolean @default(false)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodId   String
+  food     Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  grams    Float
+  bought   Boolean  @default(false)
+  /// The meal and portion it was last added for, and when, so a double tap counts once
+  addedFor String?
+  addedAt  DateTime @default(now()) @db.Timestamptz
 
   @@id([userId, foodId])
   @@map("shopping_item")

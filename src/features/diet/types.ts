@@ -17,6 +17,8 @@ export type SlotKind = (typeof SLOTS)[number];
 
 export type MealInfo = {
   id: string; name: string; cuisine: keyof typeof CUISINES; slots: SlotKind[]; minutes: number; steps: string[];
+  /** Needs hours of soaking, chilling or resting first, so it can't be eaten right away. */
+  ahead: boolean;
   /** One normal portion. */
   items: { food: FoodInfo; grams: number }[];
   /** What one portion looks like, such as "2 rotis and a bowl". */

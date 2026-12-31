@@ -21,8 +21,9 @@ export function remainingFor(targets: Targets, logs: Logged[], slots: Slot[], sl
   const slot = slots.find(({ id }) => id === slotId);
   if (!slot) return { day, slot: build(() => 0) };
   const logged = (id: string) => logs.some((log) => log.slot === id);
-  // Something extra at a meal that was already logged is a small addition, not a second full meal.
-  const share = logged(slotId) ? slot.share / 2 : slot.share;
+  // Something extra at a meal that was already logged tops it up, or is a small addition to a full one. A coffee is not a breakfast.
+  const had = logs.filter((log) => log.slot === slotId && log.status !== "skipped");
+  const share = had.length ? Math.max(slot.share / 2, slot.share - addUp(had.map((log) => log.nutrients)).kcal / targets.kcal) : slot.share;
   const open = slots.filter(({ id }) => id !== slotId && !logged(id)).reduce((sum, item) => sum + item.share, 0) + share;
   const skipped = slots.filter(({ id }) => id !== slotId && logs.some((log) => log.slot === id && log.status === "skipped")).reduce((sum, item) => sum + item.share, 0);
   const want = build((key) => {

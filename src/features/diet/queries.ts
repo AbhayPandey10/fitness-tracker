@@ -1,12 +1,13 @@
 import "server-only";
 import { addDays, dayIn, type Day } from "@/lib/days";
 import { db } from "@/lib/db";
-import { refusal } from "./filter";
-import { rankMeals } from "./rank";
+import type { Prisma } from "@/generated/prisma/client";
+import { foodRefusal, refusal } from "./filter";
+import { DAYS_BACK, rankMeals } from "./rank";
 import { reviewTargets } from "./review";
-import { asDate, asDay, currentTargets, loadMeals, loadPerson, loadRules, REVIEW_DAYS, type Mark } from "./server";
+import { asDate, asDay, currentTargets, loadMeals, loadPerson, loadRules, reviewWaitFrom, REVIEW_DAYS, toFood, type Mark } from "./server";
 import { nextSlot, slotsFor } from "./slots";
-import { addUp, takeAway } from "./sums";
+import { addUp, rounded, takeAway } from "./sums";
 import type { Step } from "./targets";
 import type { FoodInfo, Logged, MealInfo, Nutrients, Option, Slot, Targets } from "./types";
 
@@ -26,13 +27,14 @@ export type DietDay = {
   weight: { kg: number; day: Day } | null;
   /** The meal time to open first. On the current day it also looks at the clock. Null when everything is logged. */
   nextSlotId: string | null;
-  /** A suggested change to the targets, waiting for a yes or no. Only on the current day. */
+  /** A suggested change to the targets, waiting for a yes or no. Only on the current day. With unchanged targets it is advice to see a doctor. */
   review: { targets: Targets; message: string } | null;
 };
-export type MealOption = Option & { mark: Mark | null };
+/** Only what a card shows, because phones may be on slow data. `getMeal` has the rest. */
+export type MealOption = Pick<Option, "scale" | "nutrients" | "reason"> & { meal: Pick<MealInfo, "id" | "name" | "portion" | "minutes" | "ahead" | "least" | "most" | "step">; mark: Mark | null };
 /** Why the meal can't be suggested or logged, such as an allergy, or null. */
 export type MealView = { meal: MealInfo; mark: Mark | null; refused: string | null };
-export type ShoppingLine = { foodId: string; name: string; grams: number; unitName: string | null; unitGrams: number | null; bought: boolean };
+export type ShoppingLine = { foodId: string; name: string; grams: number; unitName: string | null; unitGrams: number | null; bought: boolean; /** Why it no longer suits the person, such as a new allergy. */ conflict: string | null };
 /** A food to log by weight. `conflict` says why it doesn't suit the person. They may still log what they really ate. */
 export type FoundFood = Pick<FoodInfo, "id" | "name" | "per100" | "unitName" | "unitGrams"> & { conflict: string | null };
 
@@ -73,18 +75,21 @@ export async function getDietDay(userId: string, day: Day): Promise<DietDay | nu
   const hour = day === today ? Number(new Intl.DateTimeFormat("en", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date())) : null;
   return {
     targets, working, notes, eaten, left: takeAway(targets, eaten), waterMl: water?.ml ?? 0,
-    slots: slots.map((slot) => ({ slot, logs: logs.filter((log) => log.slot === slot.id).map(({ id, name, status, mealId, amount, nutrients, portion }) => ({ id, name, status, mealId, amount, nutrients, portion })) })),
+    slots: slots.map((slot) => ({ slot, logs: logs.filter((log) => log.slot === slot.id).map(({ id, name, status, mealId, amount, nutrients, portion }) => ({ id, name, status, mealId, amount, nutrients: rounded(nutrients), portion })) })),
     weight: weighed && { kg: weighed.weightKg!, day: asDay(weighed.day) },
     nextSlotId: nextSlot(slots, logs, hour),
-    review: day === today ? await getReview(userId, today) : null,
+    review: day === today ? await getReview(db(), userId, today) : null,
   };
 }
 
 /** Compares the weight trend since the targets last changed with what was planned. */
-export async function getReview(userId: string, today: Day) {
-  const [current, person] = await Promise.all([currentTargets(db(), userId, today, today), loadPerson(db(), userId, today)]);
-  if (!current || !person || current.startsOn > addDays(today, -REVIEW_DAYS)) return null;
-  const rows = await db().measurement.findMany({ where: { userId, weightKg: { not: null }, day: { gte: asDate(current.startsOn), lte: asDate(today) } }, orderBy: { day: "asc" }, select: { day: true, weightKg: true } });
+export async function getReview(tx: Prisma.TransactionClient, userId: string, today: Day) {
+  const current = await currentTargets(tx, userId, today, today);
+  const known = await loadPerson(tx, userId, today);
+  const since = await reviewWaitFrom(tx, userId, today);
+  if (!current || !known || !since || since > addDays(today, -REVIEW_DAYS)) return null;
+  const person = { ...known, reached: current.reached };
+  const rows = await tx.measurement.findMany({ where: { userId, weightKg: { not: null }, day: { gte: asDate(since), lte: asDate(today) } }, orderBy: { day: "asc" }, select: { day: true, weightKg: true } });
   return reviewTargets({ weights: rows.map((row) => ({ day: asDay(row.day), kg: row.weightKg! })), targets: current.targets, goal: person.goal, person, today });
 }
 
@@ -92,14 +97,15 @@ export async function getReview(userId: string, today: Day) {
 export async function getOptions(userId: string, day: Day, slotId: string, page = 0): Promise<MealOption[]> {
   const timeZone = await zoneOf(userId);
   if (!timeZone) return [];
+  const today = dayIn(timeZone);
   const [rules, current, logs, meals, marks] = await Promise.all([
-    loadRules(db(), userId), currentTargets(db(), userId, day, dayIn(timeZone)), readLogs(userId, addDays(day, -5), day), loadMeals(db(), userId), readMarks(userId),
+    loadRules(db(), userId), currentTargets(db(), userId, day, today), readLogs(userId, addDays(day, -DAYS_BACK), day), loadMeals(db(), userId), readMarks(userId),
   ]);
   if (!rules || !current) return [];
   const sameDay = logs.filter((log) => log.day === day);
   const recent = logs.filter((log) => log.day < day);
-  return rankMeals({ meals, rules, marks, recent, targets: current.targets, logs: sameDay, slots: slotsWith(rules.mealsPerDay, sameDay), slotId, day, page })
-    .map((option) => ({ ...option, mark: marks[option.meal.id] ?? null }));
+  return rankMeals({ meals, rules, marks, recent, targets: current.targets, logs: sameDay, slots: slotsWith(rules.mealsPerDay, sameDay), slotId, day, today, page })
+    .map(({ meal: { id, name, portion, minutes, ahead, least, most, step }, scale, nutrients, reason }) => ({ meal: { id, name, portion, minutes, ahead, least, most, step }, scale, nutrients, reason, mark: marks[id] ?? null }));
 }
 
 const readMarks = async (userId: string): Promise<Record<string, Mark>> => Object.fromEntries((await db().mealMark.findMany({ where: { userId } })).map((row) => [row.mealId, row.mark as Mark]));
@@ -112,6 +118,9 @@ export async function getMeal(userId: string, id: string): Promise<MealView | nu
 
 /** Things still to buy first, then by name. */
 export async function getShopping(userId: string): Promise<ShoppingLine[]> {
-  const rows = await db().shoppingItem.findMany({ where: { userId }, include: { food: true }, orderBy: [{ bought: "asc" }, { food: { name: "asc" } }] });
-  return rows.map(({ foodId, grams, bought, food }) => ({ foodId, name: food.name, grams, unitName: food.unitName, unitGrams: food.unitGrams, bought }));
+  const [rows, rules] = await Promise.all([db().shoppingItem.findMany({ where: { userId }, include: { food: true }, orderBy: [{ bought: "asc" }, { food: { name: "asc" } }] }), loadRules(db(), userId)]);
+  return rows.map(({ foodId, grams, bought, food }) => ({
+    foodId, name: food.name, grams, unitName: food.unitName, unitGrams: food.unitGrams, bought,
+    conflict: rules && food.ownerId === null ? foodRefusal(toFood(food), { ...rules, dislikes: [] }) : null,
+  }));
 }

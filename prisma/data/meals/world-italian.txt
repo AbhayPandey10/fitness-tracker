@@ -17,7 +17,7 @@ cuisine: italian
 slots: breakfast
 minutes: 15
 portion: 1 bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: polenta-dry 45, milk-toned 300, raisins 15, hazelnuts 12, cinnamon 1
 steps:
 - Bring the milk to a gentle simmer with a splash of water.
@@ -44,8 +44,9 @@ name: Tiramisu overnight oats
 cuisine: italian
 slots: breakfast
 minutes: 10
+ahead: yes
 portion: 1 large jar
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: oats-dry 50, soy-milk 180, soy-yogurt 120, chia-seeds 8, coffee-powder 2, maple-syrup 10, cocoa-powder 4, vanilla-extract 2
 steps:
 - The night before, dissolve the coffee in a spoon of hot water.
@@ -185,7 +186,7 @@ cuisine: italian
 slots: lunch, dinner
 minutes: 15
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: gnocchi 170, broccoli 150, white-beans-cooked 100, pesto 25, lemon-juice 5, black-pepper 1
 steps:
 - Boil the broccoli in small florets for 3 minutes.
@@ -227,7 +228,7 @@ cuisine: italian
 slots: lunch, dinner
 minutes: 20
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: pasta-dry 60, chickpeas-cooked 130, onion 40, garlic 5, tomato-paste 20, oil 8, chilli-flakes 1, salt 1
 steps:
 - Soften the chopped onion and garlic in the oil, then stir in the tomato paste and chilli flakes.
@@ -248,3 +249,18 @@ steps:
 - Add the broccoli, beans, salt and about 350 ml water and simmer for 8 minutes.
 - Blend half the soup and stir it back in.
 - Finish with the lemon juice, pepper and grated hard cheese.
+
+id: pita-pan-pizza
+name: Pan-toasted pita pizza
+cuisine: italian
+slots: lunch, dinner
+minutes: 10
+portion: 1 pita pizza with a small tomato salad
+scale: 0.5-2 step 0.5
+items: pita-wholewheat 60, marinara-sauce 50, mozzarella 75, bell-pepper 40, tomato 100, oil 3, oregano 1
+steps:
+- Slice the pepper and tomato thinly.
+- Toast one side of the pita in a dry pan, then turn it over and take the pan off the heat.
+- Spread with the sauce and add the mozzarella, pepper and oregano.
+- Cover and cook on low for 4 minutes, until the cheese melts.
+- Dress the tomato with the oil and eat it on the side.

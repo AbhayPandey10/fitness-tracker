@@ -23,7 +23,7 @@ cuisine: north_indian
 slots: breakfast, dinner
 minutes: 20
 portion: 2 stuffed chillas and a small bowl of curd
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: besan 60, paneer 60, onion 30, tomato 30, green-chilli 2, coriander-leaves 5, carom-seeds 1, turmeric 1, salt 2, oil 6, curd 100
 steps:
 - Whisk the besan with water, carom seeds, turmeric and salt until it is thin enough to pour.
@@ -36,6 +36,7 @@ name: Moong dal chilla with mint chutney
 cuisine: north_indian
 slots: breakfast, dinner
 minutes: 25
+ahead: yes
 portion: 3 chillas and mint chutney
 scale: 0.5-1.5 step 0.5
 items: moong-dal-dry 80, carrot 30, onion 30, ginger 4, green-chilli 4, cumin-seeds 1, salt 2, oil 8, mint-leaves 10, coriander-leaves 15, lemon-juice 5
@@ -124,7 +125,7 @@ cuisine: north_indian
 slots: breakfast
 minutes: 20
 portion: 1 bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: broken-wheat-dry 50, milk-toned 300, jaggery 10, almonds 10, raisins 8, cardamom 1
 steps:
 - Dry-roast the broken wheat for 2 minutes.
@@ -138,7 +139,7 @@ cuisine: north_indian
 slots: breakfast
 minutes: 15
 portion: 1 plate
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: poha-dry 65, onion 60, potato 40, peanuts 15, green-peas 25, mustard-seeds 1, curry-leaves 1, green-chilli 3, turmeric 1, oil 7, lemon-juice 8, coriander-leaves 5, salt 2
 steps:
 - Rinse the poha in a sieve and leave it to soften.
@@ -153,7 +154,7 @@ cuisine: north_indian
 slots: breakfast
 minutes: 5
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: poha-dry 50, curd 200, banana 80, jaggery 12
 steps:
 - Rinse the poha and drain it for 2 minutes so it softens.
@@ -165,6 +166,7 @@ name: Misal pav
 cuisine: north_indian
 slots: breakfast, lunch
 minutes: 40
+ahead: yes
 portion: 1 bowl of misal and 2 pavs
 scale: 0.5-1.5 step 0.5
 items: moth-beans-dry 50, pav 80, onion 60, tomato 50, coconut-dried 6, garlic 5, ginger 3, mustard-seeds 1, garam-masala 2, chilli-powder 2, turmeric 1, oil 8, namkeen 12, lemon-juice 5, coriander-leaves 5, salt 2
@@ -180,8 +182,9 @@ name: Sabudana khichdi with curd
 cuisine: north_indian
 slots: breakfast
 minutes: 20
+ahead: yes
 portion: 1 plate and a small bowl of curd
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: sabudana-dry 55, peanuts 25, potato-boiled 60, ghee 6, cumin-seeds 1, green-chilli 3, lemon-juice 5, coriander-leaves 5, salt 2, curd 100
 steps:
 - Soak the sabudana overnight in just enough water to cover it, then drain well.
@@ -210,7 +213,7 @@ cuisine: north_indian
 slots: breakfast, dinner
 minutes: 10
 portion: 1 bowl and a small bowl of curd
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: oats-dry 55, green-peas 60, carrot 40, tomato 40, onion 30, oil 4, cumin-seeds 1, turmeric 1, garam-masala 1, salt 2, curd-low-fat 150
 steps:
 - Heat the oil and fry the cumin, onion and grated carrot for 2 minutes.
@@ -238,7 +241,7 @@ cuisine: north_indian
 slots: breakfast
 minutes: 10
 portion: 2-egg omelette and 2 slices of toast
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: egg 100, egg-white 60, onion 30, tomato 25, green-chilli 2, coriander-leaves 4, black-pepper 1, salt 2, oil 5, bread-wholewheat 60
 steps:
 - Beat the eggs and whites with the pepper and salt.
@@ -268,6 +271,7 @@ name: Rajma chawal
 cuisine: north_indian
 slots: lunch, dinner
 minutes: 60
+ahead: yes
 portion: 1 large bowl of rajma and 1 bowl of rice
 scale: 0.5-1.5 step 0.25
 items: rajma-dry 65, basmati-rice-dry 65, onion 70, tomato 100, ginger 5, garlic 5, green-chilli 3, oil 8, cumin-seeds 1, coriander-powder 3, chilli-powder 1, turmeric 1, salt 2
@@ -283,6 +287,7 @@ name: Chole with roti
 cuisine: north_indian
 slots: lunch, dinner
 minutes: 60
+ahead: yes
 portion: 1 large bowl of chole and 2 rotis
 scale: 0.5-1.5 step 0.5
 items: chickpeas-dry 65, wheat-flour 60, onion 60, tomato 90, ginger 5, garlic 5, chole-masala 5, oil 8, salt 2, lemon-juice 4, coriander-leaves 4
@@ -344,7 +349,7 @@ cuisine: north_indian
 slots: breakfast, lunch, dinner
 minutes: 15
 portion: 1 bowl of bhurji and 2 rotis
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: tofu-firm 170, onion 50, tomato 60, bell-pepper 40, garlic 4, green-chilli 3, turmeric 1, cumin-seeds 1, oil 7, roti 80, coriander-leaves 5, salt 2
 steps:
 - Press the tofu in a cloth and crumble it.
@@ -358,6 +363,7 @@ name: Light dal makhani with roti
 cuisine: north_indian
 slots: lunch, dinner
 minutes: 75
+ahead: yes
 portion: 1 bowl of dal and 2 rotis
 scale: 0.5-1.5 step 0.5
 items: urad-whole-dry 50, rajma-dry 15, tomato-puree 80, onion 30, ginger 5, garlic 5, butter 7, milk-toned 80, chilli-powder 1, garam-masala 1, kasuri-methi 1, wheat-flour 60, salt 2
@@ -477,6 +483,7 @@ name: Lauki chana dal with roti
 cuisine: north_indian
 slots: lunch, dinner
 minutes: 40
+ahead: yes
 portion: 1 large bowl of dal and 2 rotis
 scale: 0.5-1.5 step 0.5
 items: chana-dal-dry 60, bottle-gourd 200, tomato 60, ginger 4, green-chilli 3, cumin-seeds 1, turmeric 1, oil 6, wheat-flour 60, salt 2, coriander-leaves 4
@@ -492,6 +499,7 @@ name: Kala chana curry with rice
 cuisine: north_indian
 slots: lunch, dinner
 minutes: 55
+ahead: yes
 portion: 1 large bowl of curry and 1 bowl of rice
 scale: 0.5-1.5 step 0.25
 items: black-chana-dry 70, white-rice-dry 65, onion 50, tomato 80, garlic 5, ginger 4, mustard-oil 8, cumin-seeds 1, coriander-powder 3, turmeric 1, chilli-powder 1, salt 2
@@ -640,7 +648,7 @@ cuisine: north_indian
 slots: lunch, dinner
 minutes: 15
 portion: 1 large bowl
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: moong-sprouts-short 130, paneer-low-fat 90, bell-pepper 50, onion 40, tomato 60, cucumber 60, oil 4, cumin-seeds 1, black-pepper 1, amchur 1, lemon-juice 8, coriander-leaves 6, salt 2
 steps:
 - Heat the oil, crackle the cumin and brown the paneer cubes for 3 minutes.
@@ -668,7 +676,7 @@ cuisine: north_indian
 slots: lunch, dinner
 minutes: 15
 portion: 1 bowl of chana, 2 rotis and a small bowl of curd
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: chickpeas-cooked 170, tomato-puree 80, onion 30, ginger 3, cumin-seeds 1, coriander-powder 2, chilli-powder 1, oil 6, roti 80, curd-low-fat 100, salt 2
 steps:
 - Heat the oil and fry the cumin, finely chopped onion and ginger for 3 minutes.
@@ -735,6 +743,76 @@ steps:
 - Fry the potato wedges, add the tomato, remaining turmeric and salt and a cup and a half of water, and simmer until tender.
 - Stir in the mustard paste, slit chillies and fish, and simmer for 5 minutes. Top with coriander.
 
+id: dahi-chana-toast
+name: Dahi chana chaat with toast
+cuisine: north_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl and 2 slices of toast
+scale: 0.5-2 step 0.5
+items: chickpeas-cooked 130, curd-low-fat 180, onion 25, tomato 50, green-chilli 2, coriander-leaves 5, cumin-seeds 1, chilli-powder 0.5, bread-white 56, butter 4, salt 1
+steps:
+- Rinse and drain tinned chickpeas, or use ones you have already cooked.
+- Chop the onion, tomato, chilli and coriander while the bread toasts.
+- Whisk the curd with the salt and crushed cumin and fold in the chickpeas.
+- Top with the vegetables and chilli powder and scoop it up with the buttered toast.
+
+id: rajma-rice-kachumber
+name: Rajma kachumber bowl with rice
+cuisine: north_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl with rice and curd
+scale: 0.5-1.5 step 0.25
+items: kidney-beans-cooked 130, rice-cooked 160, curd-low-fat 130, onion 25, tomato 60, cucumber 60, lemon-juice 10, cumin-seeds 1, chilli-powder 0.5, oil 5, coriander-leaves 5, salt 2
+steps:
+- Rinse and drain tinned kidney beans.
+- Chop the onion, tomato, cucumber and coriander and dress them with the lemon juice and half the salt.
+- Sizzle the cumin in the oil, add the beans, chilli powder and remaining salt and warm for 3 minutes.
+- Heat the cooked rice until steaming and serve with the beans, vegetables and curd.
+
+id: soya-tawa-pulao
+name: Soya and pepper tawa pulao
+cuisine: north_indian
+slots: lunch, dinner
+minutes: 15
+portion: 1 large plate
+scale: 0.5-2 step 0.25
+items: soya-chunks-dry 35, rice-cooked 200, onion 40, tomato 60, bell-pepper 40, garlic 4, cumin-seeds 1, garam-masala 1, chilli-powder 1, oil 8, lemon-juice 5, salt 2
+steps:
+- Cover the soya chunks with boiling water for 5 minutes while you chop the vegetables. Rinse, squeeze dry and halve them.
+- Fry the cumin, garlic, onion and pepper in the oil on a high heat for 3 minutes.
+- Add the tomato, spices, salt and soya and cook for 3 minutes.
+- Toss in the cooked rice until steaming and finish with lemon juice.
+
+id: besan-toast
+name: Masala besan toast
+cuisine: north_indian
+slots: lunch, dinner
+minutes: 15
+portion: 3 slices with ketchup
+scale: 0.5-2 step 0.5
+items: besan 50, bread-white 84, onion 25, tomato 25, green-chilli 2, coriander-leaves 4, carom-seeds 1, turmeric 0.5, oil 8, ketchup 12, salt 1
+steps:
+- Whisk the besan, carom seeds, turmeric and salt with enough water for a thick batter.
+- Chop the onion, tomato, chilli and coriander finely and stir them in.
+- Coat both sides of the bread and cook in the oil for 3 minutes a side, until no raw batter is left.
+- Cut into triangles and serve with the ketchup.
+
+id: dahi-tikhari-roti
+name: Garlic dahi tikhari with roti
+cuisine: north_indian
+slots: lunch, dinner
+minutes: 10
+portion: 1 large bowl of spiced curd and 2 rotis
+scale: 0.5-2 step 0.5
+items: curd-low-fat 270, garlic 8, chilli-powder 1, cumin-seeds 1, turmeric 0.5, oil 8, coriander-leaves 5, roti 80, salt 2
+steps:
+- Crush the garlic with the chilli powder and salt.
+- Heat the oil, crackle the cumin and cook the garlic paste and turmeric on a low heat for a minute.
+- Take the pan off the heat and wait a minute, then stir in the whisked curd so that it doesn't split.
+- Scatter with coriander and serve with warm ready-made rotis.
+
 # Snacks
 
 id: roasted-chana-chaat
@@ -768,7 +846,7 @@ cuisine: north_indian
 slots: snack
 minutes: 5
 portion: 1 tall glass
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: curd 180, whey-protein 20, sugar 6, cardamom 0.5, water 80
 steps:
 - Whisk the curd, water, sugar and cardamom until frothy.
@@ -807,7 +885,7 @@ cuisine: north_indian
 slots: snack
 minutes: 5
 portion: 1 large glass
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: milk-toned 250, banana 90, whey-protein 15, cardamom 0.3
 steps:
 - Put the milk, sliced banana and cardamom in a blender and blend until smooth.
@@ -873,6 +951,7 @@ name: Dahi bhalla, pan-cooked
 cuisine: north_indian
 slots: snack
 minutes: 35
+ahead: yes
 portion: 4 small bhallas in curd
 scale: 0.5-1.5 step 0.25
 items: urad-dal-dry 40, curd-low-fat 150, oil 5, ginger 2, cumin-seeds 1, chilli-powder 0.5, tamarind 4, jaggery 4, salt 2
@@ -953,6 +1032,7 @@ name: Warm kala chana chaat
 cuisine: north_indian
 slots: snack
 minutes: 35
+ahead: yes
 portion: 1 bowl
 scale: 0.5-2 step 0.25
 items: black-chana-dry 45, potato-boiled 40, onion 25, tomato 30, ginger 3, green-chilli 2, oil 3, cumin-seeds 1, amchur 1, coriander-leaves 4, salt 1
@@ -1005,7 +1085,7 @@ cuisine: north_indian
 slots: breakfast, dinner
 minutes: 20
 portion: 3 thin chillas and 1 bowl of curd
-scale: 0.5-1.5 step 0.5
+scale: 0.5-2 step 0.5
 items: besan 75, onion 40, tomato 40, green-chilli 3, coriander-leaves 5, carom-seeds 1, turmeric 1, oil 6, curd-low-fat 200, salt 2
 steps:
 - Whisk the besan, carom seeds, turmeric and most of the salt with water into a smooth batter that pours.
@@ -1019,7 +1099,7 @@ cuisine: north_indian
 slots: breakfast
 minutes: 20
 portion: 1 large plate
-scale: 0.5-1.5 step 0.25
+scale: 0.5-2 step 0.25
 items: poha-dry 50, soya-chunks-dry 30, green-peas 40, onion 50, peanuts 10, mustard-seeds 1, curry-leaves 1, green-chilli 3, turmeric 1, oil 7, lemon-juice 8, coriander-leaves 5, salt 2
 steps:
 - Soak the soya chunks in boiling water for 10 minutes, squeeze them dry and chop them to a coarse mince.

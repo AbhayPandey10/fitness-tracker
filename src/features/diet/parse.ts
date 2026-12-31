@@ -57,7 +57,7 @@ export function parseFoods(text: string): StarterFood[] {
   });
 }
 
-const FIELDS = ["id", "name", "cuisine", "slots", "minutes", "portion", "scale", "items", "steps"] as const;
+const FIELDS = ["id", "name", "cuisine", "slots", "minutes", "ahead", "portion", "scale", "items", "steps"] as const;
 type Field = (typeof FIELDS)[number];
 type Line = { number: number; text: string };
 
@@ -114,6 +114,8 @@ export function parseMeals(text: string, foods: FoodInfo[]): MealInfo[] {
     });
     if (!items.length || new Set(items.map((item) => item.food.id)).size !== items.length) fail("no items, or the same food twice");
     if (steps.length < 2 || steps.length > 6) get("steps").fail(`${steps.length} steps instead of 2 to 6`);
-    return { id: id.value, name: get("name").value, cuisine, slots, minutes: numberFrom(get("minutes").value, "minutes", 1, 180, get("minutes").fail), portion: get("portion").value, least, most, step, items, steps };
+    const ahead = found.get("ahead");
+    if (ahead && ahead.value !== "yes") ahead.fail('"ahead" can only be yes. Leave it out otherwise');
+    return { id: id.value, name: get("name").value, cuisine, slots, minutes: numberFrom(get("minutes").value, "minutes", 1, 180, get("minutes").fail), ahead: Boolean(ahead), portion: get("portion").value, least, most, step, items, steps };
   });
 }

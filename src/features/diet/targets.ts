@@ -6,13 +6,17 @@ import type { Targets } from "./types";
 export type Person = {
   sex: "MALE" | "FEMALE"; age: number; heightCm: number; weightKg: number; physique: keyof typeof PHYSIQUES;
   goal: Goal; targetWeightKg: number | null; experience: Experience; activity: keyof typeof ACTIVITY; trainingDays: number; minutes: number;
+  /** Set once they arrived at their target weight, and from which side: by losing ("less") or by gaining ("more"). */
+  reached?: "less" | "more";
 };
 export type Step = { label: string; value: string; detail: string };
 export type WorkedOut = { targets: Targets; working: Step[]; notes: string[] };
 
 /** Energy in a kilo of body weight. The usual estimate; real change is slower over time. */
 export const KCAL_PER_KG = 7700;
-const HEALTHY_BMI = 18.5;
+export const LEAST_HEALTHY_BMI = 18.5;
+/** Below this nobody is given less than they use, so a deficit ends well before someone is underweight. */
+const LEAST_BMI_TO_LOSE = 20;
 const FULL_AGE = 18;
 const LEAST_KCAL = { MALE: 1500, FEMALE: 1200 } as const;
 /** Part of body weight that may be lost in a week. */
@@ -37,13 +41,27 @@ export const activityFactor = ({ activity, trainingDays, minutes }: Pick<Person,
   Math.min(1.95, DAILY[activity] + PER_TRAINING_DAY * Math.min(7, trainingDays) * Math.max(0.5, Math.min(1.5, minutes / 45)));
 export const maintenanceKcal = (person: Person) => restingKcal(person) * activityFactor(person);
 
-/** Under-18s and underweight people are never given less than they use. */
-export const mayLose = (person: Person) => person.age >= FULL_AGE && bmi(person.weightKg, person.heightCm) >= HEALTHY_BMI;
+/** Under-18s and light people are never given less than they use. */
+export const mayLose = (person: Person) => person.age >= FULL_AGE && bmi(person.weightKg, person.heightCm) >= LEAST_BMI_TO_LOSE;
+
+/** Protein and fat needs grow with lean weight, so weight above a BMI of 25 counts for half, and above 30 for a quarter. */
+export function referenceWeight({ weightKg, heightCm }: Pick<Person, "weightKg" | "heightCm">) {
+  const at = (mass: number) => mass * (heightCm / 100) ** 2;
+  return Math.min(weightKg, at(25)) + 0.5 * Math.max(0, Math.min(weightKg, at(30)) - at(25)) + 0.25 * Math.max(0, weightKg - at(30));
+}
+
+/** With little energy to share out, protein and then fat go down to their own lower limits before carbs go below this. */
+const LEAST_CARBS = 100;
+/** Grams for each kg of reference weight, however little energy there is. */
+const LEAST_PROTEIN = 1.6;
+const LEAST_FAT = 0.8;
 
 /** The least energy a day this person can be given, whatever the goal or a review says. */
 export function floorKcal(person: Person) {
   const maintenance = maintenanceKcal(person);
-  const lowest = Math.max(restingKcal(person), LEAST_KCAL[person.sex]);
+  // Small older people get a smaller deficit, so the least protein and fat still leave room for carbs.
+  const roomy = referenceWeight(person) * (LEAST_PROTEIN * 4 + LEAST_FAT * 9) + LEAST_CARBS * 4;
+  const lowest = Math.max(restingKcal(person), LEAST_KCAL[person.sex], Math.min(maintenance, roomy));
   return upTo10(mayLose(person) ? Math.max(lowest, maintenance * (1 - DEEPEST), maintenance - (person.weightKg * FASTEST_LOSS * KCAL_PER_KG) / 7) : Math.max(lowest, maintenance));
 }
 
@@ -54,15 +72,18 @@ export function goalChange(person: Person): { kcal: number; why: string } {
   const mass = bmi(weightKg, person.heightCm);
   const gain = (rate: number, why: string) => ({ kcal: (weightKg * rate * KCAL_PER_KG) / 7, why });
   const stay = (why: string) => ({ kcal: 0, why });
-  if (mass < HEALTHY_BMI) return gain(GAIN.advanced, "You're light for your height, so this adds a little to gain weight slowly");
+  if (mass < LEAST_HEALTHY_BMI) return gain(GAIN.advanced, "You're light for your height, so this adds a little to gain weight slowly");
+  if (person.reached) return stay("You're at your target weight, so this keeps you there");
   const wantsLess = targetWeightKg !== null && targetWeightKg < weightKg - 0.5;
   const wantsMore = targetWeightKg !== null && targetWeightKg > weightKg + 0.5;
-  const lose = (part: number, why: string) => (mayLose(person) ? { kcal: -maintenance * part, why } : stay("Under 18 the app never plans to eat less than you use"));
+  const lose = (part: number, why: string) => (mayLose(person) ? { kcal: -maintenance * part, why } : stay(person.age < FULL_AGE ? "Under 18 the app never plans to eat less than you use" : "You're light already, so the app doesn't plan to eat less than you use"));
+  const arrived = targetWeightKg !== null && !wantsLess;
   switch (goal) {
     case "fat_loss":
-      if (targetWeightKg !== null && !wantsLess) return stay("You're at your target weight, so this keeps you there");
-      return mass < 21 ? lose(0.08, "You're fairly light already, so only a little less than you use") : lose(0.17, "Less than you use, at a pace that keeps muscle");
+      if (arrived) return stay("You're at your target weight, so this keeps you there");
+      return mass < 22 ? lose(0.08, "You're fairly light already, so only a little less than you use") : lose(0.17, "Less than you use, at a pace that keeps muscle");
     case "v_taper":
+      if (arrived && (physique === "heavier" || mass >= 27)) return stay("You're at your target weight, so this keeps you there");
       if (physique === "heavier" || mass >= 27) return lose(0.12, "A little less than you use, while training builds your shoulders and back");
       if (physique === "slim" || (wantsMore && physique !== "slim_belly")) return gain(GAIN.advanced, "A little more than you use, to build muscle slowly");
       return stay("Around what you use. Training and protein change your shape without a strict diet");
@@ -73,25 +94,21 @@ export function goalChange(person: Person): { kcal: number; why: string } {
       return gain(goal === "muscle" ? GAIN[experience] : GAIN.advanced, "A little more than you use, to build muscle without much fat");
     case "fitness":
       if (wantsLess && mass >= 25) return lose(0.1, "A little less than you use, towards your target weight");
-      return wantsMore && mass < 25 ? gain(GAIN.advanced, "A little more than you use, towards your target weight") : stay("Around what you use, to stay at your weight");
+      return wantsMore && mass < 25 ? gain(GAIN.advanced, "A little more than you use, towards your target weight") : stay(arrived ? "You're at your target weight, so this keeps you there" : "Around what you use, to stay at your weight");
   }
-}
-
-/** Protein and fat needs grow with lean weight, so weight far above the healthy range counts only in part. */
-export function referenceWeight({ weightKg, heightCm }: Pick<Person, "weightKg" | "heightCm">) {
-  const healthy = 25 * (heightCm / 100) ** 2;
-  return bmi(weightKg, heightCm) > 30 ? healthy + 0.25 * (weightKg - healthy) : weightKg;
 }
 
 function split(person: Person, kcal: number): { targets: Targets; working: Step[] } {
   const weight = referenceWeight(person);
-  const perKg = Math.max(1.6, Math.min(kcal < maintenanceKcal(person) - 50 ? 2 : PROTEIN[person.goal], (0.3 * kcal) / 4 / weight));
+  const usualFat = Math.max(LEAST_FAT * weight, (0.27 * kcal) / 9);
+  const usualProtein = Math.min(kcal < maintenanceKcal(person) - 50 ? 2 : PROTEIN[person.goal], (0.3 * kcal) / 4 / weight);
+  const perKg = Math.max(LEAST_PROTEIN, Math.min(usualProtein, (kcal - LEAST_CARBS * 4 - usualFat * 9) / 4 / weight));
   const protein = Math.ceil(weight * perKg);
-  const fat = Math.ceil(Math.max(0.8 * weight, (0.27 * kcal) / 9));
+  const fat = Math.ceil(Math.max(LEAST_FAT * weight, (0.2 * kcal) / 9, Math.min(usualFat, (kcal - LEAST_CARBS * 4 - protein * 4) / 9)));
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   const fibre = Math.round((14 * kcal) / 1000);
   const waterMl = Math.round(Math.max(1500, Math.min(4000, person.weightKg * 35)) / 50) * 50;
-  const each = weight === person.weightKg ? "of body weight" : `of ${whole(weight)} kg, because needs follow lean weight more than total weight`;
+  const each = Math.abs(weight - person.weightKg) < 0.5 ? "of body weight" : `of ${whole(weight)} kg, because needs follow lean weight more than total weight`;
   return {
     targets: { kcal, protein, carbs, fat, fibre, waterMl },
     working: [
@@ -116,7 +133,7 @@ function notesFor(person: Person): string[] {
   return [
     "These are estimates. Real needs often differ by 10% or more, so the app checks them against your weight every two weeks or so.",
     ...(person.age < FULL_AGE ? ["You're under 18 and may still be growing, so your target is never below what you use."] : []),
-    ...(bmi(person.weightKg, person.heightCm) < HEALTHY_BMI ? ["You're light for your height. If that wasn't on purpose, a doctor can help find out why."] : []),
+    ...(bmi(person.weightKg, person.heightCm) < LEAST_HEALTHY_BMI ? ["You're light for your height. It's worth asking a doctor for a check-up, so you get the right support while you train."] : []),
     "This isn't medical advice. If you're pregnant, breastfeeding, have a health condition or a history of eating problems, ask a doctor or dietitian what suits you.",
   ];
 }

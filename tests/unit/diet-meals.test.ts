@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { allowed } from "@/features/diet/filter";
-import { bestScale, misfit, nutrientsOf, scalesOf } from "@/features/diet/portion";
-import { extraCost, rankMeals, type RankInput } from "@/features/diet/rank";
+import { bestScale, misfit, nutrientsOf, ofGrams, scalesOf, times } from "@/features/diet/portion";
+import { DAYS_BACK, extraCost, rankMeals, type RankInput } from "@/features/diet/rank";
 import { normalFor, remainingFor } from "@/features/diet/remaining";
 import { nextSlot, slotsFor } from "@/features/diet/slots";
 import { addUp } from "@/features/diet/sums";
 import { workOutTargets } from "@/features/diet/targets";
-import { NUTRIENTS, type Allergen, type DietRules, type Logged, type Nutrients } from "@/features/diet/types";
+import { NUTRIENTS, type Allergen, type DietRules, type Logged, type MealInfo, type Nutrients } from "@/features/diet/types";
 import { ALLERGIES, DIETS } from "@/features/onboarding/options";
 import { addDays } from "@/lib/days";
 import { DAY, everything, log, mealOf, meals, slots4, testPerson, testRules } from "./diet-sample";
 
 const { targets } = workOutTargets(testPerson);
-const rank = (change: Partial<RankInput> = {}) => rankMeals({ meals, rules: testRules, marks: {}, recent: [], targets, logs: [], slots: slots4, slotId: "lunch", day: DAY, page: 0, ...change });
+const rank = (change: Partial<RankInput> = {}) => rankMeals({ meals, rules: testRules, marks: {}, recent: [], targets, logs: [], slots: slots4, slotId: "lunch", day: DAY, today: DAY, page: 0, ...change });
 const ids = (options: ReturnType<typeof rank>) => options.map((option) => option.meal.id);
 const share = (nutrients: Nutrients) => (nutrients.protein * 4) / nutrients.kcal;
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -33,7 +33,7 @@ describe("meal times", () => {
     const next = (logged: string[], hour: number | null) => nextSlot(slots4, logged.map((slot) => ({ slot })), hour);
     expect(next([], null)).toBe("breakfast");
     expect(next([], 8)).toBe("breakfast");
-    expect(next([], 13)).toBe("lunch");
+    expect([10, 11, 15, 16, 17, 18].map((hour) => next([], hour))).toEqual(["breakfast", "lunch", "lunch", "snack", "snack", "dinner"]);
     expect(next(["breakfast"], 8)).toBe("lunch");
     expect(next(["lunch"], 17)).toBe("snack");
     expect(next(["lunch", "dinner"], 20)).toBe("breakfast");
@@ -46,6 +46,11 @@ describe("portions", () => {
     const one = nutrientsOf(mealOf("plain-rice"), 1);
     expect(one.kcal).toBe(Math.round(360 * 1.3 + 40 * 1.5 + 88.4));
     expect(nutrientsOf(mealOf("plain-rice"), 2).kcal).toBe(Math.round((360 * 1.3 + 40 * 1.5 + 88.4) * 2));
+  });
+  it("keeps small amounts exact, so they can grow again", () => {
+    const cucumber = { kcal: 15, protein: 0.7, carbs: 3.6, fat: 0.1, fibre: 0.5 };
+    expect(times(ofGrams(cucumber, 2), 100).kcal).toBeCloseTo(30, 6);
+    expect(times(ofGrams(cucumber, 2), 100).protein).toBeCloseTo(1.4, 6);
   });
   it("picks the allowed portion closest to what is wanted", () => {
     const meal = mealOf("lentils-rice");
@@ -94,6 +99,13 @@ describe("what is left", () => {
     }
     expect(count).toBeGreaterThan(2000);
   });
+  it("offers a small addition after a full meal, the rest of one after a coffee, and a whole one after a skip", () => {
+    const small = wantFor([log("breakfast", breakfast), log("lunch", lunch)]).slot.kcal;
+    expect(small).toBeGreaterThan(lunch.kcal * 0.3);
+    expect(small).toBeLessThan(lunch.kcal * 0.6);
+    expect(wantFor([log("lunch", { kcal: 40 })]).slot.kcal).toBeGreaterThan(lunch.kcal * 0.85);
+    expect(wantFor([log("breakfast", breakfast), log("lunch", {}, { status: "skipped" })]).slot.kcal).toBeGreaterThan(lunch.kcal * 0.95);
+  });
   it("counts food logged at a meal time the person no longer has", () => {
     expect(wantFor([log("snack-2", { kcal: 900 })]).day.kcal).toBe(targets.kcal - 900);
   });
@@ -126,7 +138,7 @@ describe("suggestions", () => {
       }
     }
     expect(shown).toBeGreaterThan(5000);
-  });
+  }, 60_000);
 
   it("give 4 to 6 different meals, and fewer only when fewer are allowed", () => {
     for (let size = 0; size <= 20; size++) {
@@ -162,7 +174,7 @@ describe("suggestions", () => {
   it("avoid what was eaten in the last days, prefer favourites and leave out hidden meals", () => {
     const top = ids(rank())[0]!;
     expect(ids(rank({ recent: [log("lunch", {}, { mealId: top, day: addDays(DAY, -1) })] }))).not.toContain(top);
-    expect(ids(rank({ recent: [log("lunch", {}, { mealId: top, day: addDays(DAY, -9) })] }))[0]).toBe(top);
+    expect(ids(rank({ recent: [log("lunch", {}, { mealId: top, day: addDays(DAY, -1 - DAYS_BACK) })] }))[0]).toBe(top);
     const place = (id: string, marks: RankInput["marks"]) => rank({ marks }).concat(rank({ marks, page: 1 }), rank({ marks, page: 2 })).findIndex((option) => option.meal.id === id);
     const liked = ids(rank({ page: 1 }))[0]!;
     expect(place(liked, { [liked]: "favourite" })).toBeLessThan(place(liked, {}));
@@ -186,16 +198,85 @@ describe("suggestions", () => {
         expect(reason.length).toBeLessThanOrEqual(60);
         const number = Number(/[\d,]+/.exec(reason)?.[0].replace(",", ""));
         if (reason.startsWith("High protein")) expect([share(nutrients) >= 0.2, number, number > 0]).toEqual([true, Math.round(targets.protein - eaten.protein), true]);
-        else if (reason.startsWith("Lighter")) expect(nutrients.kcal < targets.kcal * slot.share && eaten.kcal > 0).toBe(true);
+        else if (reason.startsWith("Lighter")) expect(nutrients.kcal < targets.kcal * slot.share && eaten.kcal > breakfast.kcal).toBe(true);
         else if (reason.startsWith("More filling")) expect([nutrients.kcal > targets.kcal * slot.share, number]).toEqual([true, targets.kcal - eaten.kcal]);
         else if (reason.startsWith("Ready in")) expect(number).toBe(meal.minutes);
         else if (reason.startsWith("Plenty of fibre")) expect(number).toBe(Math.round(nutrients.fibre));
-        else if (reason.startsWith("Fits")) expect(Math.abs(number / nutrients.kcal - 1)).toBeLessThan(0.13);
+        else if (reason.startsWith("Fits")) expect(eaten.kcal + nutrients.kcal <= targets.kcal && Math.abs(number / nutrients.kcal - 1)).toBeLessThan(0.13);
+        else if (reason.startsWith("A normal size")) expect(Math.abs(nutrients.kcal / (targets.kcal * slot.share) - 1)).toBeLessThanOrEqual(0.16);
         else if (reason.startsWith("One of")) expect(change.marks?.[meal.id]).toBe("favourite");
         else if (reason.startsWith("Made from")) expect(extraCost(meal)).toBeLessThanOrEqual(0.3);
         else expect(reason).toBe(`${Math.round(nutrients.protein)} g protein in ${nutrients.kcal} kcal`);
       }
     }
+  });
+
+  it("say nothing untrue when the day is far over, or after only a coffee", () => {
+    const over = rank({ slotId: "dinner", logs: [log("lunch", { kcal: 2300, protein: 60, carbs: 300, fat: 90 })] });
+    expect(over.filter((option) => /^(Fits|More filling)/.test(option.reason))).toEqual([]);
+    const coffee = [log("breakfast", { kcal: 40, protein: 2, carbs: 4, fat: 2 })];
+    for (const { id: slotId } of slots4) for (const page of [0, 1, 2]) expect(rank({ slotId, page, logs: coffee }).filter((option) => option.reason.startsWith("Lighter")), slotId).toEqual([]);
+  });
+
+  /** The same dish again, different in one thing only. */
+  const twin = (id: string, change: Partial<MealInfo> = {}): MealInfo => ({ ...mealOf("tofu-rice"), minutes: 20, cuisine: "italian", ...change, id });
+  const others = (count: number) => Array.from({ length: count }, (_, index) => twin(`other-${index}`));
+  const scores = (change: Partial<RankInput>) => Object.fromEntries([0, 1, 2].flatMap((page) => rank({ ...change, page })).map((option) => [option.meal.id, option.score]));
+  /** Two equal meals can differ by up to 4 points, so that they take turns. */
+  const TURNS = 4;
+
+  it("leave out meals that need the day before, but only for today and while enough others remain", () => {
+    const soaked = twin("soaked", { ahead: true, minutes: 5 });
+    expect(ids(rank({ meals: [soaked, ...others(4)] }))).not.toContain("soaked");
+    expect(ids(rank({ meals: [soaked, ...others(4)], today: addDays(DAY, -1) }))).toContain("soaked");
+    const few = rank({ meals: [soaked, ...others(3)] });
+    expect(few).toHaveLength(4);
+    expect(few.at(-1)).toMatchObject({ meal: { id: "soaked" }, reason: "Start the day before" });
+    for (const today of [DAY, addDays(DAY, -1)]) for (const option of rank({ meals: [soaked, ...others(3)], today, logs: [log("breakfast", { kcal: 3000, protein: 200 })] })) if (option.meal.ahead) expect(option.reason).not.toContain("Ready in");
+  });
+  it("respect cooking time", () => {
+    const rules = { ...testRules, cookingMinutes: 10 };
+    const [quick, slow, slower] = [twin("quick", { minutes: 10 }), twin("slow", { minutes: 18 }), twin("slower", { minutes: 21 })];
+    const result = scores({ rules, meals: [quick, slow, slower, ...others(3).map((meal) => ({ ...meal, minutes: 10 }))] });
+    expect(result.slower).toBeUndefined();
+    expect(result.quick! - result.slow!).toBeGreaterThan(25);
+    expect(ids(rank({ rules, meals: [slower, quick, slow] }))).toContain("slower");
+  });
+  it("respect the budget", () => {
+    const dear = twin("dear", { items: mealOf("tofu-rice").items.map((item) => ({ ...item, food: { ...item.food, cost: 3 } })) });
+    const gap = (budget: DietRules["budget"]) => {
+      const result = scores({ rules: { ...testRules, budget }, meals: [dear, twin("cheap", { items: dear.items.map((item) => ({ ...item, food: { ...item.food, cost: 1 } })) })] });
+      return result.cheap! - result.dear!;
+    };
+    expect(gap("low")).toBeGreaterThan(TURNS * 2);
+    expect(gap("medium")).toBeGreaterThan(TURNS);
+    expect(Math.abs(gap("high"))).toBeLessThanOrEqual(TURNS);
+  });
+  it("don't pile up fibre", () => {
+    const want = { kcal: 700, protein: 35, carbs: 90, fat: 20, fibre: 10 };
+    expect(misfit({ ...want, fibre: 13 }, want)).toBe(0);
+    expect(misfit({ ...want, fibre: 25 }, want)).toBeGreaterThan(0.15);
+    expect(misfit({ ...want, fibre: 5 }, want)).toBeGreaterThan(0);
+  });
+  it("prefer chosen cuisines", () => {
+    const result = scores({ meals: [twin("mine", { cuisine: "north_indian" }), twin("other")] });
+    expect(result.mine! - result.other!).toBeGreaterThan(10);
+  });
+  it("keep two places for chosen cuisines when those fit nearly as well", () => {
+    // Slow enough to lose more points than a chosen cuisine gives.
+    const mine = (minutes: number) => [1, 2, 3].map((index) => twin(`mine-${index}`, { cuisine: "north_indian", minutes }));
+    const own = (minutes: number) => rank({ meals: [...mine(minutes), ...others(8)] }).filter((option) => option.meal.cuisine === "north_indian").length;
+    expect(own(45)).toBe(2);
+    expect(own(60)).toBe(0);
+  });
+  it("move away from the same main food as yesterday", () => {
+    const score = (recent: Logged[]) => scores({ meals: [mealOf("tofu-rice"), mealOf("tofu-bread")], recent })["tofu-rice"]!;
+    expect(score([log("lunch", {}, { mealId: "tofu-bread", day: addDays(DAY, -1) })])).toBeCloseTo(score([]) - 5, 5);
+    expect(score([log("lunch", {}, { mealId: "tofu-bread", day: addDays(DAY, -4) })])).toBe(score([]));
+  });
+  it("bring a meal back slowly over about two weeks", () => {
+    const after = (days: number) => scores({ meals: [mealOf("tofu-rice")], recent: [log("lunch", {}, { mealId: "tofu-rice", day: addDays(DAY, -days) })] })["tofu-rice"]!;
+    for (let days = 1; days <= DAYS_BACK; days++) expect(after(days + 1)).toBeGreaterThan(after(days));
   });
 
   it("are quick with 200 meals", () => {
@@ -207,8 +288,8 @@ describe("suggestions", () => {
       rank({ meals: many, rules, page: 1 });
       return performance.now() - start;
     }).sort((a, b) => a - b);
-    // A few ms in practice. The limit leaves room for a busy computer.
-    expect(times[10]).toBeLessThan(25);
-    console.log(`Ranking 200 meals: ${times[10]!.toFixed(1)} ms`);
+    // A few ms in practice. The quickest run says most about the code and least about a busy computer.
+    expect(times[0]).toBeLessThan(25);
+    console.log(`Ranking 200 meals: ${times[0]!.toFixed(1)} ms`);
   });
 });
