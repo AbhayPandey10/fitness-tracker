@@ -49,6 +49,7 @@ test("do a whole workout, see it in history, and correct a set", async ({ page }
   await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Progress" }).tap();
+  await expect(page.getByRole("heading", { level: 1, name: "Progress" })).toBeVisible();
   await page.getByRole("link", { name: /Legs|Back|Chest|Shoulders/ }).first().tap();
   await expect(page.getByText("Completed.")).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Felt good");

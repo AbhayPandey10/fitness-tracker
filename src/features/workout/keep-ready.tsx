@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Message } from "@/components/collapse";
 import { isLive, MODEL_FILES, stillOf } from "@/features/exercises/figure/live";
 import { MUSCLE_FILES } from "@/features/exercises/muscle-map";
 import { all, remove } from "./store";
@@ -43,5 +44,5 @@ export function KeepReady({ owner, workoutKey }: { owner: string; workoutKey?: s
       window.removeEventListener("online", start);
     };
   }, [owner, workoutKey, router]);
-  return <p role="status" className="px-1.5 text-note text-mute not-empty:mt-4">{note}</p>;
+  return <Message className="px-1.5 pt-4 text-note text-mute">{note}</Message>;
 }

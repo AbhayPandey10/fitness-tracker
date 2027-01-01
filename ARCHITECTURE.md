@@ -22,7 +22,7 @@ design/            research and design studies, not part of the app
 - `src/lib/auth.ts` and `db.ts` start on first use, so building needs no secrets.
 
 - **Planned and completed training are separate.** A `PlanVersion` is never edited; any change saves a new version, and the highest number is current. `PlannedWorkout.key` stays the same through every version, so links and logs keep pointing at the right workout. Logs copy what they need, so plan and exercise changes cannot alter history.
-- **Engines are pure functions** with no database or interface code: `features/plan/engine.ts`, `adjust.ts`, `insert.ts` and `swaps.ts`, `features/exercises/difficulty.ts` and `search.ts`, `features/workout/session.ts`, `features/onboarding/steps.ts`.
+- **Engines are pure functions** with no database or interface code: `features/plan/engine.ts`, `adjust.ts`, `insert.ts` and `swaps.ts`, `features/exercises/difficulty.ts` and `search.ts`, `features/workout/session.ts`, `features/onboarding/steps.ts`, and for food `targets.ts`, `filter.ts`, `portion.ts`, `slots.ts`, `remaining.ts`, `rank.ts`, `review.ts`, `effective.ts` and `parse.ts` in `features/diet`.
 
 ## How plans are made
 1. `templates.ts` turns days and goal into sessions, each a list of slots (a muscle group and preferred movements).
@@ -50,6 +50,22 @@ Past and logged workouts are never touched by any of them.
 Private rows in the same table (`ownerId`), checked by the same `exerciseSchema`, with the tier worked out by the same rubric. Plans, swaps and logs treat them like any other. Archiving hides one and swaps it out of upcoming workouts. Pictures and videos are kept in the database (`Upload`), so they are private and need no file storage. Pictures are redrawn on arrival, which removes hidden location data. Videos are stored as they are.
 
 `ExerciseVisual` shows a live 3D figure, a strip, picture or video. Without any of these, or if a live figure can't be drawn and there is no strip, it shows a muscle map built from the exercise's muscles. The library's "No figure yet" filter lists what is missing.
+
+## How food works
+In `src/features/diet`. The engine files are pure; `server.ts`, `queries.ts` and `actions.ts` are the only ones that use the database. `queries.ts` reads rules, targets and logs once per page with React's `cache`; changes read inside their own transaction.
+
+1. **Targets** (`targets.ts`): energy at rest by Mifflin-St Jeor, times daily activity and training days, plus or minus a change for the goal. `floorKcal` is the lower limit for everything, reviews included: no deficit under 18 or under a BMI of 20, never below energy at rest or 1,500 kcal (men) and 1,200 (women), at most 20% below what the person uses and 0.7% of body weight a week.
+2. **History:** a `DailyTarget` counts from its day on, so new targets never change earlier days. They are made with the plan, when an answer that affects energy changes, or on the first visit for older accounts. The row also keeps the answers and the day it was decided from, inside `working`. Logs copy the name and exact numbers of what was eaten; they are rounded only when read.
+   - **Fitted when read** (`effective.ts`): a row holds only what setup, answers or an accepted review decided. `effectiveTargets` takes that row and the weigh-ins since then, lifts the energy to `floorKcal` if the weight of that day needs it, and holds it at maintenance once the target weight is reached, until a weigh-in is more than 1.5 kg or 3% of body weight away from it, whichever is larger. Someone who drops below a BMI of 20 gets no deficit until they are above 20.7. A line in the working says why. None of this is stored, so correcting a weight corrects the targets, whatever happened in between.
+   - **Corrected weights:** if the weight a setup or answers row was worked out from is corrected, the row is worked out again. The same happens when the weight has moved more than 10% from it, for a typing mistake or a real change. An accepted review keeps its number. An earlier day can change only when a weight of that day or before is added, corrected or removed. Rows from before the answers were kept use today's answers.
+3. **What is left** (`remaining.ts`): anything over or under is shared by the meals still to come. Each stays between 60 and 150% of its normal size, however the day went. A skipped meal is only half made up for. The screens show the same number through `aim`, never one of their own. Missing protein is made up mostly at the next meal.
+4. **Suggestions** (`rank.ts`): `filter.ts` removes what the person can't or won't eat, then the rest is scored by fit, variety over two weeks, favourites, cuisines, time and cost. Meals over twice the chosen cooking time, and `ahead` meals (hours of soaking or chilling) for the current day, are left out while at least four others remain. The same input always gives the same options. Reasons must be true, appear once on a page while another true one exists, and never mention "today" on other days.
+5. **Review** (`review.ts`): after 14 days with at least four weigh-ins, a trend that differs from the plan suggests a change of up to 150 kcal, and never raises energy more than 25% above what the person uses or their planned energy, whichever is larger. Beyond that it suggests a doctor. Nothing changes until the person says yes. Saying no copies the same row to today, which starts another two weeks. Messages use the person's own units.
+
+- **Allergies use `allergens`, diets use `origins`.** Allergens include what shop versions often contain, so bread lists milk. Origins say what the usual version is made from. A food with energy but no origin is never suggested.
+- `logMeal` checks the filter again on the server. Foods and quick entries can always be logged, because an honest log is safer than a missing one; the search says when something conflicts. The list of common foods (`common.ts`) is for browsing, so it leaves out everything that conflicts or is disliked, "You often have" included. Foods a person typed in aren't in it, because nobody has checked what they contain.
+- Two identical logs within ten seconds count as one, so a double tap is harmless.
+- `snack` is always the afternoon, `snack-2` the morning and `snack-3` the evening, so old logs keep their meaning when someone changes how many meals they eat.
 
 ## The live figure
 In `src/features/exercises/figure`. One shared model, posed by short descriptions and drawn on the phone.
@@ -94,16 +110,19 @@ Each live exercise adds two stills of about 42 KB together. A strip is about 112
 
 ## How to add things
 - **An exercise:** add a row to `prisma/data/exercises-upper.txt` or `-lower.txt`, run `npm run check`, then `npm run db:seed`. Difficulty, load type and tier are worked out from the row.
+- **A food:** add a row to `prisma/data/foods.txt`, whose first lines explain the fields. Allergens are safety data: when unsure, include one. Run `npm run check`, then `npm run db:seed`.
+- **A meal:** add a block to a file in `prisma/data/meals`, using ids from `foods.txt`. Nutrients, diet and allergy facts are worked out from the ingredients. Then check and seed. Removing a food or meal from the files archives it, and old logs keep it.
 - **A live figure:** see "Making an exercise live".
 - **A strip:** put an 8-frame strip in `public/figures/exercises/<exercise id>.webp`, list it in `prisma/data/media.json` and `CREDITS.md`, run `node scripts/figures.mjs`, then seed.
 - **The muscle map:** run `node scripts/muscle-map.mjs <folder of front and back renders>`. `muscle-map.tsx` says which layer shows each muscle.
 - **Equipment, a muscle or a joint:** edit `features/exercises/catalog.ts`. Forms and checks read from it.
-- **A goal type:** add it to `GOALS` in `features/plan/options.ts`, then its sessions in `templates.ts` and its wording in `engine.ts`. Type checks list what is missing.
+- **A goal type:** add it to `GOALS` in `features/plan/options.ts`, then its sessions in `templates.ts` and its wording in `engine.ts`. For food, add its energy change to `goalChange` and its protein to `PROTEIN` in `features/diet/targets.ts`. Type checks list what is missing.
 - **An onboarding question:** add it to `steps.ts` (rules) and `questions.tsx` (screen). Answers saved before the change are checked again and re-asked if they no longer fit.
 
 ## Decisions
 - **Better Auth instead of Auth.js**: Auth.js is now looked after by the Better Auth team, and password sign-in, account deletion and database rate limits are built in.
 - **Prisma 7 and TypeScript 6** are pinned because Better Auth and the Next.js lint rules do not support the next major versions yet.
 - **Native `<dialog>`, radio buttons and selects** instead of a component library: less to download, and phones handle them well.
+- **Page changes use a faded copy of the old page** (`components/page-change.tsx`) instead of React's `ViewTransition`, which crashed WebKit in our tests. Only the theme switch uses the browser's own view transition. Every `template.tsx` exists for this.
 - **Rate limits are stored in the database**, so they survive restarts. They rely on the visitor's address, so a host must set `x-forwarded-for` itself and not trust the visitor's own value.
 - `APP_HOSTS` lists the addresses allowed to serve the app. Session cookies are marked secure when `APP_PROTOCOL` is `https`.

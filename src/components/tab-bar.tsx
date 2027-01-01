@@ -26,7 +26,7 @@ export function TabBar() {
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
-            className={`press grid h-[4.125rem] content-center justify-items-center gap-1 rounded-3xl text-[0.8125rem] leading-none lg:h-20 ${current ? "font-semibold text-ink" : "text-mute"}`}
+            className={`press grid h-[4.125rem] content-center justify-items-center gap-1 rounded-3xl text-[min(0.8125rem,4.1vw)] leading-none lg:text-[0.8125rem] lg:h-20 ${current ? "font-semibold text-ink" : "text-mute"}`}
           >
             <Icon name={icon} className="size-[1.4375rem]" />
             {label}

@@ -1,0 +1,266 @@
+id: ricotta-peach-toast
+name: Ricotta toast with peach and pistachios
+cuisine: italian
+slots: breakfast
+minutes: 5
+portion: 2 slices of toast
+scale: 0.5-2 step 0.5
+items: sourdough-bread 100, ricotta 100, peach 100, pistachios 8, honey 8
+steps:
+- Toast the bread.
+- Spread with the ricotta and lay on the sliced peach.
+- Scatter with chopped pistachios and drizzle with the honey.
+
+id: sweet-polenta-hazelnut
+name: Creamy milk polenta with hazelnuts and raisins
+cuisine: italian
+slots: breakfast
+minutes: 15
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: polenta-dry 45, milk-toned 300, raisins 15, hazelnuts 12, cinnamon 1
+steps:
+- Bring the milk to a gentle simmer with a splash of water.
+- Rain in quick-cooking polenta while whisking, then stir on low heat until thick and soft.
+- Stir in the raisins and cinnamon.
+- Top with the chopped hazelnuts.
+
+id: courgette-pea-frittata
+name: Courgette, potato and pea frittata
+cuisine: italian
+slots: breakfast, lunch, dinner
+minutes: 25
+portion: 1 small two-egg frittata
+scale: 0.5-2 step 0.5
+items: egg 100, potato-boiled 130, courgette 100, green-peas 70, onion 30, olive-oil 8, basil 3, black-pepper 1, salt 1
+steps:
+- Soften the sliced onion and courgette in the oil for 8 minutes, then add the sliced potato and the peas.
+- Beat the eggs with the basil, salt and pepper and pour over the vegetables.
+- Cook on low heat for 6 minutes, until the edge is set.
+- Finish under a hot grill, or cover the pan, until the middle is firm.
+
+id: tiramisu-overnight-oats
+name: Tiramisu overnight oats
+cuisine: italian
+slots: breakfast
+minutes: 10
+ahead: yes
+portion: 1 large jar
+scale: 0.5-2 step 0.25
+items: oats-dry 50, soy-milk 180, soy-yogurt 120, chia-seeds 8, coffee-powder 2, maple-syrup 10, cocoa-powder 4, vanilla-extract 2
+steps:
+- The night before, dissolve the coffee in a spoon of hot water.
+- Stir it into the oats, soya milk, chia seeds and half the maple syrup. Chill overnight.
+- Mix the yoghurt with the vanilla and the rest of the syrup and spoon it on top.
+- Dust with the cocoa.
+
+id: caprese-plate
+name: Tomato, mozzarella and basil plate
+cuisine: italian
+slots: snack
+minutes: 5
+portion: 1 small plate
+scale: 0.5-2 step 0.25
+items: mozzarella 60, tomato 150, basil 4, olive-oil 3, black-pepper 1
+steps:
+- Slice the tomato and mozzarella.
+- Layer them with the basil leaves.
+- Finish with the oil and pepper.
+
+id: rosemary-bean-bruschetta
+name: White bean and rosemary bruschetta
+cuisine: italian
+slots: snack
+minutes: 10
+portion: 2 small toasts
+scale: 0.5-2 step 0.5
+items: baguette 40, white-beans-cooked 100, cherry-tomato 50, olive-oil 5, garlic 2, rosemary 1, lemon-juice 5, salt 1
+steps:
+- Toast 2 slices of the baguette and rub them with the cut garlic.
+- Mash the beans roughly with the oil, rosemary, lemon juice and salt.
+- Pile onto the toast and top with the chopped tomatoes.
+
+id: tuna-bean-salad-cup
+name: Tuna and white bean salad
+cuisine: italian
+slots: snack, lunch
+minutes: 10
+portion: 1 medium bowl
+scale: 0.5-2 step 0.25
+items: tuna-canned 80, white-beans-cooked 130, onion 20, celery 30, parsley 5, olive-oil 6, lemon-juice 10, black-pepper 1
+steps:
+- Drain the tuna and beans.
+- Slice the onion and celery very thinly.
+- Toss everything gently with the parsley, oil, lemon juice and pepper.
+
+id: polenta-chips-tomato-dip
+name: Baked polenta chips with tomato dip
+cuisine: italian
+slots: snack
+minutes: 60
+portion: 8 chips and a small bowl of dip
+scale: 0.5-2 step 0.25
+items: polenta-dry 45, oil 6, rosemary 1, marinara-sauce 80, salt 1
+steps:
+- Cook the polenta in about 180 ml salted water, stirring, until very thick.
+- Spread it 1 cm deep on a plate and cool until firm.
+- Heat the oven to 220 °C and cut the polenta into 8 chips.
+- Toss with the oil and rosemary and bake for 20 to 25 minutes, turning once.
+- Serve with the warmed tomato sauce.
+
+id: soya-bolognese
+name: Spaghetti with soya bolognese
+cuisine: italian
+slots: lunch, dinner
+minutes: 35
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: pasta-dry 75, soya-chunks-dry 35, tomato-canned 200, onion 50, carrot 50, celery 30, tomato-paste 10, oil 8, garlic 4, oregano 1, salt 1
+steps:
+- Soak the soya chunks in hot water for 10 minutes, squeeze dry and chop them to a coarse mince.
+- Soften the finely chopped onion, carrot, celery and garlic in the oil for 8 minutes.
+- Add the soya mince and tomato paste and brown for 3 minutes.
+- Add the tomatoes, oregano and salt and simmer for 15 minutes.
+- Boil the pasta, then toss it through the sauce with a splash of its water.
+
+id: minestrone-beans-pasta
+name: Minestrone with beans and pasta
+cuisine: italian
+slots: lunch, dinner
+minutes: 40
+portion: 1 very large bowl
+scale: 0.5-2 step 0.25
+items: kidney-beans-cooked 110, wholewheat-pasta-dry 30, tomato-canned 150, carrot 60, celery 40, cabbage 70, courgette 80, onion 50, garlic 4, oil 8, thyme 1, salt 1
+steps:
+- Soften the chopped onion, carrot, celery and garlic in the oil.
+- Add the tomatoes, thyme, salt and about 450 ml water and simmer for 10 minutes.
+- Add the cabbage, courgette and beans and cook for 5 minutes.
+- Add the pasta and simmer until tender, about 10 minutes.
+
+id: mushroom-pea-risotto
+name: Mushroom and pea risotto
+cuisine: italian
+slots: lunch, dinner
+minutes: 40
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: arborio-rice-dry 80, mushroom 180, green-peas 90, parmesan 30, onion 40, garlic 3, olive-oil 8, thyme 1, salt 1
+steps:
+- Brown the sliced mushrooms in half the oil and set them aside.
+- Soften the chopped onion and garlic in the rest of the oil, then stir in the rice for 1 minute.
+- Add about 400 ml hot water with the salt and thyme, a ladle at a time, stirring until each is absorbed.
+- When the rice is nearly tender, add the peas and mushrooms.
+- Take off the heat and beat in the cheese.
+
+id: chicken-arrabbiata
+name: Penne arrabbiata with chicken
+cuisine: italian
+slots: lunch, dinner
+minutes: 25
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: pasta-dry 80, chicken-breast 130, tomato-canned 200, garlic 6, chilli-flakes 1, olive-oil 8, parsley 5, salt 1
+steps:
+- Boil the pasta in salted water.
+- Fry the sliced chicken in half the oil until golden and cooked through, then set aside.
+- Warm the garlic and chilli flakes in the rest of the oil, add the tomatoes and simmer for 10 minutes.
+- Stir in the chicken and pasta and finish with the parsley.
+
+id: mussel-spaghetti
+name: Spaghetti with mussels and tomatoes
+cuisine: italian
+slots: lunch, dinner
+minutes: 25
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: pasta-dry 80, mussels 150, cherry-tomato 150, garlic 6, olive-oil 10, lemon-juice 5, parsley 8, chilli-flakes 1
+steps:
+- Boil the pasta until just firm.
+- Warm the garlic and chilli flakes in the oil, add the halved tomatoes and cook until they burst.
+- Add the shelled mussels and simmer for 4 to 5 minutes, until firm and hot all through.
+- Toss with the pasta, lemon juice and parsley.
+
+id: gnocchi-pesto-broccoli
+name: Gnocchi with pesto, broccoli and white beans
+cuisine: italian
+slots: lunch, dinner
+minutes: 15
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: gnocchi 170, broccoli 150, white-beans-cooked 100, pesto 25, lemon-juice 5, black-pepper 1
+steps:
+- Boil the broccoli in small florets for 3 minutes.
+- Add the gnocchi and beans to the same pot and cook until the gnocchi float.
+- Drain, keeping a little water.
+- Stir in the pesto, lemon juice, pepper and a splash of the water.
+
+id: aubergine-mozzarella-bake
+name: Aubergine, lentil and mozzarella bake
+cuisine: italian
+slots: lunch, dinner
+minutes: 55
+portion: 1 large square of bake
+scale: 0.5-1.5 step 0.25
+items: aubergine 250, lentils-cooked 130, marinara-sauce 180, mozzarella 70, parmesan 15, olive-oil 8, basil 5
+steps:
+- Heat the oven to 200 °C. Slice the aubergine, brush with the oil and roast for 20 minutes, until soft.
+- Mix the lentils into the tomato sauce.
+- Layer the aubergine, sauce, basil and torn mozzarella in a small dish.
+- Top with the hard cheese and bake for 20 minutes, until bubbling.
+
+id: polenta-mushroom-lentil
+name: Soft polenta with mushroom and lentil ragu
+cuisine: italian
+slots: lunch, dinner
+minutes: 35
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: polenta-dry 55, lentils-cooked 180, mushroom 150, tomato-canned 150, onion 50, garlic 4, oil 10, rosemary 1, parsley 5, salt 1
+steps:
+- Brown the sliced mushrooms in the oil, then add the chopped onion and garlic and soften.
+- Add the tomatoes, lentils, rosemary and half the salt and simmer for 15 minutes.
+- Meanwhile whisk the polenta into about 250 ml simmering water with the rest of the salt and stir until thick and soft.
+- Spoon the ragu over the polenta and finish with the parsley.
+
+id: pasta-chickpeas-garlic
+name: Pasta and chickpeas in tomato broth
+cuisine: italian
+slots: lunch, dinner
+minutes: 20
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: pasta-dry 60, chickpeas-cooked 130, onion 40, garlic 5, tomato-paste 20, oil 8, chilli-flakes 1, salt 1
+steps:
+- Soften the chopped onion and garlic in the oil, then stir in the tomato paste and chilli flakes.
+- Add the chickpeas, salt and about 450 ml hot water and bring to the boil.
+- Crush some of the chickpeas to thicken the broth.
+- Add short pasta and simmer until tender, stirring often so it doesn't stick.
+
+id: broccoli-bean-soup-parmesan
+name: Broccoli and white bean soup
+cuisine: italian
+slots: lunch, dinner
+minutes: 20
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: broccoli 200, white-beans-cooked 120, parmesan 12, onion 40, garlic 4, oil 5, lemon-juice 5, black-pepper 1, salt 1
+steps:
+- Soften the chopped onion and garlic in the oil.
+- Add the broccoli, beans, salt and about 350 ml water and simmer for 8 minutes.
+- Blend half the soup and stir it back in.
+- Finish with the lemon juice, pepper and grated hard cheese.
+
+id: pita-pan-pizza
+name: Pan-toasted pita pizza
+cuisine: italian
+slots: lunch, dinner
+minutes: 10
+portion: 1 pita pizza with a small tomato salad
+scale: 0.5-2 step 0.5
+items: pita-wholewheat 60, marinara-sauce 50, mozzarella 75, bell-pepper 40, tomato 100, oil 3, oregano 1
+steps:
+- Slice the pepper and tomato thinly.
+- Toast one side of the pita in a dry pan, then turn it over and take the pan off the heat.
+- Spread with the sauce and add the mozzarella, pepper and oregano.
+- Cover and cook on low for 4 minutes, until the cheese melts.
+- Dress the tomato with the oil and eat it on the side.

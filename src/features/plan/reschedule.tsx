@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Message } from "@/components/collapse";
 import { Sheet } from "@/components/sheet";
 import { formatDay } from "@/lib/days";
 import { moveWorkout, skipWorkout, unskipWorkout, type Reply } from "./actions";
@@ -22,7 +23,7 @@ export function Reschedule({ workoutKey, days, today, skipped }: { workoutKey: s
     });
   return (
     <>
-      <p role="status" className="px-1.5 text-note text-mute not-empty:mt-3">{open ? "" : note}</p>
+      <Message className="px-1.5 pt-3 text-note text-mute">{open ? "" : note}</Message>
       {skipped ? <button type="button" disabled={busy} className="pill press" onClick={() => run(() => unskipWorkout(workoutKey))}>Do it after all</button>
         : <button type="button" className="press mt-1 min-h-12 w-full font-semibold" onClick={() => { setNote(""); setOpen(true); }}>Move or skip</button>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Move or skip">
@@ -34,7 +35,7 @@ export function Reschedule({ workoutKey, days, today, skipped }: { workoutKey: s
           ))}
         </div>
         <button type="button" disabled={busy} className="pill-quiet press mt-4 w-full" onClick={() => run(() => skipWorkout(workoutKey))}>Skip this workout</button>
-        <p role="alert" className="text-danger not-empty:pt-3">{note}</p>
+        <Message role="alert" className="pt-3 text-danger">{note}</Message>
       </Sheet>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "@/components/icons";
+import { readNumber } from "@/lib/number";
 import { toKg, toShown, unitName, type Units } from "@/lib/units";
 import type { LoggedExercise, LoggedSet } from "./types";
 
@@ -7,7 +8,7 @@ const box = "field min-h-12 px-3 text-center text-lg font-semibold tabular-nums"
 
 /** Corrects sets that are already logged, during a workout or later. */
 export function SetsEditor({ exercise, units, onEdit, onRemove }: { exercise: LoggedExercise; units: Units; onEdit: (at: number, change: Partial<LoggedSet>) => void; onRemove: (at: number) => void }) {
-  const read = (text: string, most: number) => { const value = Number(text.replace(",", ".")); return text.trim() && Number.isFinite(value) && value >= 0 && value <= most ? value : null; };
+  const read = (text: string, most: number) => { const value = readNumber(text); return value !== null && Number.isFinite(value) && value >= 0 && value <= most ? value : null; };
   const amount = exercise.timed ? "seconds" : "reps";
   if (!exercise.sets.length) return <p className="text-mute">No sets logged.</p>;
   return (

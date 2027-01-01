@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { Collapse, Message } from "@/components/collapse";
 import { archiveExercise, restoreExercise } from "./actions";
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -38,13 +39,13 @@ export function OwnTools({ id, archived, hasMedia }: { id: string; archived: boo
         {archived ? <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => run(() => restoreExercise(id))}>Bring it back</button>
           : !asking && <button type="button" disabled={busy} className="pill-quiet press bg-card shadow-float disabled:opacity-60" onClick={() => { setReply(null); setAsking(true); }}>Archive</button>}
       </div>
-      {asking && (
-        <div className="mt-4 border-l-2 border-ink pl-4">
+      <Collapse open={asking}>{asking && <div className="pt-4">
+        <div className="border-l-2 border-ink pl-4">
           <p>It leaves your library, and upcoming workouts that use it get the closest match. Past workouts keep it, and you can bring it back.</p>
           <div className="mt-3 flex gap-2.5"><button type="button" disabled={busy} className="pill-quiet press disabled:opacity-60" onClick={() => run(() => archiveExercise(id))}>Archive it</button><button type="button" className="press min-h-12 px-3 font-semibold" onClick={() => setAsking(false)}>Keep it</button></div>
         </div>
-      )}
-      <p role={reply?.ok === false ? "alert" : "status"} className={`not-empty:mt-4 ${reply?.ok === false ? "text-danger" : "text-mute"}`}>{busy ? "Saving" : reply?.note}</p>
+      </div>}</Collapse>
+      <Message role={reply?.ok === false ? "alert" : "status"} className={`pt-4 ${reply?.ok === false ? "text-danger" : "text-mute"}`}>{busy ? "Saving" : reply?.note}</Message>
     </section>
   );
 }

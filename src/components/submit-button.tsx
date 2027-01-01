@@ -1,5 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { Swap } from "./collapse";
 
 const never = () => () => {};
 
@@ -9,5 +10,5 @@ const never = () => () => {};
  */
 export function SubmitButton({ busy = false, className = "pill", children }: { busy?: boolean; className?: string; children: React.ReactNode }) {
   const ready = useSyncExternalStore(never, () => true, () => false);
-  return <button type="submit" disabled={!ready || busy} aria-busy={busy} className={`${className} press aria-busy:opacity-60`}>{children}</button>;
+  return <button type="submit" disabled={!ready || busy} aria-busy={busy} className={`${className} press aria-busy:opacity-60`}>{typeof children === "string" ? <Swap id={children}>{children}</Swap> : children}</button>;
 }

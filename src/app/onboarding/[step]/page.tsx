@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
+import { Progress } from "@/features/onboarding/progress";
 import { HEADINGS, Questions } from "@/features/onboarding/questions";
 import { StepForm } from "@/features/onboarding/step-form";
 import { isComplete, isStep, nextOpenStep, readDraft, STEPS } from "@/features/onboarding/steps";
@@ -29,9 +30,7 @@ export default async function OnboardingStep({ params }: PageProps<"/onboarding/
       <header className="flex items-center gap-3">
         {editing ? <Link href="/onboarding" aria-label="Back to your answers" className="press -ml-2 grid size-11 shrink-0 place-items-center"><Icon name="back" /></Link> : <>
         {previous ? <Link href={`/onboarding/${previous}`} aria-label="Previous step" className="press -ml-2 grid size-11 shrink-0 place-items-center"><Icon name="back" /></Link> : <span className="-ml-2 size-11 shrink-0" />}
-        <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={index + 1} aria-valuetext={`Step ${index + 1} of ${STEPS.length}`} className="h-1.5 grow overflow-hidden rounded-full bg-hair">
-          <div className="h-full rounded-full bg-ink transition-[width] duration-500 ease-settle" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
-        </div>
+        <Progress step={index + 1} steps={STEPS.length} />
         <Link href="/today" className="press -mr-3 grid min-h-11 place-items-center px-3 text-note font-semibold">Finish later</Link>
         </>}
       </header>

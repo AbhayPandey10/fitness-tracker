@@ -14,6 +14,8 @@ const paths = {
   search: <><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4.500 4.500" /></>,
   filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1" />,
+  star: <path d="m12 4 2.450 5 5.550.800-4 3.900.950 5.500L12 16.600 7.050 19.200 8 13.700 4 9.800 9.550 9z" />,
+  starred: <path d="m12 4 2.450 5 5.550.800-4 3.900.950 5.500L12 16.600 7.050 19.200 8 13.700 4 9.800 9.550 9z" fill="currentColor" />,
 } as const;
 
 export type IconName = keyof typeof paths;

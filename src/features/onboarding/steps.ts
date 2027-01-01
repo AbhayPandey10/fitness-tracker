@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { EQUIPMENT, EQUIPMENT_IDS, JOINT_IDS, MUSCLE_GROUPS, type Equipment } from "@/features/exercises/catalog";
 import { EXPERIENCE, GOALS, MINUTES, type Experience, type Goal } from "@/features/plan/options";
+import { readNumber } from "@/lib/number";
 import { ACTIVITY, ALLERGIES, BUDGETS, COOKING_MINUTES, CUISINES, DIETS, LOCATIONS, PHYSIQUES } from "./options";
 
 const keys = <T extends string>(options: Record<T, unknown>) => Object.keys(options) as [T, ...T[]];
 const choice = <T extends string>(options: Record<T, unknown>) => z.enum(keys(options), "Choose one");
 const number = (label: string, min: number, max: number, unit = "") =>
-  z.preprocess((value) => (typeof value === "string" ? Number(value.trim().replace(",", ".") || Number.NaN) : value), z.number(`Enter your ${label}`).min(min, `Enter a ${label} from ${min} to ${max}${unit}`).max(max, `Enter a ${label} from ${min} to ${max}${unit}`));
+  z.preprocess((value) => (typeof value === "string" ? (readNumber(value) ?? Number.NaN) : value), z.number(`Enter your ${label}`).min(min, `Enter a ${label} from ${min} to ${max}${unit}`).max(max, `Enter a ${label} from ${min} to ${max}${unit}`));
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === "" || value === undefined || value === null ? null : value), schema.nullable());
 const kg = z.array(z.number().min(0.5).max(100)).max(20);
 const at = (place: "home" | "gym") => EQUIPMENT_IDS.filter((item) => (EQUIPMENT[item].where as readonly string[]).includes(place));
@@ -71,7 +72,7 @@ const round = (value: number, places = 1) => Math.round(value * 10 ** places) / 
 export const toLb = (weight: number) => round(weight / KG_PER_LB);
 export const toInches = (cm: number) => round(cm / CM_PER_IN);
 
-const parseNumber = (text: string | undefined) => (text?.trim() ? Number(text.trim().replace(",", ".")) : Number.NaN);
+const parseNumber = (text: string | undefined) => readNumber(text ?? "") ?? Number.NaN;
 const split = (text: string | undefined) => (text ?? "").split(/[,;\n]/).map((part) => part.trim()).filter(Boolean);
 const convert = (text: string | undefined, factor: number) => (text?.trim() ? String(round(parseNumber(text) * factor, 2)) : "");
 

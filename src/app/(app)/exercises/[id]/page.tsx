@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnatomyCredit } from "@/components/credit";
+import { Details } from "@/components/details";
 import { Icon } from "@/components/icons";
 import { EQUIPMENT, JOINTS, muscleList, type Equipment } from "@/features/exercises/catalog";
 import { LEVELS } from "@/features/exercises/difficulty";
@@ -58,13 +59,12 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         {exercise.aliases.length > 0 && <><dt className="text-mute">Also called</dt><dd>{sentence(exercise.aliases.join(", "))}</dd></>}
       </dl>
 
-      <details className="group mt-6 px-1.5">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">Why this difficulty<Icon name="back" className="size-4 -rotate-90 transition-transform group-open:rotate-90" /></summary>
+      <Details className="mt-6 px-1.5" summaryClass="min-h-12 gap-2 font-semibold" summary={<>Why this difficulty<Icon name="back" className="turn size-4 -rotate-90" /></>}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 pb-2">
           {(Object.keys(LEVELS) as (keyof typeof LEVELS)[]).map((part) => <div key={part} className="contents"><dt className="text-mute">{LEVELS[part].name}</dt><dd>{LEVELS[part].steps[exercise[part]]}</dd></div>)}
         </dl>
         <p className="text-note text-mute">This is how demanding the movement is with the lightest sensible weight, not how much you lift.</p>
-      </details>
+      </Details>
 
       {(easier || harder) && (
         <section className="mt-7">

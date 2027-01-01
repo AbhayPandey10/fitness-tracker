@@ -1,0 +1,435 @@
+id: whey-banana-oats
+name: Overnight protein oats with banana
+cuisine: western
+slots: breakfast
+minutes: 5
+ahead: yes
+portion: 1 large jar
+scale: 0.5-2 step 0.25
+items: oats-dry 50, milk-toned 200, whey-protein 25, banana 80, chia-seeds 6, cinnamon 1
+steps:
+- The night before, whisk the whey into the milk.
+- Stir in the oats, chia seeds and cinnamon and chill overnight.
+- Top with the sliced banana.
+
+id: peanut-butter-banana-toast
+name: Peanut butter and banana toast
+cuisine: western
+slots: breakfast
+minutes: 5
+portion: 2 slices of toast
+scale: 0.5-2 step 0.5
+items: bread-wholewheat 64, peanut-butter 30, banana 80, cinnamon 1
+steps:
+- Toast the bread.
+- Spread with the peanut butter.
+- Lay on the sliced banana and dust with the cinnamon.
+
+id: scrambled-eggs-mushrooms-toast
+name: Scrambled eggs and mushrooms on toast
+cuisine: western
+slots: breakfast
+minutes: 10
+portion: 2 eggs, a pile of mushrooms and 2 slices of toast
+scale: 0.5-2 step 0.5
+items: egg 100, milk-toned 20, mushroom 100, butter 7, bread-wholewheat 64, black-pepper 1, salt 1
+steps:
+- Fry the sliced mushrooms in half the butter until browned.
+- Beat the eggs with the milk, salt and pepper.
+- Stir them in the rest of the butter over low heat until no runny egg is left.
+- Pile the eggs and mushrooms onto the toasted bread.
+
+id: berry-pea-protein-smoothie
+name: Thick berry protein smoothie
+cuisine: western
+slots: breakfast
+minutes: 5
+portion: 1 very large glass
+scale: 0.5-1.5 step 0.25
+items: almond-milk 300, pea-protein 30, mixed-berries 150, banana 80, almond-butter 15
+steps:
+- Put the almond milk in a blender, then add everything else.
+- Blend until thick and smooth.
+
+id: tofu-scramble-toast
+name: Herb tofu scramble on toast
+cuisine: western
+slots: breakfast, lunch
+minutes: 15
+portion: 1 plate of scramble on 2 slices of toast
+scale: 0.5-2 step 0.5
+items: tofu-firm 150, bread-wholewheat 64, cherry-tomato 80, spinach 50, nutritional-yeast 5, turmeric 1, thyme 1, oil 5, black-pepper 1, salt 1
+steps:
+- Crumble the tofu into the hot oil and cook for 4 minutes.
+- Stir in the nutritional yeast, turmeric, thyme, salt, pepper and a splash of water.
+- Add the halved tomatoes and spinach and cook until the spinach wilts.
+- Pile onto the toasted bread.
+
+id: buckwheat-pancakes-berries
+name: Buckwheat pancakes with yoghurt and berries
+cuisine: western
+slots: breakfast
+minutes: 20
+portion: 4 small pancakes with toppings
+scale: 0.5-2 step 0.25
+items: buckwheat-flour 50, buttermilk 90, baking-soda 1, oil 6, greek-yogurt-fat-free 120, mixed-berries 80, maple-syrup 10
+steps:
+- Mix the flour and baking soda with the buttermilk to a thick batter. Rest for 5 minutes.
+- Heat the oil in a non-stick pan and cook 4 small pancakes, about 2 minutes a side.
+- Warm the berries until they release some juice.
+- Stack the pancakes with the yoghurt, berries and maple syrup.
+
+id: smoked-salmon-bagel
+name: Smoked salmon and cream cheese bagel
+cuisine: western
+slots: breakfast, lunch
+minutes: 5
+portion: 1 filled bagel
+scale: 0.5-2 step 0.5
+items: bagel 95, smoked-salmon 60, cream-cheese 25, cucumber 40, dill 2, lemon-juice 3
+steps:
+- Split and toast the bagel.
+- Spread with the cream cheese.
+- Fill with the salmon, sliced cucumber, dill and lemon juice.
+
+id: beans-cheese-toast
+name: Beans on toast with cheddar
+cuisine: western
+slots: breakfast, lunch
+minutes: 10
+portion: 2 slices of toast with beans
+scale: 0.5-2 step 0.5
+items: baked-beans 200, bread-wholewheat 64, cheddar 20, black-pepper 1
+steps:
+- Warm the beans gently in a pan.
+- Toast the bread.
+- Pour over the beans and top with the grated cheese and pepper.
+
+id: cottage-cheese-pineapple
+name: Cottage cheese with pineapple and pumpkin seeds
+cuisine: western
+slots: snack
+minutes: 5
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: cottage-cheese 150, pineapple 100, pumpkin-seeds 10
+steps:
+- Chop the pineapple into small pieces.
+- Spoon it over the cottage cheese.
+- Scatter with the pumpkin seeds.
+
+id: apple-peanut-butter
+name: Apple slices with peanut butter
+cuisine: western
+slots: snack
+minutes: 5
+portion: 1 apple and a large spoon of peanut butter
+scale: 0.5-2 step 0.5
+items: apple 170, peanut-butter 20
+steps:
+- Core the apple and cut it into wedges.
+- Spread or dip with the peanut butter.
+
+id: whey-milk-shake
+name: Cocoa whey shake
+cuisine: western
+slots: snack
+minutes: 5
+portion: 1 large glass
+scale: 0.5-2 step 0.5
+items: milk-toned 250, whey-protein 25, cocoa-powder 5
+steps:
+- Pour the milk into a shaker or blender.
+- Add the whey and cocoa and mix until smooth.
+
+id: savoury-popcorn-seeds
+name: Savoury popcorn with pumpkin seeds
+cuisine: western
+slots: snack
+minutes: 10
+portion: 1 very large bowl
+scale: 0.5-1.5 step 0.25
+items: popcorn 25, pumpkin-seeds 20, nutritional-yeast 5, oil 5, paprika 1, salt 1
+steps:
+- Pop the corn in a covered pan or a popcorn maker without oil.
+- Toss the hot popcorn with the oil, nutritional yeast, paprika and salt.
+- Mix in the pumpkin seeds.
+
+id: egg-salad-crackers
+name: Egg salad with crackers
+cuisine: western
+slots: snack
+minutes: 15
+portion: 2 eggs' worth of salad and 5 crackers
+scale: 0.5-2 step 0.5
+items: egg-boiled 100, curd-low-fat 30, dijon-mustard 4, celery 20, crackers 25, black-pepper 1
+steps:
+- Boil the eggs for 9 minutes, then cool and peel them.
+- Mash them with the curd, mustard, chopped celery and pepper.
+- Serve with the crackers.
+
+id: chocolate-tofu-mousse
+name: Chocolate tofu mousse with strawberries
+cuisine: western
+slots: snack
+minutes: 10
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: tofu-silken 200, dark-chocolate 18, cocoa-powder 5, maple-syrup 8, strawberries 80
+steps:
+- Melt the chocolate gently over hot water.
+- Blend it with the drained tofu, cocoa and maple syrup until very smooth.
+- Top with the strawberries. Eat at once, or chill to firm it up.
+
+id: chicken-cucumber-sandwich
+name: Small chicken and cucumber sandwich
+cuisine: western
+slots: snack
+minutes: 5
+portion: 1 slice of bread, folded around the filling
+scale: 1-2 step 1
+items: bread-wholewheat 32, chicken-breast-cooked 60, curd-low-fat 20, dijon-mustard 3, cucumber 40, lettuce 10
+steps:
+- Mix the curd with the mustard and spread it on the bread.
+- Add the sliced chicken, cucumber and lettuce.
+- Fold in half.
+
+id: jacket-potato-bean-chilli
+name: Jacket potato with bean and lentil chilli
+cuisine: western
+slots: lunch, dinner
+minutes: 60
+portion: 1 large potato with a bowl of chilli
+scale: 0.5-1.5 step 0.5
+items: potato 300, kidney-beans-cooked 130, lentils-cooked 80, tomato-canned 180, onion 50, red-pepper 50, garlic 4, oil 7, cumin-seeds 1, paprika 2, chilli-powder 1, salt 1
+steps:
+- Prick the potato and bake it at 200 °C for 50 to 60 minutes, until soft inside.
+- Soften the chopped onion, pepper and garlic in the oil.
+- Add the cumin, paprika and chilli powder, then the tomatoes, beans, lentils and salt.
+- Simmer for 20 minutes, until thick.
+- Split the potato and spoon over the chilli.
+
+id: herb-chicken-potatoes-beans
+name: Herb chicken with potatoes and green beans
+cuisine: western
+slots: lunch, dinner
+minutes: 45
+portion: 1 chicken breast, potatoes and green beans
+scale: 0.5-1.5 step 0.25
+items: chicken-breast 170, potato 250, green-beans 120, oil 11, garlic 4, thyme 1, lemon-juice 8, black-pepper 1, salt 1
+steps:
+- Heat the oven to 210 °C. Toss the cubed potatoes with half the oil and half the salt and roast for 15 minutes.
+- Rub the chicken with the garlic, thyme, pepper and the rest of the oil and salt.
+- Add it to the tray and roast for 18 to 20 minutes, until cooked through.
+- Boil the green beans for 4 minutes.
+- Finish everything with the lemon juice.
+
+id: steak-wedges-salad
+name: Steak with potato wedges and salad
+cuisine: western
+slots: dinner
+minutes: 45
+portion: 1 steak, a pile of wedges and salad
+scale: 0.5-1.5 step 0.25
+items: beef-steak 160, potato 250, rocket 40, cherry-tomato 80, olive-oil 12, balsamic-vinegar 6, paprika 1, black-pepper 1, salt 1
+steps:
+- Cut the potatoes into wedges, toss with half the oil, the paprika and half the salt, and roast at 220 °C for 30 minutes.
+- Rub the steak with a little oil, the pepper and the rest of the salt.
+- Sear in a very hot pan for 2 to 4 minutes a side, then rest for 5 minutes.
+- Dress the rocket and tomatoes with the vinegar and the rest of the oil.
+
+id: turkey-burger-slaw
+name: Turkey burger with apple slaw
+cuisine: western
+slots: lunch, dinner
+minutes: 25
+portion: 1 burger and a bowl of slaw
+scale: 0.5-1.5 step 0.5
+items: turkey-mince 140, burger-bun 55, cabbage 80, carrot 40, apple 50, curd-low-fat 40, dijon-mustard 5, onion 20, lettuce 15, oil 6, black-pepper 1, salt 1
+steps:
+- Mix the turkey with the grated onion, pepper and salt and shape into 1 wide patty.
+- Fry in the oil for 5 to 6 minutes a side, until cooked through.
+- Mix the shredded cabbage, carrot and apple with the curd and mustard.
+- Toast the bun and fill it with the lettuce and burger. Serve the slaw alongside.
+
+id: lentil-shepherds-pie
+name: Lentil shepherd's pie
+cuisine: western
+slots: lunch, dinner
+minutes: 60
+portion: 1 large square of pie
+scale: 0.5-1.5 step 0.25
+items: brown-lentils-dry 70, potato 230, carrot 60, onion 50, green-peas 60, tomato-paste 15, oil 10, thyme 1, garlic 4, salt 1
+steps:
+- Boil the lentils for 25 minutes, until tender. Drain, keeping a cup of the water.
+- Boil the potatoes until soft and mash with half the oil and half the salt.
+- Fry the chopped onion, carrot and garlic in the rest of the oil, then add the tomato paste, thyme, peas, lentils, the rest of the salt and enough lentil water to make a sauce.
+- Spoon into a dish, cover with the mash and bake at 210 °C for 20 minutes, until golden.
+
+id: tuna-sweetcorn-sandwich
+name: Tuna and sweetcorn sandwich
+cuisine: western
+slots: lunch
+minutes: 10
+portion: 1 large sandwich
+scale: 0.5-2 step 0.5
+items: bread-wholewheat 64, tuna-canned 100, sweetcorn 50, curd-low-fat 40, mayonnaise 10, celery 20, lettuce 20, lemon-juice 5, black-pepper 1
+steps:
+- Drain the tuna and mix with the cooked sweetcorn, curd, mayonnaise, chopped celery, lemon juice and pepper.
+- Pile onto one slice of bread.
+- Add the lettuce and close the sandwich.
+
+id: cauliflower-mac-cheese
+name: Macaroni cheese with cauliflower and peas
+cuisine: western
+slots: lunch, dinner
+minutes: 25
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: pasta-dry 70, cauliflower 150, green-peas 60, cottage-cheese 120, cheddar 35, milk-toned 60, dijon-mustard 4, black-pepper 1
+steps:
+- Boil the pasta, adding the cauliflower for the last 6 minutes and the peas for the last 2. Drain.
+- Blend the cottage cheese, milk, mustard and pepper until smooth.
+- Warm the sauce gently in the pan and melt in the grated cheddar. Don't let it boil.
+- Stir in the pasta and vegetables.
+
+id: tofu-quinoa-tahini-bowl
+name: Roast tofu and quinoa bowl with tahini dressing
+cuisine: western
+slots: lunch, dinner
+minutes: 40
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: tofu-firm 170, quinoa-dry 55, sweet-potato 120, kale 50, tahini 15, lemon-juice 12, olive-oil 5, paprika 2, salt 1
+steps:
+- Heat the oven to 210 °C. Toss the cubed tofu and sweet potato with the oil, paprika and salt and roast for 25 minutes.
+- Rinse the quinoa and simmer it for 15 minutes.
+- Rub the shredded kale with a little of the lemon juice until it softens.
+- Mix the tahini with the rest of the lemon juice and some water.
+- Build the bowl and pour over the dressing.
+
+id: bean-beetroot-burger
+name: Bean and beetroot burger
+cuisine: western
+slots: lunch, dinner
+minutes: 35
+portion: 1 burger with salad
+scale: 0.5-1.5 step 0.5
+items: kidney-beans-cooked 130, beetroot 50, oats-dry 20, burger-bun 55, onion 25, oil 8, paprika 2, cumin-seeds 1, lettuce 20, tomato 50, ketchup 12, salt 1
+steps:
+- Mash the beans and mix with the grated beetroot, chopped onion, oats, paprika, cumin and salt.
+- Rest for 10 minutes, then shape into 1 thick patty.
+- Fry in the oil over medium heat for 5 to 6 minutes a side, until firm.
+- Serve in the toasted bun with the lettuce, tomato and ketchup.
+
+id: smashed-chickpea-sandwich
+name: Smashed chickpea salad sandwich
+cuisine: western
+slots: lunch
+minutes: 10
+portion: 1 large sandwich
+scale: 0.5-1.5 step 0.5
+items: bread-wholewheat 64, chickpeas-cooked 140, soy-yogurt 50, dijon-mustard 5, gherkins 20, onion 15, cucumber 40, lettuce 20, lemon-juice 5, black-pepper 1
+steps:
+- Mash the chickpeas roughly with the soya yoghurt, mustard, lemon juice and pepper.
+- Stir in the chopped gherkins and onion.
+- Fill the bread with the chickpeas, cucumber and lettuce.
+
+id: paneer-steak-mash
+name: Herbed paneer steaks with mash and greens
+cuisine: western
+slots: lunch, dinner
+minutes: 35
+portion: 2 paneer slices, a scoop of mash and greens
+scale: 0.5-1.5 step 0.5
+items: paneer-low-fat 150, potato 220, broccoli 100, green-beans 60, milk-toned 40, oil 7, garlic 4, thyme 1, chilli-flakes 1, lemon-juice 8, salt 1
+steps:
+- Boil the potatoes until soft and mash with the milk and half the salt.
+- Rub 2 thick slices of paneer with the garlic, thyme, chilli flakes, half the oil and the rest of the salt.
+- Sear in the rest of the oil for 2 to 3 minutes a side, until golden.
+- Steam the broccoli and green beans for 4 minutes.
+- Serve together with the lemon juice squeezed over.
+
+id: soya-mushroom-stroganoff
+name: Soya and mushroom stroganoff with pasta
+cuisine: western
+slots: lunch, dinner
+minutes: 35
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: soya-chunks-dry 35, mushroom 150, wholewheat-pasta-dry 60, onion 50, garlic 4, curd 100, cornflour 4, oil 8, paprika 3, dijon-mustard 4, parsley 5, salt 1
+steps:
+- Soak the soya chunks in hot water for 10 minutes, squeeze dry and slice them.
+- Boil the pasta.
+- Brown the soya and sliced mushrooms in the oil, then add the onion and garlic and soften.
+- Add the paprika, mustard, salt and a cup of water and simmer for 8 minutes.
+- Whisk the curd with the cornflour, stir it in on low heat and warm until thick. Serve over the pasta with the parsley.
+
+id: potato-pepper-egg-hash
+name: Potato and pepper hash with eggs
+cuisine: western
+slots: breakfast, dinner
+minutes: 20
+portion: 1 plate of hash with 2 eggs
+scale: 0.5-2 step 0.5
+items: potato-boiled 180, egg 100, bell-pepper 60, onion 40, oil 8, paprika 1, black-pepper 1, salt 1
+steps:
+- Fry the diced boiled potato in most of the oil until crisp underneath.
+- Add the chopped onion, pepper, paprika and salt and cook until soft and golden.
+- Fry the eggs in the rest of the oil, turning them once, until the whites and yolks are firm.
+- Slide the eggs on top and finish with the black pepper.
+
+id: apple-raisin-soaked-oats
+name: Soaked oats with grated apple and curd
+cuisine: western
+slots: breakfast
+minutes: 10
+portion: 1 bowl
+scale: 0.5-2 step 0.25
+items: oats-dry 45, curd-low-fat 200, apple 100, raisins 12, sunflower-seeds 8, cinnamon 1
+steps:
+- Mix the oats, curd, raisins and cinnamon with a splash of water. Leave overnight in the fridge, or for at least 10 minutes if you like them chewy.
+- Grate the apple with its skin and stir it in.
+- Top with the sunflower seeds.
+
+id: split-moong-vegetable-soup
+name: Split moong and vegetable soup
+cuisine: western
+slots: lunch, dinner
+minutes: 35
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: moong-dal-dry 60, carrot 60, celery 30, onion 40, green-peas 40, garlic 4, oil 5, thyme 1, bay-leaf 1, black-pepper 1, salt 1
+steps:
+- Soften the chopped onion, carrot, celery and garlic in the oil.
+- Add the rinsed dal, thyme, bay leaf and about 550 ml water.
+- Simmer for 22 to 25 minutes, until the dal breaks down.
+- Add the peas, salt and pepper and cook for 3 more minutes. Take out the bay leaf.
+
+id: potatoes-herb-cottage-cheese
+name: Boiled potatoes with herbed cottage cheese
+cuisine: western
+slots: lunch, dinner
+minutes: 25
+portion: 1 plate of potatoes with a bowl of cottage cheese
+scale: 0.5-2 step 0.25
+items: potato 180, cottage-cheese 160, cucumber 60, spring-onion 10, dill 3, oil 4, black-pepper 1, salt 1
+steps:
+- Boil the potatoes in their skins for 15 to 20 minutes, until tender.
+- Mix the cottage cheese with the chopped cucumber, spring onion, dill, pepper and half the salt.
+- Halve the potatoes and toss them with the oil and the rest of the salt.
+- Serve with the cottage cheese.
+
+id: pepper-paneer-peas-corn
+name: Pepper paneer with buttery peas and sweetcorn
+cuisine: western
+slots: lunch, dinner
+minutes: 10
+portion: 1 large plate
+scale: 0.5-2 step 0.25
+items: paneer 80, green-peas 100, sweetcorn 100, butter 4, lemon-juice 5, thyme 1, black-pepper 1, salt 1
+steps:
+- Boil the peas and sweetcorn for 4 minutes and drain.
+- Meanwhile cut the paneer into thick strips and brown it in a dry non-stick pan for 2 minutes a side.
+- Toss the vegetables with the butter, thyme and salt.
+- Add the paneer and finish with the pepper and lemon juice.

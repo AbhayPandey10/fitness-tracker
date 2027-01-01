@@ -30,6 +30,13 @@ model User {
   plan          Plan?
   workouts      WorkoutLog[]
   uploads       Upload[]
+  foods         Food[]
+  meals         Meal[]
+  mealLogs      MealLog[]
+  mealMarks     MealMark[]
+  targets       DailyTarget[]
+  water         WaterLog[]
+  shopping      ShoppingItem[]
 
   @@map("user")
 }
@@ -359,7 +366,7 @@ model PlannedExercise {
   workout    PlannedWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   position   Int
   exerciseId String
-  /// NoAction is checked after the whole delete, so an account with its own exercises can still be deleted
+  /// Checked at the end of the transaction (a migration makes the link deferrable), so an account with its own exercises can still be deleted
   exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
   sets       Int
   low        Int
@@ -405,6 +412,7 @@ model ExerciseLog {
   workout    WorkoutLog @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   position   Int
   exerciseId String
+  /// Checked at the end of the transaction, like PlannedExercise
   exercise   Exercise   @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
   name       String
   loadType   String
@@ -437,4 +445,166 @@ model SetLog {
 
   @@unique([exerciseLogId, position])
   @@map("set_log")
+}
+
+// Food. Shared foods and meals have no owner; ones a person adds are private to them.
+
+/// Nutrients are per 100 g. Estimates, mostly from USDA FoodData Central.
+model Food {
+  id         String           @id @default(cuid())
+  ownerId    String?
+  owner      User?            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name       String
+  aliases    String[]
+  kcal       Float
+  protein    Float
+  carbs      Float
+  fat        Float
+  fibre      Float
+  /// plant, dairy, egg, fish, shellfish, meat or honey
+  origins    String[]
+  allergens  String[]
+  /// 1 cheap, 2 medium, 3 expensive
+  cost       Int              @default(1)
+  /// A usual piece, such as "slice"
+  unitName   String?
+  unitGrams  Float?
+  /// Where the numbers come from, such as "fdc:173757"
+  source     String?
+  archivedAt DateTime?        @db.Timestamptz
+  createdAt  DateTime         @default(now()) @db.Timestamptz
+  usedIn     MealIngredient[]
+  shopping   ShoppingItem[]
+
+  @@index([ownerId])
+  @@map("food")
+}
+
+model Meal {
+  id          String           @id @default(cuid())
+  ownerId     String?
+  owner       User?            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  cuisine     String
+  /// breakfast, lunch, snack, dinner
+  slots       String[]
+  minutes     Int
+  /// Needs hours of soaking, chilling or resting first
+  ahead       Boolean          @default(false)
+  steps       String[]
+  portion     String
+  least       Float
+  most        Float
+  step        Float
+  archivedAt  DateTime?        @db.Timestamptz
+  createdAt   DateTime         @default(now()) @db.Timestamptz
+  ingredients MealIngredient[]
+  marks       MealMark[]
+  logs        MealLog[]
+
+  @@index([ownerId])
+  @@map("meal")
+}
+
+model MealIngredient {
+  mealId   String
+  meal     Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  position Int
+  foodId   String
+  /// Checked at the end of the transaction (a migration makes the link deferrable), so an account with its own foods can still be deleted
+  food     Food   @relation(fields: [foodId], references: [id], onDelete: NoAction)
+  grams    Float
+
+  @@id([mealId, position])
+  @@index([foodId])
+  @@map("meal_ingredient")
+}
+
+/// A person's favourite, or a meal they never want suggested.
+model MealMark {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealId    String
+  meal      Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  /// favourite or hidden
+  mark      String
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@id([userId, mealId])
+  @@map("meal_mark")
+}
+
+/// What was eaten. Copies the name and numbers, so later edits to a meal cannot alter history.
+model MealLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The person's own calendar day
+  day       DateTime @db.Date
+  /// breakfast, lunch, snack, snack-2, snack-3 or dinner
+  slot      String
+  /// eaten, skipped or out
+  status    String
+  mealId    String?
+  meal      Meal?    @relation(fields: [mealId], references: [id], onDelete: SetNull)
+  name      String
+  /// Portions of the meal, or grams of a single food
+  amount    Float?
+  kcal      Float
+  protein   Float
+  carbs     Float
+  fat       Float
+  fibre     Float
+  createdAt DateTime @default(now()) @db.Timestamptz
+  editedAt  DateTime @updatedAt @db.Timestamptz
+
+  @@index([userId, day])
+  @@map("meal_log")
+}
+
+/// Targets from a day on. The newest one on or before a day counts, so changing them never alters past days.
+model DailyTarget {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startsOn  DateTime @db.Date
+  kcal      Int
+  protein   Int
+  carbs     Int
+  fat       Int
+  fibre     Int
+  waterMl   Int
+  /// The steps of the calculation, as shown to the person
+  working   Json
+  /// setup, answers or review
+  reason    String
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([userId, startsOn])
+  @@map("daily_target")
+}
+
+model WaterLog {
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+  ml     Int
+
+  @@id([userId, day])
+  @@map("water_log")
+}
+
+model ShoppingItem {
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foodId   String
+  food     Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  grams    Float
+  bought   Boolean  @default(false)
+  /// The meal and portion it was last added for, and when, so a double tap counts once
+  addedFor String?
+  addedAt  DateTime @default(now()) @db.Timestamptz
+
+  @@id([userId, foodId])
+  @@map("shopping_item")
 }

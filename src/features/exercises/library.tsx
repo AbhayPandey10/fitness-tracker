@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useDeferredValue, useEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Fade, Swap } from "@/components/collapse";
 import { Icon } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
 import { GROUP_NAMES, muscleList, MUSCLES, type Muscle, type MuscleGroup } from "./catalog";
@@ -42,9 +43,24 @@ export function Library({ rows }: { rows: LibraryRow[] }) {
   });
 
   const late = useDeferredValue(filters);
-  const filtered = rows.filter((row) => keep[late.show](row) && (!late.muscle || row.primary.some((muscle) => MUSCLES[muscle].group === late.muscle)) && (!late.tier || row.tier === late.tier)).sort(order[late.sort]);
-  // While searching, the closest name comes first unless another order was chosen.
-  const list = late.q.trim() && late.sort === "best" ? searchExercises(late.q, filtered) : filtered.filter((row) => !late.q.trim() || searchExercises(late.q, [row]).length);
+  // Kept between draws, so opening the filters does not search and draw the whole list again first.
+  const list = useMemo(() => {
+    const filtered = rows.filter((row) => keep[late.show](row) && (!late.muscle || row.primary.some((muscle) => MUSCLES[muscle].group === late.muscle)) && (!late.tier || row.tier === late.tier)).sort(order[late.sort]);
+    // While searching, the closest name comes first unless another order was chosen.
+    return late.q.trim() && late.sort === "best" ? searchExercises(late.q, filtered) : filtered.filter((row) => !late.q.trim() || searchExercises(late.q, [row]).length);
+  }, [rows, late]);
+  const items = useMemo(() => list.slice(0, shown).map((row) => (
+      <li key={row.id} className="border-b border-hair last:border-0">
+        <Link href={`/exercises/${row.id}`} prefetch={false} className="press flex items-center gap-4 py-3">
+          <ExerciseThumb media={row.media} primary={row.primary} />
+          <span>
+            <span className="block font-semibold leading-snug">{row.name}</span>
+            <span className="mt-0.5 block text-note text-mute">{muscleList(row.primary)}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-x-3"><DifficultyBadge tier={row.tier} />{row.mine && <span className="text-note font-medium">Added by you</span>}</span>
+          </span>
+        </Link>
+      </li>
+  )), [list, shown]);
   const active = [filters.muscle && GROUP_NAMES[filters.muscle as MuscleGroup], filters.tier && tierName(filters.tier as Tier), filters.show !== "all" && SHOW[filters.show], filters.sort !== "best" && SORT[filters.sort]].filter(Boolean);
   const fresh = filters.q.trim() ? `/exercises/new?name=${encodeURIComponent(filters.q.trim())}` as const : "/exercises/new" as const;
 
@@ -61,25 +77,15 @@ export function Library({ rows }: { rows: LibraryRow[] }) {
       </div>
       <div className="flex min-h-11 items-center justify-between gap-3 px-1.5 pt-1">
         <p role="status" className="text-note text-mute">{list.length} {list.length === 1 ? "exercise" : "exercises"}{active.length > 0 && `: ${active.join(", ").toLowerCase()}`}</p>
-        {active.length > 0 && <button type="button" className="press min-h-11 shrink-0 font-semibold" onClick={() => set({ muscle: "", tier: "", show: "all", sort: "best" })}>Clear</button>}
+        <Fade open={active.length > 0} className="shrink-0"><button type="button" className="press min-h-11 font-semibold" onClick={() => set({ muscle: "", tier: "", show: "all", sort: "best" })}>Clear</button></Fade>
       </div>
 
-      {list.length > 0 && (
+      {/* Only a filter fades the list. While typing, that would flicker with every letter. */}
+      <Swap as="div" id={[late.muscle, late.tier, late.show, late.sort].join()}>{list.length > 0 && (
         <ul className="card mt-1 px-5">
-          {list.slice(0, shown).map((row) => (
-            <li key={row.id} className="border-b border-hair last:border-0">
-              <Link href={`/exercises/${row.id}`} prefetch={false} className="press flex items-center gap-4 py-3">
-                <ExerciseThumb media={row.media} primary={row.primary} />
-                <span>
-                  <span className="block font-semibold leading-snug">{row.name}</span>
-                  <span className="mt-0.5 block text-note text-mute">{muscleList(row.primary)}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-3"><DifficultyBadge tier={row.tier} />{row.mine && <span className="text-note font-medium">Added by you</span>}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
+          {items}
         </ul>
-      )}
+      )}</Swap>
       {list.length > shown && <button type="button" className="pill-quiet press mt-4 w-full bg-card shadow-float" onClick={() => setShown(shown + PAGE * 2)}>Show more</button>}
       <div className="mt-6 px-1.5">
         <p className="text-mute">{list.length ? "Can't find it?" : "Nothing matches. Try another name, clear the filters, or add it yourself."}</p>

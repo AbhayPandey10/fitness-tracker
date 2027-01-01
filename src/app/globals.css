@@ -38,6 +38,11 @@
   --tier-diamond: light-dark(#3f7fc0, #7fb6ec);
   --tier-master: light-dark(#6a55a8, #a593e0);
   --tier-legendary: light-dark(#2c7a4b, #6cc792);
+  /* Motion. `quick` for a press or a colour, `move` for something that slides or opens, `sheet` for a whole panel, `page` between pages. */
+  --quick: 180ms;
+  --move: 280ms;
+  --sheet: 340ms;
+  --page-change: 200ms;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp?v=4); }
@@ -46,6 +51,9 @@
 }
 
 /* Short screens: small phones, and phones on their side. */
+/* `snug` is every phone and most laptops: the next meal and its button must fit. `tall` is the rest. */
+@custom-variant snug (@media (max-height: 940px));
+@custom-variant tall (@media (min-height: 941px));
 @custom-variant short (@media (max-height: 700px));
 @custom-variant sideways (@media (max-height: 500px) and (orientation: landscape));
 
@@ -77,7 +85,10 @@
   --radius-control: 1.25rem;
   --shadow-card: 0 1px 1px var(--shade-1), 0 6px 12px -4px var(--shade-1), 0 24px 40px -16px var(--shade-2);
   --shadow-float: 0 0 0 1px var(--shade-1), 0 14px 30px -8px var(--shade-2);
+  /* For arriving and presses, for what stays in view while it moves, and for a panel under the thumb. */
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-move: cubic-bezier(0.3, 0.1, 0.1, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -108,8 +119,19 @@
   box-shadow: inset 0 1px 0 var(--edge), var(--shadow-card);
 }
 @utility press {
-  transition: transform 180ms var(--ease-settle), opacity 180ms;
+  transition: transform var(--quick) var(--ease-settle), opacity var(--quick), color var(--quick), background-color var(--quick);
   &:active { transform: scale(0.97); }
+}
+/* A choice that changes colour. */
+@utility shift {
+  transition: color var(--quick), background-color var(--quick), border-color var(--quick), box-shadow var(--quick), opacity var(--quick);
+}
+/* Opens or closes a `collapse-y` by a CSS condition. */
+@utility unfold { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+@utility fold { grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+/* Something new where something else was. Never for what is there when the page loads. */
+@utility arrive {
+  animation: arrive var(--move) var(--ease-settle);
 }
 @utility pill {
   display: flex;
@@ -183,8 +205,40 @@
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
-@keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
-.sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.375rem); } }
+
+/* `Collapse`: one grid row goes from nothing to the height of its content, which every browser can animate. */
+@layer components { .collapse-y { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); visibility: hidden; opacity: 0; transition: grid-template-rows var(--move) var(--ease-move), visibility var(--move), opacity var(--move) var(--ease-move); } }
+.collapse-y > div { min-height: 0; overflow: hidden; }
+.collapse-y[data-open] { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+/* At rest nothing is cut off, so shadows and focus rings show. */
+.collapse-y[data-open]:not([data-moving]) > div { overflow: visible; }
+@starting-style { .collapse-y[data-appear][data-open] { grid-template-rows: 0fr; opacity: 0; } }
+/* The arrow beside something that opens. It turns as soon as the closing starts. */
+.turn, .turn-over { transition: rotate var(--move) var(--ease-move); }
+details[open]:not([data-closing]) > summary .turn { rotate: 90deg; }
+details[open]:not([data-closing]) > summary .turn-over { rotate: 180deg; }
+.fade { opacity: 0; transform: scale(0.94); transition: opacity var(--quick), transform var(--quick) var(--ease-settle); }
+.fade[data-open] { opacity: 1; transform: none; }
+@starting-style { .fade[data-appear][data-open] { opacity: 0; transform: scale(0.94); } }
+
+/* Sheets. A closed dialog leaves the top layer at once, so these keep it in place above the page until it has slid away. */
+.sheet { position: fixed; inset: 0; z-index: 40; height: fit-content; overscroll-behavior: contain; transform: translateY(100%); transition: transform var(--sheet) var(--ease-sheet), opacity var(--sheet); }
+.sheet:is([data-shown], [data-leaving]):not([open]) { display: block; pointer-events: none; }
+.sheet[data-shown] { transform: none; }
+.sheet-scrim { position: fixed; inset: 0; z-index: 39; border: 0; background: rgb(0 0 0 / 0.45); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--sheet) var(--ease-sheet), visibility var(--sheet); }
+.sheet-scrim[data-shown] { opacity: 1; visibility: visible; }
+.sheet[data-dragged], .sheet-scrim[data-dragged] { transition: none; }
+@media (min-width: 640px) { .sheet:not([data-shown]) { transform: translateY(1.5rem); opacity: 0; } }
+
+/* The page being left, fading over the new one. It stays under the tab bar. */
+.page-copy { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; will-change: opacity; background: linear-gradient(var(--page-top), var(--page) 60rem) var(--page); }
+
+/* A change of theme fades the whole screen at once. */
+@keyframes old-theme { to { opacity: 0; } }
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: old-theme var(--move) ease-out forwards; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* The still that stands in for a live figure follows the theme. */
 .still-dark { display: none; }
@@ -203,3 +257,49 @@
 .slider { appearance: none; width: 100%; height: 2.75rem; background: linear-gradient(var(--bar-rest), var(--bar-rest)) center / 100% 4px no-repeat; cursor: pointer; border-radius: 1rem; touch-action: pan-y; }
 .slider::-webkit-slider-thumb { appearance: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: linear-gradient(var(--action-top), var(--action)); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
 .slider::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: var(--action); box-shadow: 0 0 0 3px var(--card), 0 4px 10px -2px var(--shade-2); }
+
+/* The day's energy as one recess, cut into its meals. */
+.day-bar { position: relative; display: flex; gap: 2px; height: 3.25rem; padding: 3px; border-radius: 1.125rem; background: linear-gradient(var(--drum-edge), var(--drum) 30% 80%, var(--drum-edge)); box-shadow: inset 0 1px 3px var(--shade-1), 0 1px 0 var(--edge); }
+@media (max-height: 940px) { .day-bar { height: 2.5rem; border-radius: 1rem; } }
+@media (max-height: 700px) { .day-bar { height: 2rem; border-radius: 0.875rem; } }
+.day-bar[data-small] { height: 1.5rem; border-radius: 0.75rem; }
+.day-part { container-type: inline-size; display: grid; place-items: center; flex: 1 1 0; min-width: 1rem; overflow: hidden; border-radius: 0.3rem; color: var(--mute); transition: flex-grow 600ms var(--ease-settle), background-color 320ms; }
+.day-part:is([data-state="later"], [data-state="skipped"], [data-state="spare"]) { border-radius: 0; }
+.day-bar[data-small] .day-part { min-width: 3px; }
+.sr-only + .day-part { border-top-left-radius: 0.8125rem; border-bottom-left-radius: 0.8125rem; }
+.day-part:last-child { border-top-right-radius: 0.8125rem; border-bottom-right-radius: 0.8125rem; }
+.day-bar[data-small] .sr-only + .day-part { border-top-left-radius: 0.5625rem; border-bottom-left-radius: 0.5625rem; }
+.day-bar[data-small] .day-part:last-child { border-top-right-radius: 0.5625rem; border-bottom-right-radius: 0.5625rem; }
+.day-part[data-state="eaten"] { background: linear-gradient(var(--action-top), var(--action)); color: var(--on-action); }
+.day-part[data-state="chosen"] { background: var(--bar-rest); color: var(--ink); }
+.day-part:is([data-state="later"], [data-state="skipped"]):not(:last-child) { box-shadow: 1px 0 0 var(--hair); }
+/* Every part says which meal it is: the whole name where it fits, otherwise its first letter. */
+.day-name { font-size: clamp(0.75rem, 3.4vw, 0.8125rem); line-height: 1; font-weight: 500; white-space: nowrap; }
+.day-name > :first-child { display: none; }
+@container (min-width: 2.75rem) { .day-name[data-length="short"] > * { display: none; } .day-name[data-length="short"] > :first-child { display: inline; } }
+@container (min-width: 3.875rem) { .day-name[data-length="middle"] > * { display: none; } .day-name[data-length="middle"] > :first-child { display: inline; } }
+@container (min-width: 6.75rem) { .day-name[data-length="long"] > * { display: none; } .day-name[data-length="long"] > :first-child { display: inline; } }
+
+.chips { scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+
+/* Diet motion. Heights are animated in src/features/diet/morph.ts. */
+@keyframes roll-up { from { transform: translateY(55%); opacity: 0; } }
+@keyframes roll-down { from { transform: translateY(-55%); opacity: 0; } }
+.roll-up { animation: roll-up 240ms var(--ease-settle); }
+.roll-down { animation: roll-down 240ms var(--ease-settle); }
+@keyframes step-on { from { transform: translateX(1.5rem); opacity: 0; } }
+@keyframes step-back { from { transform: translateX(-1.5rem); opacity: 0; } }
+.step-on { animation: step-on 300ms var(--ease-settle); }
+.step-back { animation: step-back 300ms var(--ease-settle); }
+@keyframes fade-in { from { opacity: 0; } }
+.fade-in { animation: fade-in 200ms; }
+@keyframes tick-draw { from { stroke-dashoffset: 20; } }
+.tick-draw path { stroke-dasharray: 20; animation: tick-draw 320ms 120ms ease-out backwards; }
+.tick path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 240ms ease-out; }
+:checked + .tick path { stroke-dashoffset: 0; }
+/* The line is drawn across every row of a long name. */
+.strike { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px no-repeat; transition: background-size 320ms var(--ease-settle), color 320ms; }
+.strike[data-on="true"] { background-size: 100% 1px; }
+.food-chip { background: var(--well); color: var(--mute); transition: background-color 200ms, color 200ms, transform 180ms var(--ease-settle); }
+.food-chip[aria-pressed="true"] { background: var(--action); color: var(--on-action); }

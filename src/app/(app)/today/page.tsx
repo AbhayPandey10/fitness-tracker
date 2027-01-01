@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AnatomyCredit } from "@/components/credit";
+import { NewDay } from "@/components/new-day";
 import { PageHeader } from "@/components/page-header";
 import { WeekStrip } from "@/components/week-strip";
+import { FoodCard } from "@/features/diet/food-card";
 import { ExerciseFigure } from "@/features/exercises/exercise-thumb";
 import { getPlan } from "@/features/plan/queries";
 import { SetupCard } from "@/features/plan/setup-card";
@@ -27,6 +29,7 @@ export default async function Today() {
   const missed = workouts.findLast((workout) => workout.day < today && workout.day >= addDays(today, -4) && !logs.has(workout.key));
   return (
     <>
+      <NewDay day={today} timeZone={profile.timeZone} home="/today" />
       <PageHeader title={formatDay(today, { weekday: "long" })} note={formatDay(today, { day: "numeric", month: "long" })} initial={name.charAt(0).toUpperCase()} />
       <WeekStrip today={today} training={workouts.map((workout) => workout.day)} done={[...logs.values()].filter((log) => ["completed", "partial"].includes(log.status)).map((log) => log.day)} />
       <div className="mt-4 grid gap-4">
@@ -57,6 +60,7 @@ export default async function Today() {
             </div>
           </section>
         )}
+        {plan && <FoodCard userId={id} today={today} />}
         {missed && missed.key !== next?.key && <section className="card px-5 pb-1 pt-5"><h2 className="text-title">Missed</h2><p className="mt-1 text-note text-mute">Move it to a free day, do it now, or skip it.</p><WorkoutRow workout={missed} today={today} /></section>}
       </div>
       <KeepReady owner={id} workoutKey={next?.key} />

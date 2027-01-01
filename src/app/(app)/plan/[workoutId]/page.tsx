@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnatomyCredit } from "@/components/credit";
+import { Details } from "@/components/details";
 import { Icon } from "@/components/icons";
 import { muscleList } from "@/features/exercises/catalog";
 import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
@@ -40,16 +41,15 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
           const dose = formatDose(item);
           return (
             <li key={item.id} className="border-b border-hair last:border-0">
-              <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 py-4 [&::-webkit-details-marker]:hidden">
+              <Details summaryClass="min-h-11 gap-4 py-4" summary={<>
                   <ExerciseThumb media={exercise.media[0]} primary={exercise.primary} />
                   <span className="min-w-0 grow">
                     <span className="block font-semibold leading-snug">{exercise.name}</span>
                     <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className="whitespace-nowrap text-xl font-semibold tabular-nums tracking-tight">{dose.amount}</span> <span className="whitespace-nowrap text-note text-mute">{dose.unit}</span></span>
                     <span className="mt-1 block"><DifficultyBadge tier={exercise.tier} /></span>
                   </span>
-                  <Icon name="back" className="size-4 shrink-0 -rotate-90 text-mute transition-transform group-open:rotate-90" />
-                </summary>
+                  <Icon name="back" className="turn size-4 shrink-0 -rotate-90 text-mute" />
+                </>}>
                 <div className="grid gap-3 pb-5">
                   <p>{exercise.instructions}</p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
@@ -61,7 +61,7 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
                   </dl>
                   <Link href={`/exercises/${exercise.id}`} className="press inline-flex min-h-11 items-center justify-self-start font-semibold underline underline-offset-4">More about this exercise</Link>
                 </div>
-              </details>
+              </Details>
             </li>
           );
         })}

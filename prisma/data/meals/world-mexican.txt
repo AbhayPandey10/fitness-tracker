@@ -1,0 +1,254 @@
+id: huevos-rancheros
+name: Eggs with beans and salsa on corn tortillas
+cuisine: mexican
+slots: breakfast, lunch
+minutes: 20
+portion: 2 tortillas, 2 eggs and a scoop of beans
+scale: 0.5-2 step 0.5
+items: egg 100, corn-tortilla 52, black-beans-cooked 100, salsa 80, onion 20, oil 6, coriander-leaves 4
+steps:
+- Mash the beans lightly and warm them with a splash of water.
+- Warm the tortillas in a dry pan.
+- Fry the eggs in the oil, turning them once, until the whites and yolks are firm.
+- Spread the beans on the tortillas and top with the eggs, warm salsa, chopped onion and coriander.
+
+id: bean-cheese-molletes
+name: Molletes with beans, cheese and fresh salsa
+cuisine: mexican
+slots: breakfast
+minutes: 15
+portion: 2 rolls, split and topped
+scale: 0.5-2 step 0.5
+items: pav 80, pinto-beans-cooked 130, mozzarella 40, tomato 80, onion 20, green-chilli 3, coriander-leaves 4, lemon-juice 5, cumin-seeds 1
+steps:
+- Mash the beans with the cumin and a splash of hot water.
+- Split the rolls, spread with the beans and top with the cheese.
+- Grill for 4 to 5 minutes, until the cheese melts.
+- Mix the chopped tomato, onion, chilli, coriander and lemon juice and spoon it over.
+
+id: tofu-breakfast-tacos
+name: Tofu scramble tacos
+cuisine: mexican
+slots: breakfast, lunch
+minutes: 15
+portion: 4 small tacos
+scale: 0.5-2 step 0.25
+items: tofu-firm 160, corn-tortilla 104, bell-pepper 50, onion 30, salsa 50, oil 5, turmeric 1, cumin-seeds 1, coriander-leaves 4, salt 1
+steps:
+- Fry the cumin, onion and pepper in the oil until soft.
+- Crumble in the tofu with the turmeric and salt and cook for 5 minutes.
+- Warm the tortillas in a dry pan.
+- Fill with the tofu and top with the salsa and coriander.
+
+id: sweet-potato-bean-hash
+name: Sweet potato and black bean hash
+cuisine: mexican
+slots: breakfast, lunch
+minutes: 25
+portion: 1 large plate
+scale: 0.5-1.5 step 0.25
+items: sweet-potato 200, black-beans-cooked 130, red-pepper 60, onion 40, avocado 40, oil 7, paprika 2, cumin-seeds 1, lemon-juice 5, salt 1
+steps:
+- Dice the sweet potato small and fry it in the oil, covered, for 10 minutes, stirring now and then.
+- Add the chopped onion, pepper, paprika, cumin and salt and cook until everything is soft.
+- Stir in the beans and let them crisp a little.
+- Top with the avocado and lemon juice.
+
+id: guacamole-tortilla-chips
+name: Guacamole with tortilla chips
+cuisine: mexican
+slots: snack
+minutes: 10
+portion: 1 small bowl of guacamole and a handful of chips
+scale: 0.5-2 step 0.25
+items: avocado 90, tomato 40, onion 15, green-chilli 2, coriander-leaves 4, lemon-juice 8, tortilla-chips 20, salt 1
+steps:
+- Mash the avocado with the lemon juice and salt.
+- Fold in the finely chopped tomato, onion, chilli and coriander.
+- Scoop up with the tortilla chips.
+
+id: sweetcorn-esquites
+name: Mexican sweetcorn cup
+cuisine: mexican
+slots: snack
+minutes: 15
+portion: 1 cup
+scale: 0.5-2 step 0.25
+items: sweetcorn 150, greek-yogurt-fat-free 60, feta 20, butter 4, lemon-juice 8, chilli-powder 1, coriander-leaves 3
+steps:
+- Char the sweetcorn in the butter over high heat for 6 to 8 minutes.
+- Take off the heat and mix in the yoghurt and lemon juice.
+- Top with the crumbled feta, chilli powder and coriander.
+
+id: chilli-lime-fruit-peanuts
+name: Chilli and lime fruit with peanuts
+cuisine: mexican
+slots: snack
+minutes: 10
+portion: 1 large bowl
+scale: 0.5-2 step 0.25
+items: mango 100, pineapple 80, cucumber 80, peanuts 20, lemon-juice 8, chilli-powder 1, salt 1
+steps:
+- Cut the mango, pineapple and cucumber into sticks.
+- Toss with the lemon juice, chilli powder and salt.
+- Scatter over the peanuts.
+
+id: bean-quesadilla-snack
+name: Bean and cheese quesadilla
+cuisine: mexican
+slots: snack
+minutes: 10
+portion: 1 quesadilla made with 2 small corn tortillas
+scale: 0.5-2 step 0.5
+items: corn-tortilla 52, kidney-beans-cooked 70, cheddar 30, spring-onion 10, salsa 40
+steps:
+- Mash the beans and spread them over one tortilla.
+- Add the grated cheese and sliced spring onion and top with the other tortilla.
+- Toast in a dry pan for 2 to 3 minutes a side, until the cheese melts.
+- Cut into wedges and serve with the salsa.
+
+id: black-bean-burrito-bowl
+name: Black bean burrito bowl
+cuisine: mexican
+slots: lunch, dinner
+minutes: 35
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: brown-rice-dry 60, black-beans-cooked 170, sweetcorn 60, tomato 100, lettuce 40, avocado 50, onion 30, oil 5, cumin-seeds 1, paprika 1, lemon-juice 10, coriander-leaves 5, salt 1
+steps:
+- Boil the rice until tender, 25 to 30 minutes.
+- Fry the onion in the oil with the cumin and paprika, then warm the beans in it with half the salt.
+- Chop the tomato and mix with the lemon juice, coriander and the rest of the salt.
+- Build the bowl with the rice, beans, cooked sweetcorn, lettuce, tomato and avocado.
+
+id: chicken-fajitas
+name: Chicken fajitas
+cuisine: mexican
+slots: lunch, dinner
+minutes: 25
+portion: 2 filled tortillas
+scale: 0.5-1.5 step 0.5
+items: chicken-breast 150, wholewheat-tortilla 100, bell-pepper 80, red-pepper 80, onion 60, oil 8, paprika 2, cumin-seeds 1, lemon-juice 10, salsa 50, salt 1
+steps:
+- Slice the chicken, peppers and onion into strips.
+- Toss the chicken with the paprika, cumin, salt and half the lemon juice.
+- Fry the chicken in the oil over high heat for 6 minutes, until cooked through, then set aside.
+- Fry the peppers and onion until charred at the edges.
+- Fill the warm tortillas and finish with the salsa and the rest of the lime.
+
+id: fish-tacos-slaw
+name: Fish tacos with cabbage slaw
+cuisine: mexican
+slots: lunch, dinner
+minutes: 25
+portion: 4 small tacos
+scale: 0.5-1.5 step 0.25
+items: tilapia 170, corn-tortilla 104, red-cabbage 80, carrot 30, curd-low-fat 60, oil 9, paprika 2, lemon-juice 10, coriander-leaves 5, salt 1
+steps:
+- Rub the fish with the paprika and half the salt.
+- Fry in the oil for 3 minutes a side, until it flakes, then break into pieces.
+- Mix the shredded cabbage and carrot with the curd, lemon juice, coriander and the rest of the salt.
+- Fill the warm tortillas with the fish and slaw.
+
+id: mexican-lentil-soup
+name: Mexican lentil soup with plantain
+cuisine: mexican
+slots: lunch, dinner
+minutes: 45
+portion: 1 very large bowl
+scale: 0.5-2 step 0.25
+items: brown-lentils-dry 65, tomato 120, carrot 60, onion 50, plantain 70, garlic 4, oil 6, cumin-seeds 1, coriander-leaves 5, lemon-juice 8, salt 1
+steps:
+- Boil the lentils in about 550 ml water for 20 minutes.
+- Fry the chopped onion, garlic and cumin in the oil, add the tomatoes and cook to a sauce.
+- Add the sauce to the lentils with the diced carrot, plantain and salt.
+- Simmer for 15 minutes, until everything is tender.
+- Finish with the lemon juice and coriander.
+
+id: paneer-pepper-tacos
+name: Paneer and pepper tacos with bean salsa
+cuisine: mexican
+slots: lunch, dinner
+minutes: 25
+portion: 4 small tacos with bean salsa
+scale: 0.5-1.5 step 0.25
+items: paneer 75, corn-tortilla 104, bell-pepper 80, onion 40, kidney-beans-cooked 110, tomato 80, oil 5, paprika 2, cumin-seeds 1, lemon-juice 10, coriander-leaves 5, salt 1
+steps:
+- Mix the beans with the chopped tomato, coriander, half the lemon juice and half the salt.
+- Fry the sliced pepper and onion in the oil over high heat for 5 minutes.
+- Add the paneer strips, paprika, cumin and the rest of the salt and brown for 4 minutes. Add the rest of the lime.
+- Fill the warm tortillas and spoon over the bean salsa.
+
+id: bean-enchiladas
+name: Bean and spinach enchiladas
+cuisine: mexican
+slots: lunch, dinner
+minutes: 45
+portion: 4 small enchiladas
+scale: 0.5-1.5 step 0.25
+items: corn-tortilla 104, pinto-beans-cooked 110, spinach 80, tomato-puree 200, cheddar 40, onion 40, garlic 4, oil 6, chilli-powder 2, cumin-seeds 1, oregano 1, salt 1
+steps:
+- Heat the oven to 200 °C.
+- Fry the garlic, cumin and chilli powder in half the oil, add the tomato puree, oregano and salt and simmer for 8 minutes.
+- Soften the chopped onion in the rest of the oil, wilt in the spinach and mash in the beans.
+- Warm the tortillas, roll them around the filling and pack into a small dish.
+- Cover with the sauce and grated cheese and bake for 15 minutes.
+
+id: mexican-prawn-rice
+name: Mexican prawn and tomato rice
+cuisine: mexican
+slots: lunch, dinner
+minutes: 35
+portion: 1 large bowl
+scale: 0.5-1.5 step 0.25
+items: white-rice-dry 70, prawns 170, tomato 150, green-peas 50, bell-pepper 50, onion 50, garlic 4, oil 8, chilli-powder 1, lemon-juice 10, coriander-leaves 5, salt 1
+steps:
+- Blend the tomato, garlic and half the onion until smooth.
+- Fry the rice and the rest of the onion in the oil for 4 minutes, until the rice looks chalky.
+- Add the tomato mix, chilli powder, salt, chopped pepper and about 120 ml water. Cover and cook gently for 15 minutes.
+- Lay the prawns and peas on top, cover and steam for 5 minutes, until the prawns are pink.
+- Finish with the lemon juice and coriander.
+
+id: soya-picadillo-rice
+name: Soya and potato picadillo with rice
+cuisine: mexican
+slots: lunch, dinner
+minutes: 35
+portion: 1 bowl of picadillo and 1 cup of rice
+scale: 0.5-1.5 step 0.25
+items: soya-chunks-dry 40, potato 100, tomato 150, white-rice-dry 55, green-peas 40, onion 50, garlic 4, oil 9, cumin-seeds 1, chilli-powder 1, oregano 1, salt 1
+steps:
+- Soak the soya chunks in hot water for 10 minutes, squeeze dry and chop to a coarse mince.
+- Boil the rice.
+- Fry the onion, garlic and cumin in the oil, then brown the soya mince for 4 minutes.
+- Add the small-diced potato, chopped tomato, chilli powder, oregano, salt and a cup of water.
+- Cover and simmer for 15 minutes, adding the peas near the end. Serve with the rice.
+
+id: tofu-tomato-lettuce-cups
+name: Chilli tofu and sweetcorn lettuce cups
+cuisine: mexican
+slots: lunch, dinner
+minutes: 20
+portion: 4 filled lettuce leaves
+scale: 0.5-2 step 0.25
+items: tofu-firm 180, tomato 120, sweetcorn 60, onion 40, garlic 4, lettuce 60, oil 6, chilli-powder 1, cumin-seeds 1, lemon-juice 8, coriander-leaves 5, salt 1
+steps:
+- Fry the sliced onion, garlic and cumin in the oil until golden.
+- Crumble in the tofu and brown it for 5 minutes.
+- Add the chopped tomato, sweetcorn, chilli powder and salt and cook until almost dry.
+- Stir in the lemon juice and coriander and spoon into the lettuce leaves.
+
+id: tofu-peanut-chilli-sauce
+name: Tofu in peanut and tomato chilli sauce with rice
+cuisine: mexican
+slots: lunch, dinner
+minutes: 15
+portion: 1 bowl of tofu and 1 cup of rice
+scale: 0.5-2 step 0.25
+items: tofu-firm 150, rice-cooked 160, tomato-puree 120, peanut-butter 16, garlic 4, oil 4, chilli-powder 1, cumin-seeds 1, lemon-juice 5, salt 1
+steps:
+- Cube the tofu and brown it in the oil for 4 minutes.
+- Add the crushed garlic, cumin and chilli powder and stir for 30 seconds.
+- Stir in the tomato puree, peanut butter, salt and a splash of water and simmer for 4 minutes.
+- Heat the cooked rice until steaming hot.
+- Add the lemon juice to the sauce and serve over the rice.

@@ -96,24 +96,24 @@ export function Questions({ step, draft, library }: { step: StepId; draft: Draft
     case "place": {
       const kg = draft.place?.kg;
       const amounts = (item: "band" | "dumbbells" | "kettlebell", label: string, example: string) => (
-        <div data-question className="mt-4">
+        <div data-question>
           <label className="block"><span className="font-semibold">{label}</span><input name={`kg.${item}`} inputMode="text" autoComplete="off" placeholder={example} defaultValue={kg?.[item].join(", ")} className="field mt-2" /></label>
           <FieldError name={`kg.${item}`} />
         </div>
       );
       return (
-        <div className="group/place grid gap-7">
+        <div className="group/place">
           <Question title="I train" name="location"><Chips radio name="location" options={optionsOf(LOCATIONS)} values={[draft.place?.location ?? ""]} /></Question>
-          <Question title="Which days are at the gym?" name="gymDays" className="hidden group-has-[[value=both]:checked]/place:block"><DayPicker name="gymDays" values={draft.place?.gymDays ?? []} only={draft.week?.days} /></Question>
-          <Question title="What do you have at home?" hint="Leave everything off for bodyweight only." name="home" className="group/home hidden group-has-[[value=home]:checked]/place:block group-has-[[value=both]:checked]/place:block">
+          <When className="group-has-[[value=both]:checked]/place:unfold"><Question title="Which days are at the gym?" name="gymDays"><DayPicker name="gymDays" values={draft.place?.gymDays ?? []} only={draft.week?.days} /></Question></When>
+          <When className="group-has-[[value=home]:checked]/place:unfold group-has-[[value=both]:checked]/place:unfold"><Question title="What do you have at home?" hint="Leave everything off for bodyweight only." name="home" className="group/home">
             <Chips name="home" options={place("home")} values={draft.place?.home ?? []} />
-            <div className="hidden group-has-[[value=band]:checked]/home:block">{amounts("band", "Band resistances in kg", "Such as 5, 15, 25")}</div>
-            <div className="hidden group-has-[[value=dumbbells]:checked]/home:block">{amounts("dumbbells", "Dumbbell weights in kg", "Such as 5, 10")}</div>
-            <div className="hidden group-has-[[value=kettlebell]:checked]/home:block">{amounts("kettlebell", "Kettlebell weights in kg", "Such as 12, 16")}</div>
-          </Question>
-          <Question title="What does your gym have?" hint="A full gym is selected. Turn off anything it lacks." name="gym" className="hidden group-has-[[value=gym]:checked]/place:block group-has-[[value=both]:checked]/place:block">
+            <When near className="group-has-[[value=band]:checked]/home:unfold">{amounts("band", "Band resistances in kg", "Such as 5, 15, 25")}</When>
+            <When near className="group-has-[[value=dumbbells]:checked]/home:unfold">{amounts("dumbbells", "Dumbbell weights in kg", "Such as 5, 10")}</When>
+            <When near className="group-has-[[value=kettlebell]:checked]/home:unfold">{amounts("kettlebell", "Kettlebell weights in kg", "Such as 12, 16")}</When>
+          </Question></When>
+          <When className="group-has-[[value=gym]:checked]/place:unfold group-has-[[value=both]:checked]/place:unfold"><Question title="What does your gym have?" hint="A full gym is selected. Turn off anything it lacks." name="gym">
             <Chips name="gym" options={place("gym")} values={draft.place && draft.place.gym.length ? draft.place.gym : place("gym").map((item) => item.value)} />
-          </Question>
+          </Question></When>
         </div>
       );
     }
@@ -129,10 +129,10 @@ export function Questions({ step, draft, library }: { step: StepId; draft: Draft
       return (
         <div className="group/diet grid gap-7">
           <Question title="Diet" name="dietType"><Rows name="dietType" options={optionsOf(DIETS)} value={draft.food?.dietType} /></Question>
-          <div className="grid gap-7 group-has-[[value=vegan]:checked]/diet:hidden">
+          <div className="collapse-y -mt-7 unfold group-has-[[value=vegan]:checked]/diet:fold"><div className="-mx-5 -mb-5 px-5 pb-5"><div className="grid gap-7 pt-7">
             <Question title="Eggs" name="eggs"><Chips radio name="eggs" options={[{ value: "yes", label: "I eat eggs" }, { value: "no", label: "No eggs" }]} values={[draft.food && !draft.food.eggs ? "no" : "yes"]} /></Question>
             <Question title="Milk, curd, paneer and cheese" name="dairy"><Chips radio name="dairy" options={[{ value: "yes", label: "I have dairy" }, { value: "no", label: "No dairy" }]} values={[draft.food && !draft.food.dairy ? "no" : "yes"]} /></Question>
-          </div>
+          </div></div></div>
           <Question title="Allergies" name="allergies"><Chips name="allergies" options={labels(ALLERGIES)} values={draft.food?.allergies ?? []} /></Question>
           <div data-question>
             <label className="block"><span className="font-semibold">Other foods to leave out</span><textarea name="dislikes" rows={2} defaultValue={draft.food?.dislikes.join(", ")} placeholder="Such as mushrooms, okra" className="field mt-2 min-h-20 py-3.5" /></label>
@@ -150,6 +150,11 @@ export function Questions({ step, draft, library }: { step: StepId; draft: Draft
         </>
       );
   }
+}
+
+/** Follow-up questions that open by height when `className` unfolds them. CSS alone decides, so they also work before scripts run. The side and bottom room keeps shadows from being cut off. */
+function When({ className, near = false, children }: { className: string; near?: boolean; children: React.ReactNode }) {
+  return <div className={`collapse-y ${className}`}><div className="-mx-5 -mb-5 px-5"><div className={`pb-5 ${near ? "pt-4" : "pt-7"}`}>{children}</div></div></div>;
 }
 
 function DayPicker({ name, values, only }: { name: string; values: readonly number[]; only?: readonly number[] }) {

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Message, Swap } from "@/components/collapse";
 import { Sheet } from "@/components/sheet";
 import type { Units } from "@/lib/units";
 import { setText } from "./finish-view";
@@ -60,8 +61,8 @@ export function LogEditor({ owner, start, units }: { owner: string; start: Sessi
         <label className="block"><span className="mb-2 block px-1.5 font-semibold">Notes</span><textarea name="notes" defaultValue={start.notes} maxLength={2000} rows={3} className="field py-3.5" /></label>
         <button type="submit" disabled={busy} className="pill-quiet press mt-3 bg-card shadow-float">Save notes</button>
       </form>
-      <p role="status" className="mt-3 px-1.5 text-note text-mute">{note}</p>
-      <button type="button" disabled={busy} className="press mt-3 min-h-12 px-1.5 font-semibold text-danger" onClick={() => (sure ? void destroy() : setSure(true))}>{sure ? "Tap again to delete for good" : "Delete this workout"}</button>
+      <Message className="px-1.5 pt-3 text-note text-mute">{note}</Message>
+      <button type="button" disabled={busy} className="press mt-3 min-h-12 px-1.5 font-semibold text-danger" onClick={() => (sure ? void destroy() : setSure(true))}><Swap id={`${sure}`}>{sure ? "Tap again to delete for good" : "Delete this workout"}</Swap></button>
       <Sheet open={!!chosen} onClose={() => setAt(undefined)} title={chosen?.name ?? ""}>
         {chosen && at !== undefined && (
           <>
