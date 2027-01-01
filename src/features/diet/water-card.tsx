@@ -3,6 +3,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { Icon } from "@/components/icons";
 import { addWater } from "./actions";
 import { litres } from "./format";
+import { Roll } from "./roll";
 import { LOST, Problem } from "./use-save";
 
 const GLASS = 250;
@@ -26,9 +27,9 @@ export function WaterCard({ day, ml, target }: { day: string; ml: number; target
           <button type="button" onClick={() => pour(GLASS)} aria-label="Add 250 ml" className="pill-quiet press gap-1.5 pl-4"><Icon name="plus" className="size-5" />250 ml</button>
         </div>
       </div>
-      <p aria-live="polite" className="mt-3 text-note tabular-nums text-mute"><span className="font-semibold text-ink">{litres(shown)}</span> of {litres(Math.round(target / 100) * 100)}</p>
+      <p aria-live="polite" className="mt-3 text-note tabular-nums text-mute"><span className="font-semibold text-ink"><Roll order={shown}>{litres(shown)}</Roll></span> of {litres(Math.round(target / 100) * 100)}</p>
       <div aria-hidden="true" className="mt-2.5 flex h-2.5 gap-[3px]">
-        {Array.from({ length: Math.round(target / GLASS) }, (_, glass) => <span key={glass} className={`grow basis-0 transition-colors duration-320 first:rounded-l-full last:rounded-r-full ${shown >= (glass + 1) * GLASS ? "bg-ink" : "bg-well"}`} />)}
+        {Array.from({ length: Math.round(target / GLASS) }, (_, glass) => <span key={glass} className="grow basis-0 overflow-hidden bg-well first:rounded-l-full last:rounded-r-full"><span className={`block h-full origin-left bg-ink transition-transform duration-320 ease-settle ${shown >= (glass + 1) * GLASS ? "" : "scale-x-0"}`} /></span>)}
       </div>
       <Problem>{error}</Problem>
     </section>

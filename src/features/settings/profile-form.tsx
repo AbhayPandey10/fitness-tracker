@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState, useTransition } from "react";
+import { Fade } from "@/components/collapse";
 import { Field } from "@/components/field";
 import { Segmented } from "@/components/segmented";
 import { SubmitButton } from "@/components/submit-button";
@@ -40,7 +41,7 @@ export function ProfileForm({ initial, timeZones }: { initial: ProfileInput; tim
       </div>
       <div className="flex items-center gap-4">
         <SubmitButton busy={pending} className="pill-quiet">{pending ? "Saving" : "Save changes"}</SubmitButton>
-        <p role="status" className={result && !result.ok ? "text-danger" : "text-mute"}>{result?.message}</p>
+        <div role="status" className={result && !result.ok ? "text-danger" : "text-mute"}><Fade open={!!result}>{result?.message}</Fade></div>
       </div>
     </form>
   );

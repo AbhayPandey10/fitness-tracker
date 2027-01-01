@@ -34,13 +34,16 @@ async function inspect(page: Page, name: string, where: string) {
       for (const el of (sheet ?? document).querySelectorAll<HTMLElement>("a, button, summary, select, textarea, input:not([type=radio], [type=checkbox], [type=hidden]), label:has([type=radio], [type=checkbox])")) {
         const box = el.getBoundingClientRect();
         // Things inside a closed section still have a size, but nobody can see or tap them.
-        if (!box.width || !el.checkVisibility()) continue;
+        if (!box.width || !el.checkVisibility({ visibilityProperty: true })) continue;
         const label = `${el.textContent || el.getAttribute("aria-label")}`.trim().slice(0, 60);
         if (Math.round(box.height) < 44 || Math.round(box.width) < 44) found.push(`small target: ${label} ${box.width}x${box.height}`);
         // Something invisible on top would swallow the tap. Floating bars are allowed to cover a scrolling page.
         for (const part of [0.1, 0.5, 0.9]) {
           const y = box.y + box.height * part;
-          const top = y > Math.max(0, area.top) && y < Math.min(innerHeight, area.bottom) ? document.elementFromPoint(box.x + box.width / 2, y) : null;
+          const x = box.x + box.width / 2;
+          // A chip that is still to be scrolled to lies outside the sheet.
+          const inside = x > area.left && x < area.right && y > Math.max(0, area.top) && y < Math.min(innerHeight, area.bottom);
+          const top = inside ? document.elementFromPoint(x, y) : null;
           if (top && !el.contains(top) && !top.closest("nav, [data-floating]")) found.push(`covered: ${label} by ${top.className}`);
         }
         if (el.matches("input, select, textarea") && parseFloat(getComputedStyle(el).fontSize) < 16) found.push("input text under 16px");
@@ -182,13 +185,14 @@ for (const scheme of ["light", "dark"] as const) {
     await page.locator("main .pill").tap();
     await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
     await inspect(page, "diet_logged", where);
-    const sheets = [["Log another food", "food"], ["I ate out", "out"], [/^Weight/, "weight"], [/^[A-Z][a-z]+ logged /, "logged"]] as const;
+    const sheets = [["Show other options", "food"], ["I ate out", "out"], [/^Weight/, "weight"], [/^[A-Z][a-z]+ logged /, "logged"]] as const;
     for (const [button, name] of sheets) {
       // Late in the evening nothing is left to open, and the last card offers only the food sheet.
       const opener = page.getByRole("button", { name: button });
       if (!(await opener.count())) continue;
       await opener.first().tap();
       await page.locator("dialog[open]").waitFor();
+      if (name === "food") await page.locator("[data-food]").first().waitFor();
       await inspect(page, `diet_sheet_${name}`, where);
       await page.getByRole("button", { name: "Close", exact: true }).tap();
     }
@@ -230,7 +234,7 @@ test("the button that logs the next meal is in view, before and after a log", as
         const open = document.querySelector("button[aria-expanded=true]")!;
         open.textContent = "Peanut and sesame laddoo with a glass of milk";
         open.closest("li")!.querySelector("p")!.append(", and it fits what is left for lunch");
-        document.querySelector("[aria-label=Portion] p span:last-child")!.textContent = "One is 1 large bowl of khichdi and 1 bowl of curd";
+        document.querySelector("[aria-label=Portion] p > span:last-child")!.textContent = "One is 1 large bowl of khichdi and 1 bowl of curd";
       });
       await inView(/^Log lunch$/, "longest wording");
     }
@@ -300,13 +304,15 @@ test("food can be read with text twice as large", async ({ page }) => {
   await page.getByRole("button", { name: "I ate out" }).tap();
   await check("out");
   await close();
-  await page.getByRole("button", { name: "Log another food" }).tap();
+  await page.getByRole("button", { name: "Show other options" }).tap();
+  await dialog.locator("[data-food]").first().waitFor();
+  await check("foods");
   await dialog.getByLabel("Search foods").fill("banana");
   await dialog.getByRole("button", { name: /^Banana/ }).first().waitFor();
   await check("search");
   await dialog.getByRole("button", { name: /^Banana/ }).first().tap();
   await check("amount");
-  await dialog.getByRole("button", { name: "Other foods" }).tap();
+  await dialog.getByRole("button", { name: "All foods" }).tap();
   await dialog.getByRole("button", { name: "Type my own" }).tap();
   await check("own");
   await close();

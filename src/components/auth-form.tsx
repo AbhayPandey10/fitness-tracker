@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Message } from "./collapse";
 import { saveTimeZone } from "@/features/settings/actions";
 import { authClient } from "@/lib/auth-client";
 import { MAX_PASSWORD, MIN_PASSWORD } from "@/lib/password";
@@ -56,7 +57,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         {creating && <Field label="Name" name="name" autoComplete="given-name" required maxLength={60} />}
         <Field label="Email" name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required maxLength={254} />
         <Field label="Password" name="password" type="password" autoComplete={creating ? "new-password" : "current-password"} required minLength={creating ? MIN_PASSWORD : undefined} maxLength={MAX_PASSWORD} hint={creating ? `At least ${MIN_PASSWORD} characters` : undefined} />
-        <p role="alert" className="text-danger empty:hidden">{error}</p>
+        <Message role="alert" className="text-danger">{error}</Message>
         <SubmitButton busy={busy}>{busy ? "One moment" : creating ? "Create account" : "Sign in"}</SubmitButton>
       </form>
       <p className="mt-5 text-center text-mute">

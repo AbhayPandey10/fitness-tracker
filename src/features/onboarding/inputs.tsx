@@ -25,7 +25,7 @@ export function Rows({ name, options, value }: { name: string; options: Option[]
             <span className="block font-medium group-has-checked:font-semibold">{option.label}</span>
             {option.hint && <span className="block text-note text-mute">{option.hint}</span>}
           </span>
-          <input type="radio" name={name} value={option.value} defaultChecked={value === option.value} className="size-6 shrink-0 appearance-none rounded-full border-[1.5px] border-(--field-edge) outline-none checked:border-[7px] checked:border-action" />
+          <input type="radio" name={name} value={option.value} defaultChecked={value === option.value} className="size-6 shrink-0 appearance-none rounded-full border-[1.5px] transition-[border-width,border-color] duration-(--quick) border-(--field-edge) outline-none checked:border-[7px] checked:border-action" />
         </label>
       ))}
     </div>

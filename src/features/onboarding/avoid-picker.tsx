@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import { Collapse } from "@/components/collapse";
 import { Icon } from "@/components/icons";
 
 type Item = { id: string; name: string; aliases: string[] };
@@ -18,7 +19,7 @@ export function AvoidPicker({ library, initial }: { library: Item[]; initial: st
       {chosen.length > 0 && (
         <ul className="mb-3 flex flex-wrap gap-2">
           {chosen.map((item) => (
-            <li key={item}>
+            <li key={item} className={initial.includes(item) ? "" : "arrive"}>
               <button type="button" onClick={() => setChosen(chosen.filter((other) => other !== item))} className="press inline-flex min-h-12 items-center gap-2 rounded-3xl bg-action pl-4.5 pr-3 font-medium text-on-action">
                 <span className="sr-only">Remove </span>{nameOf(item)}<Icon name="close" className="size-4" />
               </button>
@@ -29,15 +30,15 @@ export function AvoidPicker({ library, initial }: { library: Item[]; initial: st
       <label htmlFor={id} className="sr-only">Search exercises to avoid</label>
       <input id={id} type="search" enterKeyHint="search" className="field" placeholder="Search exercises" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => event.key === "Enter" && event.preventDefault()} />
       <div aria-live="polite">
-        {found.length > 0 && (
-          <ul className="card mt-2 overflow-hidden">
+        <Collapse open={found.length > 0}>{found.length > 0 && (
+          <div className="pt-2"><ul className="card overflow-hidden">
             {found.map((item) => (
               <li key={item.id} className="border-b border-hair last:border-0">
                 <button type="button" onClick={() => { setChosen([...chosen, item.id]); setQuery(""); }} className="flex min-h-13 w-full items-center px-5 text-left font-medium">{item.name}</button>
               </li>
             ))}
-          </ul>
-        )}
+          </ul></div>
+        )}</Collapse>
         {words.length > 0 && found.length === 0 && <p className="mt-3 text-note text-mute">No exercise with that name.</p>}
       </div>
     </div>

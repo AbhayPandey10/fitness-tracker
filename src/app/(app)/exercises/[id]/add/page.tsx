@@ -46,7 +46,7 @@ export default async function AddPage({ params, searchParams }: PageProps<"/exer
   const nameOf = (id: string) => library.find((item) => item.id === id)?.name ?? "An archived exercise";
   const link = (key: string, instead?: string) => ({ pathname: `/exercises/${exercise.id}/add`, query: { day: key, ...(instead && { instead }) } }) as const;
   const row = "press relative flex min-h-14 items-center justify-between gap-4 py-3 aria-[current]:font-semibold";
-  const tick = (on: boolean) => <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-action text-on-action" : "border-[1.5px] border-(--field-edge)"}`}>{on && <Icon name="check" className="size-4" />}</span>;
+  const tick = (on: boolean) => <span aria-hidden="true" className={`shift grid size-6 shrink-0 place-items-center rounded-full ${on ? "bg-action text-on-action" : "border-[1.5px] border-(--field-edge)"}`}>{on && <Icon name="check" className="size-4" />}</span>;
   return (
     <>
       <header className="pt-3">

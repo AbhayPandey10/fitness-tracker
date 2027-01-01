@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Message, Swap } from "@/components/collapse";
 import type { Mode } from "@/features/plan/adjust";
 import { applyChanges, discardChanges } from "./actions";
 
@@ -19,11 +20,11 @@ export function ChangeButtons({ main, others, waiting }: { main: Choice; others:
       <button type="button" disabled={busy} aria-busy={busy} className="pill press aria-busy:opacity-60" onClick={() => run(() => applyChanges(main))}>{LABELS[main]}</button>
       {others.map((choice) => (
         <button key={choice} type="button" disabled={busy} className="press min-h-12 font-semibold" onClick={() => (choice === "restart" && !sure ? setSure(true) : run(() => applyChanges(choice)))}>
-          {choice === "restart" ? (sure ? "Tap again to go back to week 1" : "Start a new plan from week 1") : `${LABELS[choice]} instead`}
+          <Swap id={`${sure}`}>{choice === "restart" ? (sure ? "Tap again to go back to week 1" : "Start a new plan from week 1") : `${LABELS[choice]} instead`}</Swap>
         </button>
       ))}
       {waiting && <button type="button" disabled={busy} className="press min-h-12 font-semibold text-mute" onClick={() => run(discardChanges)}>Keep my old answers</button>}
-      <p role="alert" className="text-center text-danger">{note}</p>
+      <Message role="alert" className="text-center text-danger">{note}</Message>
     </div>
   );
 }

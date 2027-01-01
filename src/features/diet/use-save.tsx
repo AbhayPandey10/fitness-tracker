@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { Collapse } from "@/components/collapse";
 import type { RemovedLog, Reply } from "./view";
 
 export const LOST = "Not saved. Check your connection, then try again.";
@@ -13,7 +14,8 @@ export function useSave() {
       setError(null);
       try {
         const reply = await work();
-        if (reply.ok) done?.(reply.id, reply.removed);
+        // In one step with the new day that comes back, so nothing is shown half changed.
+        if (reply.ok) start(() => done?.(reply.id, reply.removed));
         else setError(reply.message);
       } catch {
         setError(LOST);
@@ -22,4 +24,4 @@ export function useSave() {
   return { busy, error, save, clear: () => setError(null) };
 }
 
-export const Problem = ({ children }: { children: string | null }) => (children ? <p role="alert" className="mt-3 text-note text-danger">{children}</p> : null);
+export const Problem = ({ children }: { children: string | null }) => <Collapse open={!!children}>{children && <p role="alert" className="pt-3 text-note text-danger">{children}</p>}</Collapse>;

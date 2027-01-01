@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { listed, plainName, portionText } from "@/features/diet/format";
+import { listed, plainName, portionText, tidy } from "@/features/diet/format";
 import { parseFoods } from "@/features/diet/parse";
 
 const foods = parseFoods(readFileSync("prisma/data/foods.txt", "utf8"));
@@ -33,4 +33,8 @@ describe("portions in words", () => {
 it("lists meals the way people say them", () => {
   expect(listed(["Breakfast"])).toBe("Breakfast");
   expect(listed(["Breakfast", "lunch", "snack"])).toBe("Breakfast, lunch and snack");
+});
+
+it("keeps a decimal only for small amounts", () => {
+  expect([0, 0.35, 8.7, 9.96, 31.4].map(tidy)).toEqual(["0", "0.4", "8.7", "10", "31"]);
 });

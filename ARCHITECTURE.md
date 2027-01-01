@@ -63,7 +63,7 @@ In `src/features/diet`. The engine files are pure; `server.ts`, `queries.ts` and
 5. **Review** (`review.ts`): after 14 days with at least four weigh-ins, a trend that differs from the plan suggests a change of up to 150 kcal, and never raises energy more than 25% above what the person uses or their planned energy, whichever is larger. Beyond that it suggests a doctor. Nothing changes until the person says yes. Saying no copies the same row to today, which starts another two weeks. Messages use the person's own units.
 
 - **Allergies use `allergens`, diets use `origins`.** Allergens include what shop versions often contain, so bread lists milk. Origins say what the usual version is made from. A food with energy but no origin is never suggested.
-- `logMeal` checks the filter again on the server. Foods and quick entries can always be logged, because an honest log is safer than a missing one; the search says when something conflicts.
+- `logMeal` checks the filter again on the server. Foods and quick entries can always be logged, because an honest log is safer than a missing one; the search says when something conflicts. The list of common foods (`common.ts`) is for browsing, so it leaves out everything that conflicts or is disliked, "You often have" included. Foods a person typed in aren't in it, because nobody has checked what they contain.
 - Two identical logs within ten seconds count as one, so a double tap is harmless.
 - `snack` is always the afternoon, `snack-2` the morning and `snack-3` the evening, so old logs keep their meaning when someone changes how many meals they eat.
 
@@ -123,5 +123,6 @@ Each live exercise adds two stills of about 42 KB together. A strip is about 112
 - **Better Auth instead of Auth.js**: Auth.js is now looked after by the Better Auth team, and password sign-in, account deletion and database rate limits are built in.
 - **Prisma 7 and TypeScript 6** are pinned because Better Auth and the Next.js lint rules do not support the next major versions yet.
 - **Native `<dialog>`, radio buttons and selects** instead of a component library: less to download, and phones handle them well.
+- **Page changes use a faded copy of the old page** (`components/page-change.tsx`) instead of React's `ViewTransition`, which crashed WebKit in our tests. Only the theme switch uses the browser's own view transition. Every `template.tsx` exists for this.
 - **Rate limits are stored in the database**, so they survive restarts. They rely on the visitor's address, so a host must set `x-forwarded-for` itself and not trust the visitor's own value.
 - `APP_HOSTS` lists the addresses allowed to serve the app. Session cookies are marked secure when `APP_PROTOCOL` is `https`.

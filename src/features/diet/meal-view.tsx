@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Icon } from "@/components/icons";
 import { Facts } from "./facts";
 import { addToShopping, logMeal, markMeal } from "./actions";
 import { gramsText, piecesText, plainName, scaled, whole } from "./format";
 import { Portion } from "./portion-picker";
+import { Star } from "./star";
 import type { Allergen, Nutrients } from "./types";
 import { Problem, useSave } from "./use-save";
 import type { MealView } from "./view";
@@ -46,7 +46,7 @@ export function MealDetail({ view: { meal, mark, refused }, allergies, one, star
         </ul>
         {allergies.length > 0 && <p className="mt-2 text-note text-mute">{allergies.includes("gluten") && "Buy rice, bajra, maize and buckwheat flour marked gluten-free. "}Always check the label: recipes vary by brand.</p>}
         {!refused && <button type="button" disabled={other.busy} onClick={() => other.save(() => addToShopping(meal.id, scale), () => setListed(scale))} className="pill-quiet press mt-3 w-full">Add to shopping list</button>}
-        <p role="status" className="text-note text-mute not-empty:mt-3">{listed !== null && <>Added. <Link href="/diet/shopping" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">See the list</Link></>}</p>
+        <p role="status" className="text-note text-mute not-empty:mt-3">{listed !== null && <span className="arrive block">Added. <Link href="/diet/shopping" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">See the list</Link></span>}</p>
         <Problem>{other.error}</Problem>
       </section>
 
@@ -63,7 +63,7 @@ export function MealDetail({ view: { meal, mark, refused }, allergies, one, star
           {([["Energy", all.kcal, "kcal"], ["Protein", all.protein, "g"], ["Carbs", all.carbs, "g"], ["Fat", all.fat, "g"], ["Fibre", all.fibre, "g"]] as const).map(([label, value, unit]) => <div key={label} className="contents"><dt className="text-mute">{label}</dt><dd className="text-right font-medium tabular-nums">{whole(value)} {unit}</dd></div>)}
         </dl>
         <p className="mt-4 text-note text-mute">Estimates, worked out from the ingredients as weighed before cooking. Brands and cooking change them a little.</p>
-        <button type="button" onClick={toggle} aria-pressed={favourite} className="pill-quiet press mt-5 gap-2 bg-card shadow-float"><Icon name={favourite ? "starred" : "star"} className="size-5" />Favourite</button>
+        <button type="button" onClick={toggle} aria-pressed={favourite} className="pill-quiet press mt-5 gap-2 bg-card shadow-float"><Star on={favourite} className="size-5" />Favourite</button>
       </section>
     </div>
   );

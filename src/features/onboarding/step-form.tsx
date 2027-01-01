@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { Collapse } from "@/components/collapse";
 import { SubmitButton } from "@/components/submit-button";
 import { saveStep } from "./actions";
 import type { Errors } from "./steps";
@@ -13,7 +14,7 @@ export function StepForm({ step, last, editing, children }: { step: string; last
 
   useEffect(() => {
     // Take the person to the first thing that needs fixing.
-    const first = ref.current?.querySelector<HTMLElement>("[data-error]");
+    const first = ref.current?.querySelector<HTMLElement>("[data-open] [data-error]");
     first?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     first?.closest("fieldset, [data-question]")?.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
   }, [errors]);
@@ -52,5 +53,5 @@ export function StepForm({ step, last, editing, children }: { step: string; last
 
 export function FieldError({ name }: { name: string }) {
   const message = useContext(ErrorContext)[name];
-  return message ? <p role="alert" data-error className="mt-2 text-note font-medium text-danger">{message}</p> : null;
+  return <Collapse open={!!message}>{message && <p role="alert" data-error className="pt-2 text-note font-medium text-danger">{message}</p>}</Collapse>;
 }

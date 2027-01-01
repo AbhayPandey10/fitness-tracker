@@ -1,17 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { still } from "@/components/collapse";
 import { Icon } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
 import type { Units } from "@/lib/units";
 import { isSkipped } from "./day-bar";
 import { DaySummary } from "./day-summary";
 import { moreOptions, removeLog, restoreLog } from "./actions";
-import { FoodSheet } from "./food-sheet";
-import { calm, mealAhead, whole } from "./format";
+import { FoodSheet, type FoodCache } from "./food-sheet";
+import { mealAhead, whole } from "./format";
 import { LoggedSheet } from "./logged-sheet";
 import { MealChips, MealRow } from "./meal-row";
 import { MealTime } from "./meal-time";
+import { useMorph } from "./morph";
 import { OutSheet } from "./out-sheet";
 import { ReviewCard } from "./review-card";
 import { Problem, useSave } from "./use-save";
@@ -42,6 +44,10 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
   const [said, setSaid] = useState(last ? "Saved." : "");
   const undo = useSave();
   const page = useRef<HTMLDivElement>(null);
+  const meals = useRef<HTMLOListElement>(null);
+  const morphPage = useMorph(page, data);
+  const morphMeals = useMorph(meals, data);
+  const [foods] = useState<FoodCache>(() => new Map());
 
   const isToday = day === today;
   const current = opened?.slot ?? mealAhead(data);
@@ -71,7 +77,7 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
     move.current = null;
     page.current?.querySelector<HTMLElement>(`[data-${wish.to}]`)?.focus({ preventScroll: true });
     // The numbers move, the meal is ticked and the next one is ready, all at the top.
-    window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+    window.scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
   });
 
   /** After any change to the day, the next meal is open again with its new suggestions. */
@@ -85,6 +91,7 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
     undo.clear();
   };
   const logged = (slot: string, id: string | undefined, name: string, skipped = false) => {
+    if (id) morphMeals(null, (now) => holds(now, id));
     settle();
     if (!id) return;
     setLast({ slot, id });
@@ -92,12 +99,14 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
     move.current = { to: "line", when: (now) => holds(now, id) };
   };
   const undoLast = (id: string, slot: string) => undo.save(() => removeLog(id), () => {
+    morphMeals(null, (now) => !holds(now, id));
     settle();
     setLast(null);
     setSaid(`${nameOf(slot)} undone.`);
     move.current = { to: "next", when: (now) => !holds(now, id) };
   });
   const taken = (slot: string, id: string, log: RemovedLog) => {
+    morphMeals(null, (now) => !holds(now, id));
     settle();
     if (last?.id === id) setLast(null);
     setRemoved({ slot, log });
@@ -112,9 +121,10 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
   /** A sheet reports closing a moment later, when another may already have taken its place. */
   const close = (kind: "food" | "out" | "logged") => setSheet((now) => (now?.kind === kind ? null : now));
 
-  const open = async (slot: string) => {
+  const open = async (slot: string, from: HTMLElement) => {
     setFailed(null);
     if (slot === data.nextSlotId) {
+      morphMeals(from);
       setPicked(null);
       return setOpened({ slot, options, asked: true });
     }
@@ -122,10 +132,13 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
     const reply = await moreOptions(day, slot, 0).catch(() => null);
     setOpening(null);
     setPicked(null);
-    if (reply?.ok) setOpened({ slot, options: reply.options, asked: true });
+    if (reply?.ok) {
+      morphMeals(from);
+      setOpened({ slot, options: reply.options, asked: true });
+    }
     else setFailed(slot);
   };
-  const tap = ({ slot, logs }: DaySlot) => (logs.length ? setSheet({ kind: "logged", slot: slot.id }) : void open(slot.id));
+  const tap = ({ slot, logs }: DaySlot, from: HTMLElement) => (logs.length ? setSheet({ kind: "logged", slot: slot.id }) : void open(slot.id, from));
 
   const recent = removed?.slot ?? (last && holds(data, last.id) ? last.slot : null);
   const at = current ? data.slots.findIndex(({ slot }) => slot.id === current) : data.slots.length;
@@ -137,23 +150,23 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
   const adding = data.slots.findLast(({ logs }) => logs.length)?.slot;
 
   return (
-    <div ref={page} className="grid gap-4 snug:gap-3 short:gap-2">
-      <DaySummary data={data} today={isToday} chosen={chosen} />
-      {isToday && data.review && <ReviewCard review={data.review} now={data.targets} onAnswer={(words) => { setSaid(words); move.current = { to: "next", when: (now) => !now.review }; }} />}
-      <ol className="grid gap-1" aria-label="Meals">
+    <div ref={page} className="[overflow-anchor:none] grid gap-4 snug:gap-3 short:gap-2">
+      <div data-part="summary" data-look="summary" className="relative"><DaySummary data={data} today={isToday} chosen={chosen} /></div>
+      {isToday && data.review && <div data-part="review" data-look="review" className="relative"><ReviewCard review={data.review} now={data.targets} onAnswer={(words) => { morphPage(null, (now) => !now.review); setSaid(words); move.current = { to: "next", when: (now) => !now.review }; }} /></div>}
+      <ol ref={meals} className="grid gap-1" aria-label="Meals">
         {chips.length > 0 && (
           // On a short screen the line just changed matters more, and these move below, so the next button stays in view.
-          <li className={recent ? "short:order-last" : ""}>
+          <li data-part="chips" data-look={chips.map(({ slot, logs }) => `${slot.id}${logs.length}`).join(" ")} className={`relative ${recent ? "short:order-last" : ""}`}>
             <MealChips items={chips} opening={opening} onTap={tap} />
             {chips.some(({ slot }) => slot.id === failed) && <Problem>{LOST_OPENING}</Problem>}
           </li>
         )}
         {data.slots.map((item) => {
-          const { slot } = item;
+          const { slot, logs } = item;
           if (chips.includes(item)) return null;
           if (slot.id === current) {
             return (
-              <li key={slot.id} className="my-1 first:mt-0 snug:mt-0">
+              <li key={slot.id} data-part={slot.id} data-look={`open ${eatenSoFar}`} className="relative py-1 first:pt-0 snug:pt-0">
                 {removed?.slot === slot.id && gone && (
                   <div data-line="" tabIndex={-1} className="mb-2 px-1.5 outline-none">
                     <div className="flex flex-wrap items-center justify-between gap-x-3"><p className="grow basis-40 text-note text-mute">{gone} removed.</p><button type="button" disabled={undo.busy} aria-busy={undo.busy} onClick={() => putBack(removed)} className="pill-quiet press min-h-11 bg-card px-4 text-note shadow-float aria-busy:opacity-60">Undo</button></div>
@@ -166,8 +179,8 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
           }
           const changed = slot.id === recent;
           return (
-            <li key={slot.id}>
-              <MealRow item={item} opening={opening === slot.id} removed={changed && gone ? gone : undefined} undo={changed ? undoing : undefined} problem={failed === slot.id ? LOST_OPENING : changed ? undo.error : null} onTap={() => tap(item)} />
+            <li key={slot.id} data-part={slot.id} data-look={`line ${logs.map(({ id, amount: size }) => `${id}${size}`).join(" ")} ${changed}`} className="relative">
+              <MealRow item={item} opening={opening === slot.id} removed={changed && gone ? gone : undefined} undo={changed ? undoing : undefined} problem={failed === slot.id ? LOST_OPENING : changed ? undo.error : null} onTap={(from) => tap(item, from)} />
             </li>
           );
         })}
@@ -187,7 +200,7 @@ export function DietDayView({ day, today, data, options, units, added }: Props) 
         <Row href="/diet/targets" title="Your targets" note="How the numbers are worked out" />
       </section>
 
-      <Sheet open={sheet?.kind === "food"} onClose={() => close("food")} title={entry ? `Add to ${entry.slot.name.toLowerCase()}` : ""}>{entry && <FoodSheet day={day} slot={entry.slot} onLogged={(id, name) => logged(entry.slot.id, id, name)} />}</Sheet>
+      <Sheet open={sheet?.kind === "food"} onClose={() => close("food")} title={entry ? `Add to ${entry.slot.name.toLowerCase()}` : ""}>{entry && <FoodSheet cache={foods} day={day} slot={entry.slot} onLogged={(id, name) => logged(entry.slot.id, id, name)} />}</Sheet>
       {/* A restaurant doesn't cook less because of a large breakfast, so this starts from the meal's normal share. */}
       <Sheet open={sheet?.kind === "out"} onClose={() => close("out")} title="I ate out">{entry && <OutSheet day={day} slot={entry.slot} planned={data.targets.kcal * entry.slot.share} onLogged={(id, name) => logged(entry.slot.id, id, name)} />}</Sheet>
       <Sheet open={sheet?.kind === "logged"} onClose={() => close("logged")} title={entry?.slot.name ?? ""}>{entry && <LoggedSheet day={day} entry={entry} onChanged={(name) => { settle(); setSaid(`${name} changed.`); }} onRemoved={(id, log) => taken(entry.slot.id, id, log)} onFood={() => setSheet({ kind: "food", slot: entry.slot.id })} />}</Sheet>

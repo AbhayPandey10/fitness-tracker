@@ -22,12 +22,12 @@ export function WeekChart({ plan, selected, grow = false }: Props) {
                     <li key={week.number} className="flex h-full grow basis-0 flex-col items-center justify-end">
                       <span className="sr-only">Week {week.number}: {week.sets} sets{week.recovery ? ", recovery week" : ""}</span>
                       {week.number === selected && <span aria-hidden="true" className="pb-1 text-sm font-semibold tabular-nums">{week.sets}</span>}
-                      <span aria-hidden="true" title={`Week ${week.number}: ${week.sets} sets`} className={`block w-full max-w-5 rounded-t ${on ? "bg-action" : "bg-(--bar-rest)"} ${grow ? "bar-grow" : ""}`} style={{ height: `${(week.sets / most) * 78}%`, animationDelay: `${week.number * 45}ms` }} />
+                      <span aria-hidden="true" title={`Week ${week.number}: ${week.sets} sets`} className={`shift block w-full max-w-5 rounded-t ${on ? "bg-action" : "bg-(--bar-rest)"} ${grow ? "bar-grow" : ""}`} style={{ height: `${(week.sets / most) * 78}%`, animationDelay: `${week.number * 45}ms` }} />
                     </li>
                   );
                 })}
               </ol>
-              <span className={`mt-2 block border-t border-hair pt-2 text-left ${current || selected === undefined ? "font-semibold" : "text-mute"}`}>
+              <span className={`shift mt-2 block border-t border-hair pt-2 text-left ${current || selected === undefined ? "font-semibold" : "text-mute"}`}>
                 {phase.name}
                 <span className="block text-note font-normal text-mute">{phase.firstWeek} to {phase.lastWeek}</span>
               </span>

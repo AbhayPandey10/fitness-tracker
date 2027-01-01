@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Swap } from "@/components/collapse";
 import { Icon } from "@/components/icons";
 import { toShown, unitName, type Units } from "@/lib/units";
 import { setsDone, setsPlanned } from "./session";
@@ -28,7 +29,7 @@ export function FinishView({ session, units, onBack, onSave, onDiscard }: { sess
 
   if (kept) {
     return (
-      <main className="mx-auto grid min-h-dvh max-w-md content-center px-6">
+      <main className="arrive mx-auto grid min-h-dvh max-w-md content-center px-6">
         <h1 className="text-heading">Saved on this phone</h1>
         <p className="mt-3 text-mute">There is no connection right now. Your workout will sync by itself the next time you open the app online.</p>
         <a href="/today" className="pill press mt-7">Done</a>
@@ -36,7 +37,7 @@ export function FinishView({ session, units, onBack, onSave, onDiscard }: { sess
     );
   }
   return (
-    <main className="mx-auto max-w-lg px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
+    <main className="arrive mx-auto max-w-lg px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
       <button type="button" onClick={onBack} aria-label="Back to the workout" className="press -ml-2 mt-3 grid size-11 place-items-center"><Icon name="back" /></button>
       <h1 className="mt-5 px-1.5 text-display font-semibold">{done === 0 ? "No sets yet" : done >= planned ? "All done" : `${done} of ${planned} sets`}</h1>
       <p className="mt-3 px-1.5 text-mute">{done === 0 ? "Log a set first, or leave without saving." : `${session.title}, ${minutes} ${minutes === 1 ? "minute" : "minutes"}.${done < planned ? " A shorter workout still counts." : ""}`}</p>
@@ -63,5 +64,5 @@ export function FinishView({ session, units, onBack, onSave, onDiscard }: { sess
 
 function Discard({ needsCheck, onDiscard }: { needsCheck: boolean; onDiscard: () => void }) {
   const [sure, setSure] = useState(false);
-  return <button type="button" className="press min-h-12 font-semibold text-danger" onClick={() => (needsCheck && !sure ? setSure(true) : onDiscard())}>{sure ? "Tap again to delete these sets" : "Leave without saving"}</button>;
+  return <button type="button" className="press min-h-12 font-semibold text-danger" onClick={() => (needsCheck && !sure ? setSure(true) : onDiscard())}><Swap id={`${sure}`}>{sure ? "Tap again to delete these sets" : "Leave without saving"}</Swap></button>;
 }

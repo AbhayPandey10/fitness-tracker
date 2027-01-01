@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Swap } from "@/components/collapse";
 import { AnatomyCredit } from "@/components/credit";
 import { Icon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
@@ -49,7 +50,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
           <div className="flex gap-2">{step(week - 1, "Previous week")}{step(week + 1, "Next week", "rotate-180")}</div>
         </div>
         <p className="mt-3 text-note text-mute">{plan.weeks[week - 1]!.recovery ? "Half the sets and easier effort, so your body can catch up. Don't skip it." : phase.aim}</p>
-        <div className="mt-1">{workouts.map((workout) => <WorkoutRow key={workout.key} workout={workout} today={today} status={logs.get(workout.key)?.status} />)}</div>
+        <Swap as="div" id={week} className="mt-1">{workouts.map((workout) => <WorkoutRow key={workout.key} workout={workout} today={today} status={logs.get(workout.key)?.status} />)}</Swap>
       </section>
       <section className="mt-8 px-1.5">
         <h2 className="text-title">Why this suits you</h2>

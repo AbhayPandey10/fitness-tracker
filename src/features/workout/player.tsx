@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Fade, Message, Swap } from "@/components/collapse";
 import { AnatomyCredit } from "@/components/credit";
 import { Icon } from "@/components/icons";
 import { Sheet } from "@/components/sheet";
@@ -20,7 +21,7 @@ import { addSet, editSet, finishSession, isDone, nextOpen, removeSet, setsDone, 
 import { SetsEditor } from "./sets-editor";
 import { all, get, newId, put, remove, type SessionRecord } from "./store";
 import { loadBundle, syncWorkouts } from "./sync";
-import type { Bundle, ExerciseCard, LoggedSet, Session, Swap } from "./types";
+import type { Bundle, ExerciseCard, LoggedSet, Session, Swap as Other } from "./types";
 
 type State = { phase: "loading" } | { phase: "missing"; signedOut: boolean } | { phase: "ready"; bundle: Bundle | null; record: SessionRecord };
 const EFFORT = [{ name: "Easy", left: 4 }, { name: "Hard", left: 2 }, { name: "Max", left: 0 }] as const;
@@ -74,7 +75,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
   const [record, setRecord] = useState(start);
   const [draft, setDraft] = useState<Pick<LoggedSet, "amount" | "loadKg"> | null>(null);
   const [sheet, setSheet] = useState<"list" | "how" | "swap" | "sets" | "rest">();
-  const [swap, setSwap] = useState<Swap>();
+  const [swap, setSwap] = useState<Other>();
   const [note, setNote] = useState("");
   const [timing, setTiming] = useState<number | null>(null);
   const [finishing, setFinishing] = useState(false);
@@ -169,7 +170,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
     await fetch(`/api/workouts/${record.id}`, { method: "DELETE" }).catch(() => {});
     leave();
   };
-  const applySwap = async (choice: Swap, always: boolean) => {
+  const applySwap = async (choice: Other, always: boolean) => {
     const from = exercise.exerciseId;
     const next = swapExercise(session, at, choice);
     setDraft(null);
@@ -212,13 +213,13 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
       <section className="player-panel mx-auto w-full max-w-lg shrink-0 rounded-t-[2.25rem] bg-card px-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-5 sm:rounded-[2.25rem] sideways:basis-1/2 sideways:overflow-y-auto sideways:rounded-none">
         <div className="flex items-start justify-between gap-3 px-2">
           <div>
-            <h1 className="text-[1.625rem] leading-[1.04] tracking-[-0.045em]">{exercise.name}</h1>
+            <h1 className="text-[1.625rem] leading-[1.04] tracking-[-0.045em]"><Swap id={exercise.exerciseId}>{exercise.name}</Swap></h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-note text-mute">{card && <DifficultyBadge tier={card.tier} />}{card && <span aria-hidden="true">·</span>}<span>{done ? `${exercise.sets.length} sets done` : `Set ${setNumber} of ${exercise.targetSets}`}</span></p>
           </div>
-          {rest && (
+          <Fade open={!!rest} className="shrink-0">{rest && (
             <button type="button" onClick={() => setSheet("rest")} aria-label={left ? `Rest, ${left} seconds left. Change` : "Rest is over"} style={{ "--left": left / Math.max(rest.seconds, 1) } as React.CSSProperties}
               className="timer press flex h-11 shrink-0 items-center rounded-[1.375rem] px-4 text-lg font-semibold tabular-nums tracking-[-0.03em]">{left ? clockText(left) : "Ready"}</button>
-          )}
+          )}</Fade>
         </div>
         <p role="status" className="sr-only">{rest && !left ? "Rest is over" : ""}</p>
 
@@ -234,7 +235,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
             step={(value, direction) => stepValue(value, direction, amountStep)} note={`${amountName}${exercise.perSide ? " each side" : ""}${lastSet ? `, last time ${lastSet.amount}` : ""}`} />
         </div>
 
-        <div className="my-2.5 flex min-h-11 items-center justify-between gap-2 px-2 text-note">
+        <Swap as="div" id={`${at}-${exercise.sets.length}`} className="my-2.5 flex min-h-11 items-center justify-between gap-2 px-2 text-note">
           {last ? (
             <>
               <button type="button" onClick={() => setSheet("sets")} className="press min-h-11 min-w-11 shrink-0 whitespace-nowrap text-left font-semibold tabular-nums underline decoration-hair underline-offset-4"><span className="sr-only">Change logged sets. Last: </span>{describe(last)}</button>
@@ -246,9 +247,9 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
               </div>
             </>
           ) : <p className="w-full text-balance text-center text-mute">Goal {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}. {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</p>}
-        </div>
-        <button type="button" onClick={press} className="pill press"><span className="truncate tabular-nums">{main}</span></button>
-        <p role="status" className="px-2 text-center text-note text-mute not-empty:pt-2.5">{note}</p>
+        </Swap>
+        <button type="button" onClick={press} className="pill press"><Swap id={timing !== null ? "timing" : main} className="truncate tabular-nums">{main}</Swap></button>
+        <Message className="px-2 pt-2.5 text-center text-note text-mute">{note}</Message>
       </section>
 
       <Sheet open={sheet === "list"} onClose={() => setSheet(undefined)} title={session.title}>
@@ -282,7 +283,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
       </Sheet>
 
       <Sheet open={sheet === "swap"} onClose={() => { setSheet(undefined); setSwap(undefined); }} title={swap ? swap.name : `Instead of ${exercise.name.toLowerCase()}`}>
-        {swap ? (
+        <Swap as="div" id={swap?.exerciseId ?? ""}>{swap ? (
           <div className="grid gap-3">
             <div className="flex items-center gap-4"><ExerciseThumb media={swap.media[0]} primary={swap.primary} /><div><DifficultyBadge tier={swap.tier} /><p className="mt-1.5 text-note text-mute">{swap.reason}.</p></div></div>
             <p>{swap.instructions}</p>
@@ -302,7 +303,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
             ))}
             <li className="pt-4"><Link href="/exercises/new" className="pill-quiet press w-full">Can&apos;t find it? Add it</Link></li>
           </ul>
-        )}
+        )}</Swap>
       </Sheet>
 
       <Sheet open={sheet === "sets"} onClose={() => setSheet(undefined)} title="Logged sets">

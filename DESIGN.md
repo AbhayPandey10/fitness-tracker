@@ -48,19 +48,55 @@ The day is one bar cut into its meals. Eaten meals are filled with `action`, the
 - Order of size: energy left, then the next meal's name, then its energy, protein and minutes. Carbs, fat and fibre stay quiet.
 - The next meal is the only raised meal, and its best match is already open, so logging takes one tap for the first option and two for any other. Everything before it, logged or not, is one line of small buttons. Only the line that just changed is shown whole, with Undo.
 - The button that logs the next meal is in view at 390 x 664 and 390 x 844, before and after a log. Up to 940 px high (`snug`) the day's summary is compact, and up to 700 px (`short`) more so. The layout tests check this.
-- For 700 ms after a save, taps on the next meal are ignored, because its button can appear under the same thumb.
+- For 700 ms after a save, taps on the next meal are ignored, because its button can appear under the same thumb. For the same reason Add in the food sheet ignores taps for the first 500 ms of a step.
 - After logging, the page returns to the top, where the numbers move, the meal is ticked with Undo beside it, and the next meal has new options. Undo stays until the next change; nothing times out.
 - Being over is stated plainly in `ink`, never in `danger`, with one kind sentence and no advice to eat less or move more.
 - After a change the focus goes to the line that changed or the next meal, and the result is announced. Errors sit beside the button that caused them and go when their cause does.
 - With text twice as large, facts, segments and drums stack instead of colliding.
 - Rough numbers say "about". Portions use `Portion`, in the same recess as the drums.
 - Names of foods are never cut off, because words such as "without egg" matter for safety.
+- "Show other options" opens the food sheet: search, kinds of food as chips, then everyday foods in groups. Each row has the name and usual serving, its energy and protein on the right, and carbs and fat on a quiet line. The search field is not focused, so the keyboard stays shut. Going back returns to the same place in the list.
+- "Other meal ideas" is the quiet control under the suggestions. It swaps them in place. A hidden meal leaves a line with Undo in its own place.
+- Nothing chosen inside a meal moves the page: opening the sheet, swapping ideas, hiding and undoing keep the scroll, and a meal that opens keeps the tapped row under the thumb. Only logging, undoing a log and removing one return to the top.
+
+### How food moves
+- `morph.ts` runs every change of size: heights go from where they are now to where they will be in 340 ms, the old words leave in the first 130 ms and the new ones come in after 70 ms, so two texts are never readable on top of each other. A second tap starts from the current height.
+- Parts are marked with `data-part` (which one) and `data-look` (what it shows). The leaving copy is `inert` and hidden from screen readers.
+- Numbers roll in the direction they changed. A tick draws itself. A bought item keeps its place for 700 ms, then moves to Bought.
+- Nothing waits for a movement to end, and nothing moves on first load. With reduced motion every change is immediate.
 
 ## Shape and space
 Cards 32 px radius, controls 20 px, pills fully round. 16 px screen margin, 24 px inside cards, 16 px between cards. Touch targets at least 44 px, main buttons 60 px. Main actions sit in the lower half of the screen.
 
 ## Motion
-`ease-settle`, 180 ms for presses and 320 ms for sheets. Motion explains a change and nothing moves by itself. Reduced motion is respected everywhere.
+Motion explains a change: where something came from, or where it went. It is calm and short. Nothing bounces, nothing arrives one after another, and nothing moves by itself.
+
+| Token | Length | For |
+| --- | --- | --- |
+| `--quick` | 180 ms | Presses, colours, small things that come and go |
+| `--move` | 280 ms | What opens, slides or is replaced |
+| `--sheet` | 340 ms | Sheets |
+| `--page-change` | 200 ms | Between pages, and from the loading blocks to the page |
+
+`ease-settle` is for arriving, `ease-move` for what stays in view, `ease-sheet` for sheets. Lengths used by scripts are in `collapse.tsx` and must match.
+
+| Piece | Use |
+| --- | --- |
+| `Collapse`, `Details` | Opens and closes by height. At most two at once |
+| `Message` | A result or an error that appears and leaves |
+| `Swap` | New words or a new list where the old ones were |
+| `Fade` | A small control that comes and goes |
+| `Sheet`, `Segmented`, `Drum` | Slide by themselves. A sheet can be dragged down by its top |
+| `PageChange` | The old page fades over the new one, a little to the left when going deeper and to the right when coming back |
+| `press`, `shift`, `arrive` | Classes for a press, a choice that changes colour, and something new |
+
+- Move `transform` and `opacity`. Change height only for one or two things at once. Never animate blur.
+- A tap always works at once. What is leaving can't be tapped, focused or read aloud, and it never delays what comes next.
+- What is there when the page loads does not move. Everything is complete before scripts run.
+- Never move, fade or scale a box with a live figure in it.
+- Every movement can be turned around in the middle, from where it is.
+- Going back with the phone's own gesture has the phone's movement, so the app adds none.
+- With reduced motion every change is immediate.
 
 ## Patterns
 - Floating bottom tab bar on phones, a rail on the left from 1024 px.

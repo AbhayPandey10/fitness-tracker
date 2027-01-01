@@ -38,6 +38,11 @@
   --tier-diamond: light-dark(#3f7fc0, #7fb6ec);
   --tier-master: light-dark(#6a55a8, #a593e0);
   --tier-legendary: light-dark(#2c7a4b, #6cc792);
+  /* Motion. `quick` for a press or a colour, `move` for something that slides or opens, `sheet` for a whole panel, `page` between pages. */
+  --quick: 180ms;
+  --move: 280ms;
+  --sheet: 340ms;
+  --page-change: 200ms;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; --torso: url(/figures/torso-dark.webp?v=4); }
@@ -80,7 +85,10 @@
   --radius-control: 1.25rem;
   --shadow-card: 0 1px 1px var(--shade-1), 0 6px 12px -4px var(--shade-1), 0 24px 40px -16px var(--shade-2);
   --shadow-float: 0 0 0 1px var(--shade-1), 0 14px 30px -8px var(--shade-2);
+  /* For arriving and presses, for what stays in view while it moves, and for a panel under the thumb. */
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-move: cubic-bezier(0.3, 0.1, 0.1, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -111,8 +119,19 @@
   box-shadow: inset 0 1px 0 var(--edge), var(--shadow-card);
 }
 @utility press {
-  transition: transform 180ms var(--ease-settle), opacity 180ms;
+  transition: transform var(--quick) var(--ease-settle), opacity var(--quick), color var(--quick), background-color var(--quick);
   &:active { transform: scale(0.97); }
+}
+/* A choice that changes colour. */
+@utility shift {
+  transition: color var(--quick), background-color var(--quick), border-color var(--quick), box-shadow var(--quick), opacity var(--quick);
+}
+/* Opens or closes a `collapse-y` by a CSS condition. */
+@utility unfold { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+@utility fold { grid-template-rows: 0fr; visibility: hidden; opacity: 0; }
+/* Something new where something else was. Never for what is there when the page loads. */
+@utility arrive {
+  animation: arrive var(--move) var(--ease-settle);
 }
 @utility pill {
   display: flex;
@@ -186,8 +205,40 @@
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
 }
 
-@keyframes sheet-up { from { transform: translateY(40%); opacity: 0; } }
-.sheet[open] { animation: sheet-up 320ms var(--ease-settle); }
+@keyframes arrive { from { opacity: 0; transform: translateY(0.375rem); } }
+
+/* `Collapse`: one grid row goes from nothing to the height of its content, which every browser can animate. */
+@layer components { .collapse-y { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); visibility: hidden; opacity: 0; transition: grid-template-rows var(--move) var(--ease-move), visibility var(--move), opacity var(--move) var(--ease-move); } }
+.collapse-y > div { min-height: 0; overflow: hidden; }
+.collapse-y[data-open] { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+/* At rest nothing is cut off, so shadows and focus rings show. */
+.collapse-y[data-open]:not([data-moving]) > div { overflow: visible; }
+@starting-style { .collapse-y[data-appear][data-open] { grid-template-rows: 0fr; opacity: 0; } }
+/* The arrow beside something that opens. It turns as soon as the closing starts. */
+.turn, .turn-over { transition: rotate var(--move) var(--ease-move); }
+details[open]:not([data-closing]) > summary .turn { rotate: 90deg; }
+details[open]:not([data-closing]) > summary .turn-over { rotate: 180deg; }
+.fade { opacity: 0; transform: scale(0.94); transition: opacity var(--quick), transform var(--quick) var(--ease-settle); }
+.fade[data-open] { opacity: 1; transform: none; }
+@starting-style { .fade[data-appear][data-open] { opacity: 0; transform: scale(0.94); } }
+
+/* Sheets. A closed dialog leaves the top layer at once, so these keep it in place above the page until it has slid away. */
+.sheet { position: fixed; inset: 0; z-index: 40; height: fit-content; overscroll-behavior: contain; transform: translateY(100%); transition: transform var(--sheet) var(--ease-sheet), opacity var(--sheet); }
+.sheet:is([data-shown], [data-leaving]):not([open]) { display: block; pointer-events: none; }
+.sheet[data-shown] { transform: none; }
+.sheet-scrim { position: fixed; inset: 0; z-index: 39; border: 0; background: rgb(0 0 0 / 0.45); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--sheet) var(--ease-sheet), visibility var(--sheet); }
+.sheet-scrim[data-shown] { opacity: 1; visibility: visible; }
+.sheet[data-dragged], .sheet-scrim[data-dragged] { transition: none; }
+@media (min-width: 640px) { .sheet:not([data-shown]) { transform: translateY(1.5rem); opacity: 0; } }
+
+/* The page being left, fading over the new one. It stays under the tab bar. */
+.page-copy { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; will-change: opacity; background: linear-gradient(var(--page-top), var(--page) 60rem) var(--page); }
+
+/* A change of theme fades the whole screen at once. */
+@keyframes old-theme { to { opacity: 0; } }
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: old-theme var(--move) ease-out forwards; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* The still that stands in for a live figure follows the theme. */
 .still-dark { display: none; }
@@ -231,3 +282,24 @@
 
 .chips { scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
+
+/* Diet motion. Heights are animated in src/features/diet/morph.ts. */
+@keyframes roll-up { from { transform: translateY(55%); opacity: 0; } }
+@keyframes roll-down { from { transform: translateY(-55%); opacity: 0; } }
+.roll-up { animation: roll-up 240ms var(--ease-settle); }
+.roll-down { animation: roll-down 240ms var(--ease-settle); }
+@keyframes step-on { from { transform: translateX(1.5rem); opacity: 0; } }
+@keyframes step-back { from { transform: translateX(-1.5rem); opacity: 0; } }
+.step-on { animation: step-on 300ms var(--ease-settle); }
+.step-back { animation: step-back 300ms var(--ease-settle); }
+@keyframes fade-in { from { opacity: 0; } }
+.fade-in { animation: fade-in 200ms; }
+@keyframes tick-draw { from { stroke-dashoffset: 20; } }
+.tick-draw path { stroke-dasharray: 20; animation: tick-draw 320ms 120ms ease-out backwards; }
+.tick path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 240ms ease-out; }
+:checked + .tick path { stroke-dashoffset: 0; }
+/* The line is drawn across every row of a long name. */
+.strike { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px no-repeat; transition: background-size 320ms var(--ease-settle), color 320ms; }
+.strike[data-on="true"] { background-size: 100% 1px; }
+.food-chip { background: var(--well); color: var(--mute); transition: background-color 200ms, color 200ms, transform 180ms var(--ease-settle); }
+.food-chip[aria-pressed="true"] { background: var(--action); color: var(--on-action); }

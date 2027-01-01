@@ -23,6 +23,8 @@ async function openMeal(page: Page, meal: string) {
   await expect(log).toBeVisible();
   return log;
 }
+/** A double tap on a food must not log it, so Add is ignored for the first half second of a step. */
+const settled = (page: Page) => page.waitForTimeout(600);
 async function start(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signUp(page);
@@ -76,17 +78,19 @@ test.describe("with a lost connection", () => {
     await start(page);
     const full = await amount(page);
     await openMeal(page, "Breakfast");
-    await page.getByRole("button", { name: "Log another food" }).tap();
+    await page.getByRole("button", { name: "Show other options" }).tap();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Search foods").fill("banana");
     await sheet.getByRole("button", { name: /^Banana/ }).first().tap();
     await sheet.getByRole("textbox", { name: "grams" }).fill("200");
+    await settled(page);
     await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
     await expect(logged(page, "Breakfast")).toContainText("200 g Banana");
 
     await logged(page, "Breakfast").tap();
     await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
     await sheet.getByRole("button", { name: "Type my own" }).tap();
+    await settled(page);
     await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
     await expect(sheet.getByText("Give it a name")).toBeVisible();
     await sheet.getByLabel("Name").fill("Corner shop bun");
@@ -135,7 +139,7 @@ test("a meal you never want again stays away, and a favourite is kept", async ({
   // Enough pages to go round the whole list for this meal more than once would take minutes, so ten sets are read.
   for (let set = 0; set < 10; set++) {
     const first = await options(page).first().innerText();
-    await page.getByRole("button", { name: "Show other options" }).tap();
+    await page.getByRole("button", { name: /^(Other meal ideas|Back to the best matches)$/ }).tap();
     await expect(options(page).first()).not.toHaveText(first, { useInnerText: true });
     seen.push(...(await names(page)));
   }
@@ -183,7 +187,7 @@ test("someone with an allergy is never offered it, and is told when they search 
   await expect(page.getByText("Start the day before")).toBeVisible();
   await page.goto("/diet");
   await openMeal(page, "Dinner");
-  await page.getByRole("button", { name: "Log another food" }).tap();
+  await page.getByRole("button", { name: "Show other options" }).tap();
   await page.getByLabel("Search foods").fill("paneer");
   await expect(refused.first()).toBeVisible();
 });
@@ -338,11 +342,15 @@ test("an app left open overnight moves on to the new day", async ({ page }) => {
 
 test("the focus follows what changed", async ({ page }) => {
   await start(page);
+  // At lunchtime lunch is open already, so another meal comes first.
+  await openMeal(page, "Breakfast");
   await openMeal(page, "Lunch");
   await expect(page.getByRole("heading", { level: 2, name: "Lunch" })).toBeFocused();
-  await page.getByRole("button", { name: "Log another food" }).tap();
+  await page.getByRole("button", { name: "Show other options" }).tap();
   const search = page.getByLabel("Search foods");
-  await expect(search).toBeFocused();
+  await expect(page.locator("[data-food]").first()).toBeVisible();
+  // The list is for reading first, so the keyboard stays shut.
+  await expect(search).not.toBeFocused();
   await search.fill("banana");
   await expect(page.getByText(/^\d+ foods? found$/)).toBeAttached();
   await page.getByRole("dialog").getByRole("button", { name: /^Banana/ }).first().tap();
@@ -350,9 +358,198 @@ test("the focus follows what changed", async ({ page }) => {
   await page.getByRole("button", { name: "Close", exact: true }).tap();
   await page.getByRole("button", { name: "Don't suggest again" }).tap();
   await expect(page.getByText(/won't be suggested again/)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Lunch" })).toBeFocused();
+  await expect(undo(page)).toBeFocused();
   await page.getByRole("button", { name: "Log lunch" }).tap();
   await undo(page).tap();
   await expect(undo(page)).toHaveCount(0);
   await expect(page.locator("h2[data-next]")).toBeFocused();
+});
+
+const scrolled = (page: Page) => page.evaluate(() => Math.round(scrollY));
+
+test("other options is a list of everyday foods that leaves the page where it was", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  const button = page.getByRole("button", { name: "Show other options" });
+  await button.scrollIntoViewIfNeeded();
+  const at = await scrolled(page);
+  expect(at).toBeGreaterThan(0);
+  await button.tap();
+  const sheet = page.getByRole("dialog");
+  const rows = sheet.locator("[data-food]");
+  await expect(rows.first()).toBeVisible();
+  expect(await scrolled(page)).toBe(at);
+  expect(await rows.count()).toBeGreaterThan(50);
+  // Every food says how much it is and what is in it.
+  for (const text of await rows.allInnerTexts()) expect(text.replace(/\s+/g, " ")).toMatch(/ [\d,]+ g [\d,]+ kcal [\d.]+ g protein [\d.]+ g carbs, [\d.]+ g fat$/);
+
+  // A food far down the list, then back to the same place.
+  const far = rows.nth(40);
+  await far.scrollIntoViewIfNeeded();
+  const words = (await far.innerText()).replace(/\s+/g, " ");
+  const [, grams, kcal] = words.match(/ ([\d,]+) g ([\d,]+) kcal/)!;
+  const list = await sheet.evaluate((element) => element.scrollTop);
+  expect(list).toBeGreaterThan(200);
+  await far.tap();
+  await expect(sheet.getByRole("textbox", { name: "grams" })).toHaveValue(grams!);
+  await expect(sheet.getByText(kcal!, { exact: true }).first()).toBeVisible();
+  await sheet.getByRole("button", { name: "All foods" }).tap();
+  await expect(far).toBeFocused();
+  expect(Math.abs((await sheet.evaluate((element) => element.scrollTop)) - list)).toBeLessThanOrEqual(1);
+
+  await sheet.getByRole("button", { name: "Fruit", exact: true }).tap();
+  await expect(sheet.getByRole("heading", { level: 3 })).toHaveText(["Fruit"]);
+  await sheet.getByRole("button", { name: /^Banana/ }).tap();
+  await settled(page);
+  await sheet.getByRole("button", { name: "Add to breakfast" }).tap();
+  await expect(logged(page, "Breakfast")).toContainText("Banana");
+});
+
+test("new ideas and a hidden meal change in place", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  const swap = page.getByRole("button", { name: "Other meal ideas" });
+  await swap.scrollIntoViewIfNeeded();
+  const first = (await names(page))[0]!;
+  let at = await scrolled(page);
+  await swap.tap();
+  await expect(options(page).first()).not.toContainText(first);
+  // The page can only move if the new ideas made it too short to stay.
+  const most = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  expect(Math.abs((await scrolled(page)) - Math.min(at, most))).toBeLessThanOrEqual(1);
+
+  const hide = page.getByRole("button", { name: "Don't suggest again" });
+  await hide.scrollIntoViewIfNeeded();
+  at = await scrolled(page);
+  await hide.tap();
+  await expect(undo(page)).toBeInViewport();
+  expect(Math.abs((await scrolled(page)) - at)).toBeLessThanOrEqual(1);
+  await undo(page).tap();
+  await expect(page.getByText(/won't be suggested again/)).toHaveCount(0);
+  expect(Math.abs((await scrolled(page)) - at)).toBeLessThanOrEqual(1);
+});
+
+test("opening a meal is one smooth move with the tapped row held still", async ({ page, browserName }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const row = options(page).nth(2);
+  await page.evaluate(() => scrollTo(0, 300));
+  const seen = await row.evaluate((button) => new Promise<{ heights: number[]; drift: number; lengths: number[] }>((done) => {
+    const part = button.closest<HTMLElement>("[data-part]")!;
+    const start = part.getBoundingClientRect().top;
+    const heights = [part.offsetHeight];
+    let drift = 0;
+    const began = performance.now();
+    (button as HTMLElement).click();
+    // Read at once, because a busy WebKit may not paint a single frame before the move is over.
+    let lengths: number[] = [];
+    queueMicrotask(() => { lengths = part.getAnimations({ subtree: true }).map((move) => Number(move.effect?.getTiming().duration)); });
+    const look = () => {
+      // After the page's own work for this frame, which is what gets painted.
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => {
+        heights.push(part.offsetHeight);
+        drift = Math.max(drift, Math.abs(part.getBoundingClientRect().top - start));
+        if (performance.now() - began < 900) requestAnimationFrame(look);
+        else done({ heights, drift, lengths });
+      };
+      port2.postMessage(null);
+    };
+    requestAnimationFrame(look);
+  }));
+  const [from, to] = [seen.heights[0]!, seen.heights.at(-1)!];
+  expect(to).toBeGreaterThan(from + 100);
+  expect(seen.lengths.some((length) => length >= 250)).toBe(true);
+  if (browserName === "chromium") expect(seen.heights.filter((height) => height > from + 2 && height < to - 2).length).toBeGreaterThan(0);
+  expect(seen.heights.every((height, index) => index === 0 || height >= seen.heights[index - 1]! - 1)).toBe(true);
+  expect(seen.drift).toBeLessThan(3);
+  // Nothing of the closed meal is left behind for a screen reader or the keyboard.
+  await expect(page.getByRole("button", { name: "Log breakfast" })).toHaveCount(1);
+  await expect(page.locator("[data-ghost]")).toHaveCount(0);
+});
+
+test("search results are still there after looking at one of them", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  // Short enough for the results to scroll.
+  await page.setViewportSize({ width: 390, height: 520 });
+  await page.getByRole("button", { name: "Show other options" }).tap();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Search foods").fill("dal");
+  await expect(sheet.getByText(/^\d+ foods found$/)).toBeAttached();
+  const rows = sheet.locator("[data-food]");
+  const before = await rows.allInnerTexts();
+  expect(before.length).toBeGreaterThan(6);
+  const row = rows.nth(6);
+  await row.scrollIntoViewIfNeeded();
+  const at = await sheet.evaluate((element) => element.scrollTop);
+  expect(at).toBeGreaterThan(0);
+  await row.tap();
+  await expect(sheet.getByRole("textbox", { name: "grams" })).toBeVisible();
+  await sheet.getByRole("button", { name: "All foods" }).tap();
+  await expect(row).toBeFocused();
+  expect(await rows.allInnerTexts()).toEqual(before);
+  expect(Math.abs((await sheet.evaluate((element) => element.scrollTop)) - at)).toBeLessThanOrEqual(1);
+
+  const own = sheet.getByRole("button", { name: "Type my own" });
+  await own.tap();
+  await expect(sheet.getByLabel("Name")).toHaveValue("dal");
+  await sheet.getByRole("button", { name: "All foods" }).tap();
+  await expect(own).toBeFocused();
+});
+
+test("hiding two meals in a row opens the next one each time, and Undo brings back the last", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  const [first, second, third] = await names(page);
+  const hide = page.getByRole("button", { name: "Don't suggest again" });
+  await hide.tap();
+  await expect(page.getByText(`${first} won't be suggested again.`)).toBeVisible();
+  await expect(options(page).first()).toHaveAttribute("aria-expanded", "true");
+  expect((await names(page))[0]).toBe(second);
+  await hide.tap();
+  await expect(page.getByText(`${second} won't be suggested again.`)).toBeVisible();
+  await expect(undo(page)).toHaveCount(1);
+  await expect(undo(page)).toBeFocused();
+  // The note stands where the meal was, and the one after it is open.
+  await expect(page.locator("main ul > [data-part='0']").filter({ has: undo(page) })).toHaveCount(1);
+  expect((await names(page))[0]).toBe(third);
+  await expect(options(page).first()).toHaveAttribute("aria-expanded", "true");
+
+  await undo(page).tap();
+  await expect(page.getByText(/won't be suggested again/)).toHaveCount(0);
+  expect((await names(page)).slice(0, 2)).toEqual([second, third]);
+  await expect(options(page).first()).toHaveAttribute("aria-expanded", "true");
+});
+
+test("two quick taps on a food don't log it", async ({ page }) => {
+  await start(page);
+  await openMeal(page, "Breakfast");
+  await page.getByRole("button", { name: "Show other options" }).tap();
+  const sheet = page.getByRole("dialog");
+  const row = sheet.locator("[data-food]").nth(20);
+  await row.tap();
+  const add = sheet.getByRole("button", { name: "Add to breakfast" });
+  await expect(add).toBeVisible();
+  const box = (await add.boundingBox())!;
+  const thumb = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await sheet.getByRole("button", { name: "All foods" }).tap();
+  // The same food again, scrolled to where its Add button is going to be.
+  await row.evaluate((element, y) => {
+    const { top, height } = element.getBoundingClientRect();
+    element.closest("dialog")!.scrollTop += top + height / 2 - y;
+  }, thumb[1]);
+  const under = () => page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("button")?.textContent, thumb);
+  expect(await under()).toBe(await row.textContent());
+  await page.touchscreen.tap(...thumb);
+  await page.waitForTimeout(250);
+  await page.touchscreen.tap(...thumb);
+  expect(await under()).toBe("Add to breakfast");
+  // Long enough for a wrong save to show.
+  await page.waitForTimeout(1200);
+  await expect(add).toBeVisible();
+  await expect(logged(page, "Breakfast")).toHaveCount(0);
+  await add.tap();
+  await expect(logged(page, "Breakfast")).toBeVisible();
 });

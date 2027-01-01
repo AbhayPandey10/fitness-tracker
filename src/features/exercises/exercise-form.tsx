@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Collapse } from "@/components/collapse";
+import { Details } from "@/components/details";
 import { SubmitButton } from "@/components/submit-button";
 import { Chips, NumberInput, optionsOf, Question } from "@/features/onboarding/inputs";
 import { ErrorContext, FieldError } from "@/features/onboarding/step-form";
@@ -31,7 +33,7 @@ export function ExerciseForm({ id = null, start: first, library }: { id?: string
   const alike = twin ? [twin] : similarExercises(name, library);
 
   useEffect(() => {
-    const problem = ref.current?.querySelector<HTMLElement>("[data-error]");
+    const problem = ref.current?.querySelector<HTMLElement>("[data-open] [data-error]");
     problem?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     problem?.closest("fieldset, [data-question]")?.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
   }, [errors]);
@@ -63,12 +65,12 @@ export function ExerciseForm({ id = null, start: first, library }: { id?: string
         <div data-question>
           <label className="block"><span className="text-title font-semibold tracking-[-0.03em]">Name</span><input name="name" className="field mt-3" maxLength={60} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} placeholder="Cable lateral raise" /></label>
           <div aria-live="polite">
-            {alike.length > 0 && (
-              <div className="mt-3 border-l-2 border-ink pl-4">
+            <Collapse open={alike.length > 0}>{alike.length > 0 && (
+              <div className="pt-3"><div className="border-l-2 border-ink pl-4">
                 <p className="text-note">{twin ? "This one is already in the library:" : "Is it one of these?"}</p>
                 <ul>{alike.map((item) => <li key={item.id}><Link href={`/exercises/${item.id}`} className="press inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{item.name}</Link></li>)}</ul>
-              </div>
-            )}
+              </div></div>
+            )}</Collapse>
           </div>
           <FieldError name="name" />
         </div>
@@ -153,10 +155,9 @@ function Fold({ title, name, count, open = false, children }: { title: string; n
   return (
     <fieldset>
       <legend className="sr-only">{title}</legend>
-      <details className="group" open={first}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold [&::-webkit-details-marker]:hidden"><span>{title}{count > 0 && <span className="font-normal text-mute">, {count} chosen</span>}</span><span aria-hidden="true" className="size-6 bg-(image:--chevron) bg-contain group-open:rotate-180" /></summary>
+      <Details open={first} summaryClass="min-h-11 justify-between gap-2 font-semibold" summary={<><span>{title}{count > 0 && <span className="font-normal text-mute">, {count} chosen</span>}</span><span aria-hidden="true" className="turn-over size-6 bg-(image:--chevron) bg-contain" /></>}>
         <div className="pt-2">{children}</div>
-      </details>
+      </Details>
       <FieldError name={name} />
     </fieldset>
   );

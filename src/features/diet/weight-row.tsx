@@ -41,7 +41,7 @@ export function WeightRow({ today, weight, units }: { today: string; weight: Die
       <Sheet open={open} onClose={() => setOpen(false)} title="Today's weight">
         <div ref={body}>
         {asking ? (
-          <div role="alert">
+          <div role="alert" className="step-on">
             <p className="text-pretty">That&apos;s {Math.abs(change)} {unitName(units)} {change > 0 ? "more" : "less"} than last time. Is {value}&nbsp;{unitName(units)} right?</p>
             <button type="button" autoFocus onClick={() => { clear(); setAsking(false); requestAnimationFrame(() => body.current?.querySelector("input")?.focus()); }} className="pill-quiet press mt-5 w-full">Change it</button>
             <button type="button" disabled={busy} aria-busy={busy} onClick={store} className="pill press mt-3 disabled:opacity-60">Yes, save it</button>

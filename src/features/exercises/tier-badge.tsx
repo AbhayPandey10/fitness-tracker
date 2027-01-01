@@ -3,7 +3,9 @@ import { tierIndex, tierName, type Tier } from "./difficulty";
 /** Each tier has its own cut, so the shape alone tells them apart. Facets are drawn from the outline to the centre. */
 const point = (count: number, radius: number, turn = 0) => (index: number) => {
   const angle = ((index / count) * 360 + turn - 90) * (Math.PI / 180);
-  return [12 + radius * Math.cos(angle), 12 + radius * Math.sin(angle)] as const;
+  // Rounded, because browsers and the server differ in the last digits.
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return [round(12 + radius * Math.cos(angle)), round(12 + radius * Math.sin(angle))] as const;
 };
 const ring = (count: number, radius: number, turn = 0) => Array.from({ length: count }, (_, index) => point(count, radius, turn)(index));
 const star = (count: number, outer: number, inner: number) => Array.from({ length: count * 2 }, (_, index) => point(count * 2, index % 2 ? inner : outer)(index));

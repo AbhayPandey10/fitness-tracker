@@ -7,8 +7,8 @@ export function mealAhead({ slots, nextSlotId }: Pick<DietDay, "slots" | "nextSl
   return index < 0 || slots.slice(index).some(({ logs }) => logs.length) ? null : nextSlotId;
 }
 
-/** Less motion was asked for. Only for the browser. */
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** One decimal below 10 g, where it matters, and whole numbers above. */
+export const tidy = (grams: number) => (grams < 9.95 ? `${Math.round(grams * 10) / 10}` : whole(grams));
 
 export const whole = (value: number) => Math.round(value).toLocaleString("en-GB");
 const PARTS: Record<string, string> = { "0.25": "¼", "0.5": "½", "0.75": "¾" };
