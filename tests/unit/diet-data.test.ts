@@ -60,6 +60,26 @@ describe("the food list", () => {
     for (const [query, id] of [["double toned", "milk-double-toned"], ["full cream", "milk-full-cream"], ["processed cheese", "processed-cheese"]] as const) expect(searchFoodList(foods, query)[0]?.id).toBe(id);
   });
 
+  it("lists ready food before ingredients when searching, and still finds the ingredients", () => {
+    const ids = (query: string) => searchFoodList(foods, query).slice(0, 20).map((food) => food.id);
+    const first: Record<string, string[]> = {
+      dal: ["dal-cooked"], rice: ["rice-cooked", "brown-rice-cooked"], roti: ["roti"], milk: ["milk-toned", "milk-whole", "milk-skimmed"], egg: ["egg-boiled"],
+      chicken: ["chicken-breast-cooked", "chicken-curry"], curd: ["curd", "curd-low-fat"], oats: ["porridge-cooked"],
+    };
+    for (const [query, wanted] of Object.entries(first)) expect(ids(query).slice(0, wanted.length), query).toEqual(wanted);
+    const ingredients: Record<string, string> = { dal: "toor-dal-dry", rice: "basmati-rice-dry", milk: "milk-powder", egg: "egg", chicken: "chicken-breast", oats: "oats-dry" };
+    for (const [query, id] of Object.entries(ingredients)) {
+      const found = ids(query);
+      expect(found.indexOf(id), query).toBeGreaterThan(found.indexOf(first[query]![0]!));
+    }
+    // "Dalchini" only starts with the word.
+    const dal = searchFoodList(foods, "dal").map((food) => food.id);
+    expect(dal.indexOf("cinnamon")).toBeGreaterThan(dal.indexOf("urad-dal-dry"));
+    // An exact name wins, and what conflicts still comes last.
+    expect([ids("butter")[0], ids("rice flour")[0], ids("dalchini")[0]]).toEqual(["butter", "rice-flour", "cinnamon"]);
+    expect(searchFoodList(foods, "dal", (food) => food.id === "dal-cooked").at(-1)!.id).toBe("dal-cooked");
+  });
+
   it("has energy that agrees with protein, carbs, fat and fibre", () => {
     const wrong = foods.filter(({ id, per100: { kcal, protein, carbs, fat, fibre } }) => {
       if (id in OTHER_ENERGY) return false;

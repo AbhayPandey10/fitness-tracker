@@ -3,6 +3,7 @@ import { cache } from "react";
 import { addDays, dayIn, type Day } from "@/lib/days";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { COMMON_IDS, commonGroups } from "./common";
 import { foodRefusal, refusal } from "./filter";
 import { DAYS_BACK, rankMeals } from "./rank";
 import { aimFor } from "./remaining";
@@ -11,7 +12,7 @@ import { asDate, asDay, currentTargets, loadMeals, loadPerson, loadRules, review
 import { nextSlot, slotsFor } from "./slots";
 import { addUp, rounded, takeAway } from "./sums";
 import type { Step } from "./targets";
-import type { FoodInfo, Logged, MealInfo, Nutrients, Option, Slot, Targets } from "./types";
+import type { FoodInfo, Logged, MealInfo, Nutrients, Option, Slot, SlotKind, Targets } from "./types";
 
 /** One thing logged. `amount` is portions when there is a `mealId`, otherwise grams, or null when unknown. */
 export type DayLog = {
@@ -43,6 +44,9 @@ export type MealView = { meal: MealInfo; mark: Mark | null; refused: string | nu
 export type ShoppingLine = { foodId: string; name: string; grams: number; unitName: string | null; unitGrams: number | null; bought: boolean; /** Why it no longer suits the person, such as a new allergy. */ conflict: string | null };
 /** A food to log by weight. `conflict` says why it doesn't suit the person. They may still log what they really ate. */
 export type FoundFood = Pick<FoodInfo, "id" | "name" | "per100" | "unitName" | "unitGrams"> & { conflict: string | null };
+/** A food to choose from a list, with a usual serving such as "2 rotis". `nutrients` are for that serving. */
+export type CommonFood = FoundFood & { serving: { grams: number; text: string }; nutrients: Nutrients };
+export type CommonGroup = { id: string; name: string; foods: CommonFood[] };
 
 // These are read once for each page, however many parts of it ask. Changes never use them: they read inside their own transaction.
 const zoneOf = cache(async (userId: string) => (await db().profile.findUnique({ where: { userId }, select: { timeZone: true } }))?.timeZone);
@@ -127,6 +131,23 @@ const readMarks = async (userId: string): Promise<Record<string, Mark>> => Objec
 export async function getMeal(userId: string, id: string): Promise<MealView | null> {
   const [[meal], rules, marks] = await Promise.all([loadMeals(db(), userId, id), rulesOf(userId), readMarks(userId)]);
   return meal && rules ? { meal, mark: marks[id] ?? null, refused: refusal(meal, { ...rules, dislikes: [] }) } : null;
+}
+
+/** How far back "You often have" looks. */
+const OFTEN_DAYS = 30;
+/** Everyday foods to choose from, starting with what this person often has. */
+export async function getCommonFoods(userId: string, kind: SlotKind): Promise<CommonGroup[]> {
+  const timeZone = await zoneOf(userId);
+  if (!timeZone) return [];
+  const [rules, rows] = await Promise.all([
+    rulesOf(userId),
+    db().mealLog.findMany({ where: { userId, status: "eaten", mealId: null, amount: { not: null }, day: { gte: asDate(addDays(dayIn(timeZone), -OFTEN_DAYS)) } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }], select: { name: true, amount: true } }),
+  ]);
+  if (!rules) return [];
+  const logs = rows.map(({ name, amount }) => ({ name, grams: amount! }));
+  // Only shared foods: nobody has checked what is in one that a person typed in.
+  const foods = await db().food.findMany({ where: { ownerId: null, archivedAt: null, OR: [{ id: { in: COMMON_IDS } }, { name: { in: [...new Set(logs.map((log) => log.name))] } }] } });
+  return commonGroups(foods.map(toFood), rules, logs, kind);
 }
 
 /** Things still to buy first, then by name. */

@@ -423,6 +423,21 @@ dosa-cooked | Plain dosa, cooked | 191 | 4.6 | 33.1 | 4.4 | 1.6 | plant | milk |
 idli-dosa-batter | Idli and dosa batter | 143 | 4.2 | 30.2 | 0.3 | 1.5 | plant | - | 1 | - | dosa batter, idli batter | est: idli rice and urad dal 4 to 1 (USDA) with water
 dal-cooked | Plain dal, cooked, light tempering | 91 | 4.6 | 12.4 | 2.8 | 2.4 | plant, dairy | milk, mustard, gluten | 1 | bowl=200 | dal tadka, dal fry | est: toor and moong dal with water and ghee (USDA)
 samosa | Potato samosa, fried | 300 | 5 | 33 | 16.5 | 3 | plant | gluten, mustard, milk, peanut | 1 | samosa=100 | - | est: white flour, potato, peas and oil (USDA)
+poha-cooked | Poha with potato and peanuts, cooked | 186 | 3.6 | 28.8 | 6.3 | 1.6 | plant | peanut, tree_nut, mustard, gluten | 1 | plate=200 | kanda poha, aval upma | est: poha, potato, onion, peanuts and oil (USDA), cooked to about 2 times their dry weight
+upma-cooked | Upma with vegetables, cooked | 118 | 3.4 | 18.3 | 3.4 | 1.7 | plant | gluten, mustard, tree_nut, peanut, milk | 1 | bowl=200 | uppumavu, rava upma | est: semolina, vegetables and oil (USDA) with cooking water
+porridge-cooked | Oat porridge with milk, no sugar | 94 | 4.1 | 13.7 | 2.5 | 1.6 | plant, dairy | gluten, milk | 1 | bowl=250 | oatmeal, cooked oats | est: 40 g oats in 150 ml toned milk and water (USDA)
+khichdi-cooked | Moong dal khichdi, cooked | 105 | 3.2 | 17.6 | 2.3 | 1 | plant, dairy | milk, mustard, gluten | 1 | bowl=250 | khichri | est: rice and moong dal with ghee (USDA) and cooking water
+sambar | Sambar with vegetables | 69 | 2.8 | 10.7 | 2.1 | 2.8 | plant | mustard, gluten, milk | 1 | bowl=200 | sambhar | est: toor dal, vegetables and oil (USDA) with cooking water
+chole-curry | Chole (chickpea curry) | 146 | 5.8 | 19.7 | 5.5 | 5.5 | plant | mustard, gluten, milk | 1 | bowl=200 | chana masala, chickpea masala | est: cooked chickpeas, onion, tomato and oil (USDA) with cooking water
+rajma-curry | Rajma (kidney bean curry) | 123 | 5.7 | 16.7 | 4.2 | 4.7 | plant | mustard, gluten, milk | 1 | bowl=200 | rajma masala | est: cooked kidney beans, onion, tomato and oil (USDA) with cooking water
+vegetable-curry | Mixed vegetable sabzi (potato, cauliflower, peas) | 95 | 2.2 | 10.9 | 5.2 | 2.7 | plant | mustard, gluten, milk | 1 | bowl=150 | sabji, vegetable curry, aloo gobi | est: vegetables with 10 g oil for 200 g cooked (USDA)
+paneer-curry | Paneer curry with cashews | 194 | 7.9 | 6.6 | 15.5 | 1.1 | plant, dairy | milk, tree_nut, mustard, gluten | 2 | bowl=200 | paneer butter masala, shahi paneer | est: paneer, onion, tomato, cream, cashews and oil (USDA)
+chicken-curry | Chicken curry with curd | 124 | 11 | 3.5 | 7.3 | 0.7 | plant, meat, dairy | milk, mustard, gluten, tree_nut | 2 | bowl=250 | chicken masala, murgh | est: chicken thigh, onion, tomato, curd and oil (USDA)
+omelette | Omelette with onion and tomato | 158 | 10.4 | 2.5 | 11.6 | 0.4 | plant, egg | egg, milk | 1 | omelette=125 | masala omelette, egg omelette | est: 2 eggs with onion, tomato and 5 g oil (USDA)
+fish-cooked | White fish, cooked | 105 | 22.8 | 0 | 0.9 | 0 | fish | fish | 2 | - | grilled fish, baked fish | fdc:171956
+salmon-cooked | Salmon, cooked | 206 | 22.1 | 0 | 12.4 | 0 | fish | fish | 3 | - | grilled salmon, baked salmon | fdc:175168
+medu-vada | Medu vada, fried | 241 | 9.7 | 23.3 | 12.8 | 4.3 | plant | gluten, mustard, peanut, sesame, milk | 1 | vada=45 | vadai, urad dal vada | est: urad dal (USDA) with about 12% oil taken up in frying
+pizza-cheese | Cheese pizza, vegetarian | 266 | 11.4 | 33.3 | 9.7 | 2.3 | plant, dairy | gluten, milk, soy, egg, sesame | 2 | slice=107 | margherita pizza | fdc:173292
 marie-biscuits | Marie biscuits | 440 | 7.5 | 76 | 12 | 2.2 | plant, dairy | gluten, milk, soy | 1 | biscuit=6 | tea biscuits, cookies | est: plain sweet biscuits, typical label values
 digestive-biscuits | Digestive biscuits | 480 | 7 | 67 | 20.5 | 4 | plant, dairy | gluten, milk, soy | 1 | biscuit=15 | cookies | est: graham crackers and wholewheat biscuits (USDA), typical label values
 rusk | Rusk, without egg | 407 | 13.5 | 72.3 | 7.2 | 2.5 | plant, dairy | gluten, milk, egg, soy | 1 | rusk=10 | toast biscuit | est: rusk toast (USDA), fibre from white bread as the record has none

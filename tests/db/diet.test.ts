@@ -298,6 +298,29 @@ describe("water, shopping and history", () => {
 });
 
 describe("one day", () => {
+  it("lists common foods with the person's own habits only, and nothing that conflicts", async () => {
+    const stranger = await newPerson();
+    signIn(stranger);
+    for (const grams of [100, 110, 120]) idOf(await actions.logFood("lunch", "banana", grams, today));
+    signIn(me);
+    const names = async (slot = "lunch") => (await actions.commonFoods(slot)).map((group) => group.name);
+    expect(await names()).not.toContain("You often have");
+    // Different weights, because the same one twice within seconds counts as a double tap.
+    for (const [index, food] of ["curd", "curd", "roti", "roti", "roti", "apple"].entries()) idOf(await actions.logFood("lunch", food, 100 + index, yesterday));
+    for (let times = 0; times < 2; times++) idOf(await actions.logFood("lunch", { name: "Made-up barfi", per100: { kcal: 400 } }, 50 + times, yesterday));
+    const [often, ...rest] = await actions.commonFoods("lunch");
+    expect([often!.id, often!.foods.map((food) => food.id)]).toEqual(["often", ["roti", "curd"]]);
+    expect(often!.foods[0]).toMatchObject({ conflict: null, serving: { grams: 80, text: "2 rotis" }, nutrients: { kcal: 196 } });
+    expect(rest.flatMap((group) => group.foods).map((food) => food.id)).not.toContain("roti");
+
+    await apply(me, NO_MILK);
+    const all = (await actions.commonFoods("lunch")).flatMap((group) => group.foods).map((food) => food.id);
+    expect(all).toContain("roti");
+    for (const gone of ["curd", "paneer", "chicken-curry"]) expect(all).not.toContain(gone);
+    expect((await names("snack-3"))[1]).toBe("Fruit");
+    expect(await actions.commonFoods("made-up")).toEqual([]);
+  });
+
   it("shows the energy that the options are built for, also after a very large breakfast", async () => {
     idOf(await actions.logQuick("breakfast", { name: "Made-up feast", kcal: 2000, protein: 60, carbs: 240, fat: 85, fibre: 20 }, today));
     const { slots, targets } = await dayOf(me);

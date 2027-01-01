@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { foodRefusal, refusal } from "./filter";
 import { exactNutrientsOf, ofGrams, times } from "./portion";
-import { getOptions, getReview, type DayLog, type FoundFood, type MealOption } from "./queries";
+import { getCommonFoods, getOptions, getReview, type CommonGroup, type DayLog, type FoundFood, type MealOption } from "./queries";
 import { searchFoodList } from "./search";
 import { asDate, currentTargets, keepTargets, loadFoods, loadMeals, loadPerson, loadRules, saveTargets } from "./server";
 import { SLOT_IDS, slotsFor } from "./slots";
@@ -110,6 +110,14 @@ export async function searchFoods(text: string): Promise<FoundFood[]> {
   const conflict = (food: Awaited<ReturnType<typeof loadFoods>>[number]) => (food.own ? null : foodRefusal(food, { ...rules, dislikes: [] }));
   return searchFoodList(await loadFoods(db(), user.id), query.data, (food) => conflict(food) !== null).slice(0, 20)
     .map((food) => ({ id: food.id, name: food.name, per100: food.per100, unitName: food.unitName, unitGrams: food.unitGrams, conflict: conflict(food) }));
+}
+
+/** Everyday foods to choose from at one meal time, in groups. Unlike the search, nothing here conflicts with the person's diet, allergies or dislikes. */
+export async function commonFoods(slot: string): Promise<CommonGroup[]> {
+  const user = await requireUser();
+  const wanted = slotId.safeParse(slot);
+  const kind = wanted.success && slotsFor(6).find(({ id: known }) => known === wanted.data)?.kind;
+  return kind ? getCommonFoods(user.id, kind) : [];
 }
 
 export async function logMeal(slot: string, mealId: string, scale: number, onDay: string): Promise<Reply> {
