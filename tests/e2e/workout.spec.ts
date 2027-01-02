@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { isLive, stillOf, type LiveId } from "@/features/exercises/figure/live";
-import { expect, onboard, signUp, test } from "./helpers";
+import { expect, firstWorkout, onboard, signUp, test } from "./helpers";
 
-const main = (page: Page) => page.locator("main .pill");
+const main = (page: Page) => page.locator("main section > .pill");
 
 /** Opens the first planned workout, whatever day the tests run on. */
 async function openFirst(page: Page) {
@@ -29,7 +29,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("do a whole workout, see it in history, and correct a set", async ({ page }) => {
-  await openFirst(page);
+  test.setTimeout(60_000);
+  // Which exercise comes first depends on the day, and this needs one with a weight.
+  const { path, bundle } = await firstWorkout(page);
+  const item = bundle.exercises.find(({ loadType, timed }) => loadType !== "bodyweight" && !timed)!;
+  await page.goto(path);
+  await page.getByRole("button", { name: /Exercise 1 of/ }).tap();
+  await page.locator("dialog[open]").getByRole("button", { name: new RegExp(item.name) }).tap();
   const reps = page.getByRole("textbox", { name: "reps" });
   await page.getByRole("button", { name: "More reps" }).tap();
   const wanted = await reps.inputValue();
@@ -53,7 +59,7 @@ test("do a whole workout, see it in history, and correct a set", async ({ page }
   await page.getByRole("link", { name: /Legs|Back|Chest|Shoulders/ }).first().tap();
   await expect(page.getByText("Completed.")).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Felt good");
-  await page.getByRole("button", { name: /^Edit/ }).first().tap();
+  await page.getByRole("button", { name: `Edit ${item.name}` }).tap();
   await page.getByLabel("Set 1 reps").fill("7");
   await page.getByRole("button", { name: "Save changes" }).tap();
   await expect(page.getByText("Workout updated.")).toBeVisible();
@@ -62,7 +68,7 @@ test("do a whole workout, see it in history, and correct a set", async ({ page }
   const saved = await (await page.request.get("/api/export")).json();
   expect(saved.workouts).toHaveLength(1);
   expect(saved.workouts[0]).toMatchObject({ status: "completed", notes: "Felt good" });
-  expect(saved.workouts[0].exercises[0].sets[0]).toMatchObject({ amount: 7, loadKg: 8.5, inReserve: 2 });
+  expect(saved.workouts[0].exercises.find((done: { exerciseId: string }) => done.exerciseId === item.exerciseId).sets[0]).toMatchObject({ amount: 7, loadKg: 8.5, inReserve: 2 });
 });
 
 test("a workout survives a reload and can be finished early", async ({ page }) => {
@@ -119,8 +125,7 @@ test("today's workout opens, logs and finishes without a connection, then syncs"
   await expect.poll(() => page.evaluate(async () => !!(await caches.match("/workout")) && (await indexedDB.databases()).length > 0)).toBe(true);
   await page.waitForLoadState("networkidle");
   // The swaps have to show their figures without a connection too.
-  const key = new URL((await page.getByRole("link", { name: /Start workout|Do it today/ }).getAttribute("href"))!, page.url()).searchParams.get("key");
-  const { exercises } = await (await page.request.get(`/api/workouts/plan/${key}`)).json();
+  const { bundle: { exercises } } = await firstWorkout(page);
   const swaps: string[] = exercises.flatMap((item: { swaps: { exerciseId: string }[] }) => item.swaps.map((swap) => swap.exerciseId)).filter(isLive);
   expect(swaps.length).toBeGreaterThan(0);
   for (const id of swaps) await expect.poll(() => page.evaluate(async (path) => !!(await caches.match(path)), stillOf(id as LiveId, false)), { message: id }).toBe(true);

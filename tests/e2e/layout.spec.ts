@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, onboard, signUp, test } from "./helpers";
+import { expect, firstWorkout, onboard, signUp, test, trainedBefore } from "./helpers";
 
 const open = ["/", "/sign-in", "/sign-up", "/offline"];
-const mine = ["/today", "/plan", "/settings"];
+const mine = ["/today", "/plan", "/settings", "/progress", "/progress/body", "/progress/photos", "/progress/records", "/progress/ranks"];
 const sizes = [
   { width: 320, height: 640 },
   { width: 390, height: 844 },
@@ -67,7 +67,7 @@ async function inspect(page: Page, name: string, where: string) {
 for (const scheme of ["light", "dark"] as const) {
   const calm = (page: Page) => page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   test(`every screen fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(150_000);
     await calm(page);
     const visit = async (paths: string[]) => {
       for (const path of paths) {
@@ -132,19 +132,22 @@ for (const scheme of ["light", "dark"] as const) {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`the workout player fits and is accessible in ${scheme}`, async ({ page, browserName }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(180_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await signUp(page);
     await onboard(page);
     const where = `${scheme}-${browserName}`;
-    await page.goto("/today");
-    await page.getByRole("link", { name: "See the exercises" }).tap();
-    await page.getByRole("link", { name: /Start workout|Do it today/ }).tap();
+    const { path, bundle } = await firstWorkout(page);
+    await page.goto(path);
     await inspect(page, "player_start", where);
+    // Which exercise comes first depends on the day, and this needs one with a weight.
+    const weighted = bundle.exercises.find(({ loadType }) => loadType !== "bodyweight")!;
+    await page.getByRole("button", { name: /^Exercise 1 of/ }).tap();
+    await page.locator("dialog[open]").getByRole("button", { name: new RegExp(weighted.name) }).tap();
     await page.getByRole("textbox", { name: "weight" }).fill("12.5");
-    await page.locator("main .pill").tap();
+    await page.getByRole("button", { name: /^Finish set/ }).tap();
     await inspect(page, "player_rest", where);
-    for (const [button, name] of [["Swap this exercise", "swap"], ["How to do it", "how"], [/^Change logged sets/, "sets"], [/^Rest, /, "timer"], [/^Exercise 1 of/, "list"]] as const) {
+    for (const [button, name] of [["Swap this exercise", "swap"], ["How to do it", "how"], [/^Change logged sets/, "sets"], [/^Rest, /, "timer"], [/^Exercise \d+ of/, "list"]] as const) {
       await page.getByRole("button", { name: button }).tap();
       await page.locator("dialog[open]").waitFor();
       await page.waitForTimeout(150);
@@ -159,6 +162,10 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("link", { name: "See what you did" }).tap();
     await expect(page.getByRole("button", { name: "Delete this workout" })).toBeVisible();
     await inspect(page, "log", where);
+    for (const path of ["/progress", "/progress/body", "/progress/records"]) {
+      await page.goto(path);
+      await inspect(page, `trained_${path.slice(1).replace("/", "_")}`, where);
+    }
   });
 }
 
@@ -241,11 +248,13 @@ test("the button that logs the next meal is in view, before and after a log", as
   }
 });
 
-test("food can be read with text twice as large", async ({ page }) => {
-  test.setTimeout(90_000);
+test("food, Today, Progress and ranks can be read with text twice as large", async ({ page }) => {
+  test.setTimeout(150_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await signUp(page);
   await onboard(page);
+  const { bundle } = await firstWorkout(page);
+  for (const days of [9, 6, 3]) await trainedBefore(page, bundle, days);
   // From the very start, as on a phone that is set up this way.
   await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => document.head.appendChild(document.createElement("style")).append("html { font-size: 200% }")));
   const check = async (name: string) => {
@@ -322,6 +331,24 @@ test("food can be read with text twice as large", async ({ page }) => {
   await page.locator("main .pill").first().tap();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   await check("logged");
+  await page.goto("/today");
+  await expect(page.getByRole("link", { name: /See workout|Start workout/ })).toBeVisible();
+  await check("today");
+  await page.goto("/progress");
+  await expect(page.getByRole("link", { name: "Your rank" })).toBeVisible();
+  await check("progress");
+  await page.goto("/progress/ranks");
+  await page.locator("summary").first().tap();
+  await check("ranks");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto((await firstWorkout(page)).path);
+  await page.getByRole("button", { name: /^(Finish set|Start)/ }).tap();
+  await page.getByRole("button", { name: /^Exercise \d+ of/ }).tap();
+  await page.getByRole("button", { name: "Finish early" }).tap();
+  await page.getByRole("button", { name: "Save workout" }).tap();
+  await page.getByRole("button", { name: "Done", exact: true }).tap();
+  await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
+  await check("today_done");
 });
 
 test("a long page can be scrolled clear of the tab bar", async ({ page }) => {

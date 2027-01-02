@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { test as base, expect, type Page } from "@playwright/test";
+import type { Bundle, Session } from "@/features/workout/types";
 
 /** Each test arrives from its own address, so the sign-in rate limit stays on without tests blocking each other. */
 export const test = base.extend({
@@ -88,4 +89,33 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+export const dayBefore = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(Date.now() - days * 86_400_000);
+
+/** The first planned workout, whatever day the tests run on. */
+export async function firstWorkout(page: Page) {
+  await page.goto("/today");
+  await page.getByRole("link", { name: "See the exercises" }).tap();
+  const path = (await page.getByRole("link", { name: /Start workout|Do it today/ }).getAttribute("href"))!;
+  const bundle = (await (await page.request.get(`/api/workouts/plan/${path.split("=").at(-1)}`)).json()) as Bundle;
+  return { path, bundle };
+}
+
+/** A weight the person has for it, because numbers for other equipment are changed to what is there. */
+export const usualLoad = (item: Bundle["exercises"][number]) => item.owned[0] ?? 10;
+
+/** Sends an earlier workout the way the phone does. Every exercise gets the lowest reps and a weight the person has. */
+export async function trainedBefore(page: Page, bundle: Bundle, days: number, { top = false, loadKg }: { /** Every set at the top of its range */ top?: boolean; /** An odd weight for some exercises */ loadKg?: (index: number) => number | undefined } = {}) {
+  const day = dayBefore(days), at = (minute: number) => new Date(Date.parse(`${day}T06:00:00Z`) + minute * 60_000).toISOString();
+  const session: Session = {
+    id: randomUUID(), plannedKey: null, day, title: bundle.title, location: bundle.location, status: "completed", notes: "", startedAt: at(0), finishedAt: at(40), editedAt: at(41),
+    exercises: bundle.exercises.map((item, index) => ({
+      exerciseId: item.exerciseId, name: item.name, loadType: item.loadType, timed: item.timed, perSide: item.perSide, targetSets: item.sets, low: item.low, high: item.high, restSec: item.restSec, inReserve: item.inReserve,
+      sets: Array.from({ length: item.sets }, (_, set) => ({ amount: top ? item.high : item.low, loadKg: item.loadType === "bodyweight" ? null : loadKg?.(index) ?? usualLoad(item), inReserve: 2, doneAt: at(index * 5 + set) })),
+    })),
+  };
+  const response = await page.request.put(`/api/workouts/${session.id}`, { data: session, headers: { "X-Owner": bundle.owner } });
+  expect(response.ok(), await response.text()).toBe(true);
+  return session;
 }
