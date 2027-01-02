@@ -1,10 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { readLimited, removeMedia, saveMedia } from "@/features/exercises/uploads";
+import { fromThisSite } from "@/lib/same-origin";
 import { getUser } from "@/lib/session";
 
 const reply = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request, { params }: RouteContext<"/api/exercises/[id]/media">) {
+  if (!fromThisSite(request)) return reply("Not allowed.", 403);
   const user = await getUser();
   if (!user) return reply("Sign in first.", 401);
   const bytes = await readLimited(request);
