@@ -71,6 +71,31 @@ export async function settle(id: string, editedAt: string) {
   });
 }
 
+/** Puts a merged workout in place of the copy that was sent, unless it was changed again meanwhile. */
+export async function replaceSession(id: string, editedAt: string, session: Session) {
+  const swap = (record?: SessionRecord) => (record?.session.editedAt === editedAt ? { ...record, session, dirty: true } : undefined);
+  const database = await open();
+  if (!database) {
+    const next = swap(memory.sessions.get(id));
+    if (next) memory.sessions.set(id, next);
+    return Boolean(next);
+  }
+  return new Promise<boolean>((resolve, reject) => {
+    const transaction = database.transaction("sessions", "readwrite");
+    const table = transaction.objectStore("sessions");
+    const request = table.get(id) as IDBRequest<SessionRecord | undefined>;
+    let done = false;
+    request.onsuccess = () => {
+      const next = swap(request.result);
+      if (!next) return;
+      done = true;
+      table.put(next);
+    };
+    transaction.oncomplete = () => resolve(done);
+    transaction.onabort = transaction.onerror = () => reject(transaction.error);
+  });
+}
+
 export async function clearPhone() {
   for (const table of Object.keys(KEYS) as Table[]) await run(table, "readwrite", (store) => store.clear(), () => memory[table].clear()).catch(() => {});
 }

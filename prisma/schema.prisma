@@ -37,6 +37,10 @@ model User {
   targets       DailyTarget[]
   water         WaterLog[]
   shopping      ShoppingItem[]
+  photos        ProgressPhoto[]
+  offerAnswers  OfferAnswer[]
+  pauses        TrainingPause[]
+  ranks         RankState?
 
   @@map("user")
 }
@@ -258,6 +262,8 @@ model Exercise {
   uploads      Upload[]
   planned      PlannedExercise[]
   logged       ExerciseLog[]
+  offeredFrom  OfferAnswer[]     @relation("OfferedFrom")
+  offeredTo    OfferAnswer[]     @relation("OfferedTo")
 
   @@index([ownerId])
   @@map("exercise")
@@ -395,10 +401,16 @@ model WorkoutLog {
   /// active, completed, partial or skipped
   status     String
   notes      String        @default("")
+  /// ill, sore, busy, away, rest or other, if the person gave one
+  skipReason String?
   startedAt  DateTime      @db.Timestamptz
   finishedAt DateTime?     @db.Timestamptz
   /// When the person last changed it. The newest change wins if two devices disagree.
   editedAt   DateTime      @db.Timestamptz
+  /// Version of the typing-mistake rules its sets were checked with. Null means not checked yet.
+  checkedBy  Int?
+  /// editedAt at that check. Older versions of the app change workouts without checking them, so a later editedAt means check again.
+  checkedEdit DateTime?    @db.Timestamptz
   exercises  ExerciseLog[]
 
   @@index([userId, day])
@@ -419,6 +431,8 @@ model ExerciseLog {
   timed      Boolean
   perSide    Boolean
   targetSets Int
+  /// Sets the plan asked for, when a swap split them over two exercises
+  plannedSets Int?
   low        Int
   high       Int
   restSec    Int
@@ -442,6 +456,12 @@ model SetLog {
   /// Clean reps the person felt they had left
   inReserve     Int?
   doneAt        DateTime    @db.Timestamptz
+  /// load or amount when that number looks mistyped. The set is left out of records, suggestions and ranks until it is confirmed or corrected.
+  doubt         String?
+  /// What was probably meant
+  guess         Float?
+  /// The person said the numbers are right
+  confirmed     Boolean     @default(false)
 
   @@unique([exerciseLogId, position])
   @@map("set_log")
@@ -607,4 +627,76 @@ model ShoppingItem {
 
   @@id([userId, foodId])
   @@map("shopping_item")
+}
+
+// Progress.
+
+/// "Not now" to moving from one exercise to another, so it isn't offered again for a while.
+model OfferAnswer {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromId     String
+  from       Exercise @relation("OfferedFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId       String
+  to         Exercise @relation("OfferedTo", fields: [toId], references: [id], onDelete: Cascade)
+  declinedAt DateTime @db.Timestamptz
+
+  @@id([userId, fromId, toId])
+  @@index([fromId])
+  @@index([toId])
+  @@map("offer_answer")
+}
+
+/// A private progress photo, for adults only. Redrawn on arrival, so it holds no place or camera details.
+model ProgressPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The person's own calendar day
+  day       DateTime @db.Date
+  /// front, side or back
+  view      String
+  type      String
+  width     Int
+  height    Int
+  bytes     Bytes
+  /// A small copy for lists
+  small     Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([userId, day])
+  @@map("progress_photo")
+}
+
+/// Time off for being ill, hurt or away. Neutral: it never ends a streak and is no break for ranks.
+model TrainingPause {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// ill, injury or travel
+  reason    String
+  startsOn  DateTime  @db.Date
+  /// The last day off. Null while open; the next finished workout then ends it.
+  endsOn    DateTime? @db.Date
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  @@index([userId, startsOn])
+  @@map("training_pause")
+}
+
+/// Someone's ranks as they were last worked out, only ever written by the server from their logs.
+model RankState {
+  userId     String    @id
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// RANKS_VERSION they were worked out with
+  version    Int
+  /// Fingerprint of everything they were worked out from. A different one means work them out again.
+  stamp      String
+  /// The day a newer version of the rules first applied to this person
+  rulesSince DateTime? @db.Date
+  /// Current and highest rank, reasons and every change, for each muscle group
+  result     Json
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  @@map("rank_state")
 }

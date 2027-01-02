@@ -39,13 +39,17 @@ export async function moveWorkout(key: string, day: string): Promise<Reply> {
   return reply;
 }
 
-export async function skipWorkout(key: string): Promise<Reply> {
+export type SkipReason = "ill" | "sore" | "busy" | "away" | "rest" | "other";
+const SKIP_REASONS: readonly string[] = ["ill", "sore", "busy", "away", "rest", "other"] satisfies SkipReason[];
+
+export async function skipWorkout(key: string, reason?: SkipReason): Promise<Reply> {
   const { id } = await requireUser();
+  const skipReason = reason && SKIP_REASONS.includes(reason) ? reason : null;
   const reply = await db().$transaction(async (tx): Promise<Reply> => {
     const workout = await tx.plannedWorkout.findFirst({ where: { key, version: { plan: { userId: id } } }, orderBy: { version: { number: "desc" } } });
     if (!workout || (await loggedKeys(tx, id)).has(key)) return gone;
     const now = new Date();
-    await tx.workoutLog.create({ data: { id: randomUUID(), userId: id, plannedKey: key, day: workout.day, title: workout.title, location: workout.location, status: "skipped", startedAt: now, finishedAt: now, editedAt: now } });
+    await tx.workoutLog.create({ data: { id: randomUUID(), userId: id, plannedKey: key, day: workout.day, title: workout.title, location: workout.location, status: "skipped", skipReason, startedAt: now, finishedAt: now, editedAt: now } });
     return { ok: true, note: "Skipped. Your plan carries on from the next workout." };
   }, LONG);
   revalidatePath("/", "layout");

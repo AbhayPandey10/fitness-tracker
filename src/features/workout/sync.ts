@@ -1,5 +1,10 @@
-import { all, get, put, settle } from "./store";
-import type { Bundle } from "./types";
+import { mergeSessions } from "./session";
+import { all, get, put, replaceSession, settle } from "./store";
+import type { Bundle, Session } from "./types";
+
+/** Tells an open player that its workout was merged with a newer copy, so its next set doesn't undo that. */
+export const MERGED = "workout-merged";
+export type Merged = { /** editedAt of the copy it replaces */ from: string; session: Session };
 
 export type SyncResult = { sent: number; left: number; reason: "" | "offline" | "signed-out" | "refused" };
 let running: Promise<SyncResult> | undefined;
@@ -16,15 +21,30 @@ export function syncWorkouts(): Promise<SyncResult> {
 async function send(): Promise<SyncResult> {
   const waiting = (await all("sessions")).filter((record) => record.dirty);
   const result: SyncResult = { sent: 0, left: waiting.length, reason: "" };
-  for (const { id, owner, session } of waiting) {
+  for (const { id, owner, session: first } of waiting) {
+    let session = first;
     let response: Response;
-    try {
+    let newer: Session | undefined;
+    const push = async () => {
       response = await fetch(`/api/workouts/${id}`, { method: "PUT", headers: { "Content-Type": "application/json", "X-Owner": owner }, body: JSON.stringify(session), signal: timeout(15_000) });
+      newer = response.ok ? ((await response.json()) as { session?: Session }).session : undefined;
+      return response;
+    };
+    try {
+      response = await push();
+      // The server has a newer copy, such as a correction made elsewhere. Both are kept together and sent again.
+      if (newer) {
+        const both = mergeSessions(newer, session);
+        if (!(await replaceSession(id, session.editedAt, both))) continue;
+        window.dispatchEvent(new CustomEvent<Merged>(MERGED, { detail: { from: session.editedAt, session: both } }));
+        session = both;
+        response = await push();
+      }
     } catch {
       return { ...result, reason: "offline" };
     }
     if (response.status === 401 || response.status === 409) return { ...result, reason: "signed-out" };
-    if (!response.ok) {
+    if (!response.ok || newer) {
       result.reason = "refused";
       continue;
     }

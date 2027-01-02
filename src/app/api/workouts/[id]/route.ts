@@ -1,5 +1,5 @@
 import { sessionSchema } from "@/features/workout/schema";
-import { saveSession } from "@/features/workout/server";
+import { getLog, saveSession } from "@/features/workout/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 
@@ -23,7 +23,8 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/worko
   const input = sessionSchema.safeParse(json);
   if (!input.success || input.data.id !== (await params).id) return reply({ error: "Not valid" }, 422);
   const result = await saveSession(user.id, input.data);
-  return reply({ result }, STATUS[result]);
+  // An older copy was not saved. The newer one goes back, so the phone can put them together instead of losing its sets.
+  return reply({ result, ...(result === "older" && { session: await getLog(user.id, input.data.id) }) }, STATUS[result]);
 }
 
 export async function DELETE(_: Request, { params }: RouteContext<"/api/workouts/[id]">) {

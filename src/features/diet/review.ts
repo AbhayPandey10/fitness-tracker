@@ -19,12 +19,18 @@ const CLOSE = 0.002;
 
 const daysBetween = (from: Day, to: Day) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
 
-/** Suggests a small change when weight isn't moving as planned. `weights` are the weigh-ins since the targets began. */
-export function reviewTargets({ weights, targets, goal, person, today, units = "METRIC" }: Input): null | { targets: Targets; message: string } {
+/** Weigh-ins further than this from the usual are more likely typing mistakes. */
+const SLIP = 0.1;
+export const looksMistyped = (kg: number, usual: number) => Math.abs(kg / usual - 1) > SLIP;
+/** The one in the middle, which a single wrong number can't move. */
+export const middleOf = (list: readonly number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
+
+/** The last four weeks as a straight line, or null when there is too little to go on. `weights` may be in any order. */
+export function weightTrend(weights: { day: Day; kg: number }[], today: Day): null | { perWeek: number } {
   const lately = weights.filter(({ day }) => day >= addDays(today, -LOOK_BACK) && day <= today).sort((a, b) => a.day.localeCompare(b.day));
   // One mistyped weight must not decide anything.
-  const middle = lately.map(({ kg }) => kg).sort((a, b) => a - b)[Math.floor(lately.length / 2)] ?? 0;
-  const seen = lately.filter(({ kg }) => Math.abs(kg / middle - 1) <= 0.1);
+  const middle = middleOf(lately.map(({ kg }) => kg));
+  const seen = lately.filter(({ kg }) => !looksMistyped(kg, middle));
   const [first, last] = [seen[0], seen.at(-1)];
   // A mistyped newest weight would decide the lower limit, and an accepted review keeps its number.
   if (last !== lately.at(-1)) return null;
@@ -35,7 +41,14 @@ export function reviewTargets({ weights, targets, goal, person, today, units = "
   const middleX = xs.reduce((sum, x) => sum + x, 0) / xs.length;
   const middleKg = seen.reduce((sum, { kg }) => sum + kg, 0) / seen.length;
   const perDay = xs.reduce((sum, x, index) => sum + (x - middleX) * (seen[index]!.kg - middleKg), 0) / xs.reduce((sum, x) => sum + (x - middleX) ** 2, 0);
-  const perWeek = perDay * 7;
+  return { perWeek: perDay * 7 };
+}
+
+/** Suggests a small change when weight isn't moving as planned. `weights` are the weigh-ins since the targets began. */
+export function reviewTargets({ weights, targets, goal, person, today, units = "METRIC" }: Input): null | { targets: Targets; message: string } {
+  const line = weightTrend(weights, today);
+  if (!line) return null;
+  const { perWeek } = line;
 
   const now: Person = { ...person, goal };
   const planned = (goalChange(now).kcal * 7) / KCAL_PER_KG;
