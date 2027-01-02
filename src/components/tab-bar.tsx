@@ -20,7 +20,9 @@ export function TabBar() {
       className="fixed inset-x-3.5 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-md grid-cols-5 rounded-[2.125rem] bg-card px-1.5 shadow-float lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:w-24 lg:-translate-y-1/2 lg:grid-cols-1 lg:px-0 lg:py-2"
     >
       {tabs.map(({ href, label, icon, ...tab }) => {
-        const current = [href, "also" in tab ? tab.also : href].some((path) => (pathname === path || pathname.startsWith(`${path}/`)));
+        // The history of an exercise is progress, although it lives under the exercise.
+        const at = /^\/exercises\/[^/]+\/history$/.test(pathname) ? "/progress" : pathname;
+        const current = [href, "also" in tab ? tab.also : href].some((path) => at === path || at.startsWith(`${path}/`));
         return (
           <Link
             key={href}

@@ -9,7 +9,7 @@ const point = (count: number, radius: number, turn = 0) => (index: number) => {
 };
 const ring = (count: number, radius: number, turn = 0) => Array.from({ length: count }, (_, index) => point(count, radius, turn)(index));
 const star = (count: number, outer: number, inner: number) => Array.from({ length: count * 2 }, (_, index) => point(count * 2, index % 2 ? inner : outer)(index));
-const OUTLINES: Record<Tier, (readonly [number, number])[]> = {
+export const OUTLINES: Record<Tier, (readonly [number, number])[]> = {
   iron: ring(4, 10.5, 45),
   bronze: ring(3, 11.5),
   silver: ring(4, 11),
@@ -20,9 +20,11 @@ const OUTLINES: Record<Tier, (readonly [number, number])[]> = {
   legendary: star(8, 11.8, 8),
 };
 
+export const centreOf = (tier: Tier): readonly [number, number] => (tier === "diamond" ? [12, 10] : [12, 12]);
+
 export function TierMark({ tier, className = "size-4" }: { tier: Tier; className?: string }) {
   const outline = OUTLINES[tier];
-  const centre = tier === "diamond" ? [12, 10] : [12, 12];
+  const centre = centreOf(tier);
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} style={{ color: `var(--tier-${tier})` }}>
       {outline.map((from, index) => {
@@ -35,12 +37,12 @@ export function TierMark({ tier, className = "size-4" }: { tier: Tier; className
   );
 }
 
-/** Difficulty of an exercise. The name is always shown, so it never depends on colour. */
-export function DifficultyBadge({ tier }: { tier: Tier }) {
+/** Difficulty of an exercise. The name is always shown, so it never depends on colour. `full` also writes "difficulty", for screens where a muscle's rank could be meant. */
+export function DifficultyBadge({ tier, full = false }: { tier: Tier; full?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-note font-medium text-mute" title={`Difficulty ${tierIndex(tier) + 1} of 8`}>
       <TierMark tier={tier} />
-      <span><span className="sr-only">Difficulty: </span>{tierName(tier)}</span>
+      {full ? <span>{tierName(tier)} difficulty</span> : <span><span className="sr-only">Difficulty: </span>{tierName(tier)}</span>}
     </span>
   );
 }

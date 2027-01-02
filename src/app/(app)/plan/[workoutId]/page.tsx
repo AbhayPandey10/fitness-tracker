@@ -10,6 +10,9 @@ import { DifficultyBadge } from "@/features/exercises/tier-badge";
 import { effortText, formatDose, restText } from "@/features/plan/format";
 import { freeDays, getWorkout } from "@/features/plan/queries";
 import { Reschedule } from "@/features/plan/reschedule";
+import { Offers } from "@/features/progress/offer-card";
+import { getSuggestions } from "@/features/progress/queries";
+import { numbersText } from "@/features/progress/text";
 import { logsByKey } from "@/features/workout/server";
 import { dayIn, formatDay } from "@/lib/days";
 import { requireUser } from "@/lib/session";
@@ -21,7 +24,10 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
   const workout = await getWorkout(id, (await params).workoutId);
   if (!workout) notFound();
   const today = dayIn(profile.timeZone);
-  const [log, free] = [(await logsByKey(id)).get(workout.key), await freeDays(id, today)];
+  const [logs, free, suggestions] = await Promise.all([logsByKey(id), freeDays(id, today), getSuggestions(id, workout.key, today, profile.units)]);
+  const log = logs.get(workout.key);
+  const open = !log || log.status === "active";
+  const offers = open ? Object.values(suggestions).flatMap(({ offer }) => offer ?? []) : [];
   return (
     <>
       <header className="pb-5 pt-3">
@@ -39,6 +45,7 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
         {workout.exercises.map((item) => {
           const { exercise } = item;
           const dose = formatDose(item);
+          const next = open ? suggestions[exercise.id]?.next : undefined;
           return (
             <li key={item.id} className="border-b border-hair last:border-0">
               <Details summaryClass="min-h-11 gap-4 py-4" summary={<>
@@ -51,6 +58,8 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
                   <Icon name="back" className="turn size-4 shrink-0 -rotate-90 text-mute" />
                 </>}>
                 <div className="grid gap-3 pb-5">
+                  {/* Without sets everything here is too heavy, and the reason alone says what to do. */}
+                  {next && <p className="border-l-2 border-ink pl-4">{next.sets[0] && <span className="font-semibold">Start with {numbersText(next.sets[0], exercise.timed, profile.units)}. </span>}{next.reason}</p>}
                   <p>{exercise.instructions}</p>
                   <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
                     <dt className="text-mute">Works</dt><dd>{muscleList(exercise.primary)}</dd>
@@ -66,6 +75,7 @@ export default async function WorkoutPage({ params }: PageProps<"/plan/[workoutI
           );
         })}
       </ol>
+      <Offers key={workout.key} offers={offers} />
       <AnatomyCredit className="mt-6 px-1.5" />
     </>
   );

@@ -18,7 +18,7 @@ Run `npm run phone`, then open `http://<this computer's address>:3000` with the 
 | Command | What it does |
 | --- | --- |
 | `npm run check` | Types, lint and unit tests |
-| `npm run test:db` | Food logging, allergy safety, privacy and account deletion on the separate test database. Not while the full tests run |
+| `npm run test:db` | Food and workout logging, allergy safety, progress, photos, privacy and account deletion on the separate test database. Not while the full tests run |
 | `npm run build && npm run e2e` | Full tests at phone sizes in Chromium and WebKit, on a separate test database |
 | `npm run scan` | Looks for secrets and private files before a push |
 

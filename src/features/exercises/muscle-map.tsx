@@ -30,6 +30,19 @@ export function MuscleMap({ primary, secondary = [], className = "" }: { primary
   );
 }
 
+/** Front and back with any muscles in any colour. The colour is laid over the drawn body, so its lines stay, and muscles without one stay plain. */
+export function PaintedMap({ paint, label, className = "" }: { paint: { colour: string; muscles: Muscle[]; /** Less of the colour */ faint?: boolean; /** Thin stripes, for a muscle with nothing to show yet */ empty?: boolean }[]; label: string; className?: string }) {
+  return (
+    <span role="img" aria-label={label} className={`painted-map ${className}`}>
+      <span style={{ backgroundImage: `url(${fileOf("body")})` }} />
+      {paint.map(({ colour, muscles, faint, empty }) => {
+        const mask = partsOf(muscles).map((file) => `url(${fileOf(file)})`).join(", ");
+        return mask && <span key={colour + muscles[0]} className={empty ? "paint empty" : "paint"} style={{ backgroundColor: colour, maskImage: mask, WebkitMaskImage: mask, opacity: faint ? 0.25 : 1 }} />;
+      })}
+    </span>
+  );
+}
+
 /** The part of the body that matters, close up. */
 export function MuscleThumb({ primary, className = "" }: { primary: Muscle[]; className?: string }) {
   const at = primary.map((muscle) => LAYERS[muscle]).find(Boolean) ?? { file: "abs" };

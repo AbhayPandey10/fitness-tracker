@@ -16,7 +16,7 @@ export async function FoodCard({ userId, today }: { userId: string; today: strin
     <Link href="/diet" className="card press block p-[min(1.375rem,7vw)]">
       <h2 className="sr-only">Food</h2>
       <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <span className="whitespace-nowrap"><span className="text-heading font-semibold tabular-nums tracking-[-0.05em]">{whole(Math.abs(left))}</span><span className="ml-1.5 text-note text-mute"> kcal {left < 0 ? "over" : "left"}</span></span>
+        <span className="flex flex-wrap items-baseline gap-x-1.5"><span className="text-heading font-semibold tabular-nums tracking-[-0.05em]">{whole(Math.abs(left))}</span><span className="whitespace-nowrap text-note text-mute"> kcal {left < 0 ? "over" : "left"}</span></span>
         {protein > 0 && <span className="text-note text-mute"><span className="font-semibold tabular-nums text-ink">{whole(protein)} g</span> protein<span className="max-[379px]:hidden"> left</span></span>}
       </span>
       <span className="mt-3.5 block"><DayBar slots={data.slots} target={data.targets.kcal} chosen={slot && next ? { slot: slot.id, kcal: next.nutrients.kcal } : null} small /></span>

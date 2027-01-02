@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "@/components/icons";
+import { loadLabel } from "@/features/exercises/load-label";
 import { readNumber } from "@/lib/number";
 import { toKg, toShown, unitName, type Units } from "@/lib/units";
 import type { LoggedExercise, LoggedSet } from "./types";
@@ -11,7 +12,10 @@ export function SetsEditor({ exercise, units, onEdit, onRemove }: { exercise: Lo
   const read = (text: string, most: number) => { const value = readNumber(text); return value !== null && Number.isFinite(value) && value >= 0 && value <= most ? value : null; };
   const amount = exercise.timed ? "seconds" : "reps";
   if (!exercise.sets.length) return <p className="text-mute">No sets logged.</p>;
+  const label = loadLabel(exercise);
   return (
+    <>
+    {label && <p className="mb-3 text-note text-mute">{label.long}</p>}
     <ul className="grid gap-2.5">
       {exercise.sets.map((set, at) => (
         // The time a set was done never changes, so it keeps each row's typing in the right place.
@@ -33,5 +37,6 @@ export function SetsEditor({ exercise, units, onEdit, onRemove }: { exercise: Lo
         </li>
       ))}
     </ul>
+    </>
   );
 }

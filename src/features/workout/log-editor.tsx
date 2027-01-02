@@ -6,7 +6,7 @@ import { Message, Swap } from "@/components/collapse";
 import { Sheet } from "@/components/sheet";
 import type { Units } from "@/lib/units";
 import { setText } from "./finish-view";
-import { editSet, finalStatus, removeSet } from "./session";
+import { editSet, finalStatus, removeSet, stampAfter } from "./session";
 import { SetsEditor } from "./sets-editor";
 import type { Session } from "./types";
 
@@ -19,19 +19,28 @@ export function LogEditor({ owner, start, units }: { owner: string; start: Sessi
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [sure, setSure] = useState(false);
+  // A check answered above this changes the workout too. Saving an old copy later would undo that.
+  const [seen, setSeen] = useState(start.editedAt);
+  if (seen !== start.editedAt) {
+    setSeen(start.editedAt);
+    setSaved(start);
+    setDraft(start);
+  }
   const failed = "That didn't save. Check your connection and try again.";
   const chosen = at === undefined ? undefined : draft.exercises[at];
 
   async function save(next: Session, message: string) {
     setBusy(true);
-    const changed: Session = { ...next, status: next.status === "active" || next.status === "skipped" ? next.status : finalStatus(next), editedAt: new Date().toISOString() };
+    const changed: Session = { ...next, status: next.status === "active" || next.status === "skipped" ? next.status : finalStatus(next), editedAt: stampAfter(saved.editedAt) };
     const response = await fetch(`/api/workouts/${next.id}`, { method: "PUT", headers: { "Content-Type": "application/json", "X-Owner": owner }, body: JSON.stringify(changed) }).catch(() => null);
+    const reply = response?.ok ? ((await response.json().catch(() => null)) as { session?: Session } | null) : null;
     setBusy(false);
-    if (!response?.ok) return setNote(failed);
-    setSaved(changed);
-    setDraft(changed);
+    if (!reply) return setNote(failed);
+    const newer = reply.session;
+    setSaved(newer ?? changed);
+    setDraft(newer ?? changed);
     setAt(undefined);
-    setNote(message);
+    setNote(newer ? "This workout was changed on another device. Here is the newest version, so make your change again." : message);
     router.refresh();
   }
   async function destroy() {

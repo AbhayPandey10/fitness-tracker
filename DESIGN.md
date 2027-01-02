@@ -29,6 +29,27 @@ Eight metals, each with its own cut, so shape alone tells them apart: `TierMark`
 ## Charts
 One series in `action`, unselected bars in `bar-rest`, only the selected value labelled, and a text version for screen readers. Bars start at zero.
 
+## Progress
+- Order: a question about a mistyped number, this week, the calendar, records, sets for each muscle, body weight, workouts. Muscle ranks sit between records and muscles and load by themselves, so the page never waits for them. Only records and body weight are cards, so the page is not a stack of equal boxes.
+- A line chart has one axis, a few round labels and the chosen value written above it. Touch or arrow keys choose a day, and the words change with it. One entry shows its number and says the line starts with the second. A long gap breaks the line.
+- Body weight draws the trend as the line and single days as pale dots. Say "up about 0.1 kg a week", never good or bad.
+- The calendar marks each kind of day by shape, not colour, and lists only the kinds that are in that month. A missed workout is "still open".
+- A record shows the earlier best as a pale bar and the gain as a dark one. The gain growing once is the whole celebration. An estimated maximum always says so.
+- A number that looks mistyped is asked about before the set is logged, with the likely number one tap away. The person has the last word.
+- A harder exercise is an offer: now, next, and why. It changes the plan only after Apply.
+- Progress photos say who can see them next to the button that adds one.
+- The history of an exercise belongs to the Progress tab. Opened from a record, Back returns to the records.
+
+## Ranks
+- A rank is about a muscle, and difficulty is about an exercise. Ranks always say "Your rank"; where both could be meant, difficulty is written "Silver difficulty".
+- `RankMark` sets the tier's cut in a metal setting with the division as a Roman numeral below. `TierMark` is the bare stone. The name is always written beside either.
+- `RankMap` paints the approved figure without changing it. Muscles without a rank are striped, never just pale, and a key names every colour. Iron and silver have their own map colours (`--map-iron`, `--map-silver`), because the normal greys look alike over a drawn body.
+- Each muscle opens to one next step, where the rank comes from, what was left out and how it changed. Unranked says what is missing.
+- Say once per screen that ranks are an estimate for motivation. Never compare with other people.
+- A new rank is shown once, after saving the workout: the badge settles and light crosses it. No confetti, and nothing during a set. With reduced motion it is simply there.
+- Time off is not failure. A pause is offered in plain words, and a lower rank is "down after a break".
+- Next to a weight, say which weight to type (`loadLabel`): short under the drum, a full sentence in the set editors.
+
 ## Workout player
 Everything needed for the next set sits in the lower half of one screen that never scrolls: figure, target, two drums, one button. The drums are read from arm's length, so their numbers are the largest thing on the page. They can be dragged, tapped or typed into. Rest takes the place of the button's label and never blocks the next set. On short and sideways screens the figure shrinks first.
 

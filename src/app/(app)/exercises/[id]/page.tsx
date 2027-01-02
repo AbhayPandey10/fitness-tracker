@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AnatomyCredit } from "@/components/credit";
 import { Details } from "@/components/details";
 import { Icon } from "@/components/icons";
-import { EQUIPMENT, JOINTS, muscleList, type Equipment } from "@/features/exercises/catalog";
+import { EQUIPMENT, GROUP_NAMES, JOINTS, muscleList, type Equipment } from "@/features/exercises/catalog";
 import { LEVELS } from "@/features/exercises/difficulty";
 import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
 import { ExerciseVisual } from "@/features/exercises/exercise-visual";
@@ -12,6 +12,10 @@ import { neighbours } from "@/features/exercises/ladder";
 import { OwnTools } from "@/features/exercises/own-tools";
 import { getExercise, listExercises } from "@/features/exercises/queries";
 import { DifficultyBadge } from "@/features/exercises/tier-badge";
+import { getExerciseHistory } from "@/features/progress/queries";
+import { numbersText } from "@/features/progress/text";
+import { getExerciseRank } from "@/features/ranks/queries";
+import { NoRankMark, RankMark } from "@/features/ranks/rank-mark";
 import { loadLibrary } from "@/features/plan/save";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -21,10 +25,12 @@ const need = (item: string) => item.split("/").map((part, index) => { const { na
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export default async function ExercisePage({ params, searchParams }: PageProps<"/exercises/[id]">) {
-  const { id: userId } = await requireUser();
+  const user = await requireUser();
+  const { id: userId, profile } = user;
   const exercise = await getExercise(userId, (await params).id);
   if (!exercise) notFound();
-  const [library, rows, planned] = await Promise.all([loadLibrary(db(), userId), listExercises(userId), db().plan.count({ where: { userId } })]);
+  const [library, rows, planned, history, rank] = await Promise.all([loadLibrary(db(), userId), listExercises(userId), db().plan.count({ where: { userId } }), getExerciseHistory(userId, exercise.id), getExerciseRank(user, exercise.id)]);
+  const last = [...(history?.points ?? [])].sort((a, b) => a.day.localeCompare(b.day)).at(-1);
   const steps = neighbours(exercise, library);
   const row = (id?: string) => rows.find((item) => item.id === id);
   const [easier, harder] = [row(steps.easier?.id), row(steps.harder?.id)];
@@ -36,10 +42,14 @@ export default async function ExercisePage({ params, searchParams }: PageProps<"
         <Link href="/exercises" aria-label="Back to exercises" className="press -ml-2 grid size-11 place-items-center"><Icon name="back" /></Link>
         {saved && <p role="status" className="mt-2 border-l-2 border-ink pl-4">{saved === "new" ? "Saved. It's in your library, and it can now be used in plans and swaps." : "Your changes are saved."}</p>}
         <h1 className="mt-3 px-1.5 text-heading">{exercise.name}</h1>
-        <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 px-1.5"><DifficultyBadge tier={exercise.tier} />{exercise.mine && <span className="text-note font-medium">Added by you</span>}{exercise.archived && <span className="text-note font-medium">Archived</span>}</p>
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 px-1.5"><DifficultyBadge tier={exercise.tier} full />{exercise.mine && <span className="text-note font-medium">Added by you</span>}{exercise.archived && <span className="text-note font-medium">Archived</span>}</p>
       </header>
       <ExerciseVisual id={exercise.id} name={exercise.name} media={exercise.media} primary={exercise.primary} secondary={exercise.secondary} className={`mx-auto my-4 aspect-square w-full max-w-sm ${exercise.mine ? "short:my-2 short:max-w-52" : ""}`} />
       {planned > 0 && !exercise.archived && <Link href={`/exercises/${exercise.id}/add`} className="pill press">Add to my plan</Link>}
+      {rank && (rank.counts ? rank.groups.map(({ group, current }) => (
+        <Link key={group} href="/progress/ranks" className="press mt-2 flex min-h-16 items-center gap-4 px-1.5 py-2">{current ? <RankMark rank={current} className="w-9" /> : <NoRankMark className="w-9" />}<span className="grow"><span className="block font-semibold">Your {GROUP_NAMES[group].toLowerCase()} rank</span><span className="block text-note text-mute">{current?.label ?? "Unranked"}</span></span><Icon name="back" className="size-5 shrink-0 rotate-180 text-mute" /></Link>
+      )) : <p className="mt-3 px-1.5 text-note text-mute">It doesn&apos;t count towards your rank, because {rank.reason}.</p>)}
+      {last && <Link href={`/exercises/${exercise.id}/history`} className="press mt-2 flex min-h-16 items-center gap-4 px-1.5 py-2"><span className="grow"><span className="block font-semibold">Your history</span><span className="block text-note text-mute">Last time {numbersText(last.best, exercise.timed, profile.units)}</span></span><Icon name="back" className="size-5 shrink-0 rotate-180 text-mute" /></Link>}
 
       <section className="card mt-6 grid gap-4 p-6">
         <h2 className="text-title">How to do it</h2>

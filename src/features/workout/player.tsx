@@ -11,16 +11,22 @@ import { ExerciseThumb } from "@/features/exercises/exercise-thumb";
 import { ExerciseVisual } from "@/features/exercises/exercise-visual";
 import { DifficultyBadge } from "@/features/exercises/tier-badge";
 import { swapPlanned } from "@/features/plan/actions";
+import { loadLabel } from "@/features/exercises/load-label";
 import { effortText } from "@/features/plan/format";
+import { newRecords } from "@/features/progress/records";
+import type { Numbers } from "@/features/progress/types";
+import { checkSet, usualWith } from "@/features/progress/typos";
 import { dayIn } from "@/lib/days";
 import { toKg, toShown, unitName } from "@/lib/units";
+import { DoubtQuestion, type Asked } from "./doubt-sheet";
 import { Drum } from "./drum";
 import { FinishView } from "./finish-view";
 import { clockText, prepareSound, signal, timeNow, useAwake, useClock, useVisibleHeight } from "./hooks";
-import { addSet, editSet, finishSession, isDone, nextOpen, removeSet, setsDone, startSession, stepValue, suggestSet, swapExercise } from "./session";
+import { addSet, editSet, finishSession, isDone, nextOpen, removeSet, setsDone, stampAfter, startSession, stepValue, suggestionFor, suggestSet, swapExercise } from "./session";
+import type { Result } from "./saved-view";
 import { SetsEditor } from "./sets-editor";
 import { all, get, newId, put, remove, type SessionRecord } from "./store";
-import { loadBundle, syncWorkouts } from "./sync";
+import { loadBundle, MERGED, syncWorkouts, type Merged } from "./sync";
 import type { Bundle, ExerciseCard, LoggedSet, Session, Swap as Other } from "./types";
 
 type State = { phase: "loading" } | { phase: "missing"; signedOut: boolean } | { phase: "ready"; bundle: Bundle | null; record: SessionRecord };
@@ -74,7 +80,8 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
   const router = useRouter();
   const [record, setRecord] = useState(start);
   const [draft, setDraft] = useState<Pick<LoggedSet, "amount" | "loadKg"> | null>(null);
-  const [sheet, setSheet] = useState<"list" | "how" | "swap" | "sets" | "rest">();
+  const [sheet, setSheet] = useState<"list" | "how" | "swap" | "sets" | "rest" | "doubt">();
+  const [asked, setAsked] = useState<Asked | null>(null);
   const [swap, setSwap] = useState<Other>();
   const [note, setNote] = useState("");
   const [timing, setTiming] = useState<number | null>(null);
@@ -92,14 +99,17 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
   const now = useClock(rest !== null || timing !== null);
   const left = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
   const elapsed = timing === null ? 0 : Math.max(0, Math.round((now - timing) / 1000));
-  const values = draft ?? suggestSet(exercise, card);
+  const today = bundle ? dayIn(bundle.timeZone) : undefined;
+  const suggested = suggestionFor(card, today);
+  const label = loadLabel(exercise);
+  const values = draft ?? suggestSet(exercise, card, today);
   const done = isDone(exercise);
   const open = nextOpen(session, at);
   const last = exercise.sets.at(-1);
 
   /** Every change is stored on the phone first, then sent. */
   const save = (next: Partial<SessionRecord>, changed?: Session) => {
-    const updated: SessionRecord = { ...record, ...next, ...(changed && { session: { ...changed, editedAt: new Date().toISOString() }, dirty: true }) };
+    const updated: SessionRecord = { ...record, ...next, ...(changed && { session: { ...changed, editedAt: stampAfter(record.session.editedAt) }, dirty: true }) };
     setRecord(updated);
     const stored = updated.dirty || updated.session.exercises.some((item) => item.sets.length) ? put("sessions", updated).catch(() => setNote("This phone couldn't store the change. Stay online so it can sync.")) : Promise.resolve();
     clearTimeout(syncing.current);
@@ -108,8 +118,18 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
   };
   useEffect(() => {
     const send = () => void syncWorkouts();
+    // The exercise on screen, the rest timer and what is on the drums stay as they are.
+    const merge = (event: Event) => {
+      const { from, session: both } = (event as CustomEvent<Merged>).detail;
+      setRecord((old) => {
+        if (old.id !== both.id || old.session.editedAt !== from) return old;
+        const same = both.exercises.findIndex((item) => item.exerciseId === old.session.exercises[old.at]?.exerciseId);
+        return { ...old, session: both, at: both.exercises[old.at]?.exerciseId === old.session.exercises[old.at]?.exerciseId ? old.at : Math.max(0, same) };
+      });
+    };
     window.addEventListener("online", send);
-    return () => window.removeEventListener("online", send);
+    window.addEventListener(MERGED, merge);
+    return () => { window.removeEventListener("online", send); window.removeEventListener(MERGED, merge); };
   }, []);
 
   // Says when the rest is over. If the phone was locked past the end, the timer already shows it, so it stays quiet.
@@ -136,11 +156,21 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
     setSheet(undefined);
     save({ at: index });
   };
+  /** An unlikely number is asked about first. Nothing is logged until the person has answered. */
   const logSet = (amount: number) => {
+    const numbers: Numbers = { amount, loadKg: exercise.loadType === "bodyweight" ? null : values.loadKg };
+    const doubt = checkSet(numbers, { loadType: exercise.loadType, name: exercise.name, timed: exercise.timed, high: exercise.high, pattern: card?.pattern, usual: usualWith(card?.usual ?? null, exercise.sets), bodyKg: bundle?.bodyKg ?? null, unlogged: card?.unlogged });
+    if (!doubt) return storeSet(numbers, false);
+    setDraft(numbers);
+    setTiming(null);
+    setAsked({ numbers, doubt });
+    setSheet("doubt");
+  };
+  const storeSet = ({ amount, loadKg }: Numbers, confirmed: boolean) => {
     const time = timeNow();
     prepareSound();
     navigator.vibrate?.(12);
-    const next = addSet(session, at, { amount, loadKg: exercise.loadType === "bodyweight" ? null : values.loadKg, inReserve: null, doneAt: new Date(time).toISOString() });
+    const next = addSet(session, at, { amount, loadKg, inReserve: null, doneAt: new Date(time).toISOString(), ...(confirmed && { confirmed }) });
     setDraft(null);
     setTiming(null);
     const over = nextOpen(next, at) === null;
@@ -156,13 +186,20 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
     }
     return logSet(Math.max(1, values.amount));
   };
-  const finish = async (notes: string) => {
+  /** Saves, then says what came of it. Without anything to say it goes straight to Today. */
+  const finish = async (notes: string): Promise<{ kept: boolean; result: Result } | null> => {
     clearTimeout(syncing.current);
     const time = new Date().toISOString();
     await save({ rest: null }, finishSession({ ...session, notes }, time));
     const { left: waiting } = await syncWorkouts();
-    if (!waiting) leave();
-    return !waiting;
+    const records = newRecords(session.exercises, new Map([...cards].map(([id, { bests }]) => [id, bests ?? []])));
+    if (waiting) return { kept: true, result: { records, checks: [], offers: [] } };
+    // The server knows every other log. If it is slow, what this phone knows will do.
+    const reply = await fetch(`/api/workouts/${record.id}/result`, { signal: AbortSignal.timeout(6000) }).then((response) => (response.ok ? (response.json() as Promise<Result>) : null)).catch(() => null);
+    const result = reply ?? { records, checks: [], offers: [] };
+    if (result.ranks?.length || result.records.length || result.checks.length || result.offers.length) return { kept: false, result };
+    leave();
+    return null;
   };
   const discard = async () => {
     clearTimeout(syncing.current);
@@ -184,7 +221,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
     setNote(reply?.ok ? "Your later workouts are updated too." : reply?.note ?? "Swapped for today. Your later workouts need a connection to change.");
   };
 
-  if (finishing) return <FinishView session={session} units={units} onBack={() => setFinishing(false)} onSave={finish} onDiscard={discard} />;
+  if (finishing) return <FinishView session={session} units={units} onBack={() => setFinishing(false)} onSave={finish} onDiscard={discard} onDone={leave} />;
 
   const amountStep = exercise.timed ? 5 : 1;
   const heavy = values.loadKg !== null && toShown(values.loadKg, units) >= (units === "IMPERIAL" ? 40 : 20);
@@ -229,10 +266,10 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
               value={values.loadKg === null ? null : toShown(values.loadKg, units)}
               onChange={(value) => setDraft({ ...values, loadKg: value === null ? null : toKg(value, units) })}
               step={(value, direction) => stepValue(value, direction, loadStep, card?.owned.map((kg) => toShown(kg, units)))}
-              note={`${unitName(units)}${exercise.loadType === "assist" ? " of help" : ""}${lastSet?.loadKg != null ? `, last time ${toShown(lastSet.loadKg, units)}` : ""}`} />
+              note={`${unitName(units)}${label ? `, ${label.short}` : exercise.loadType === "assist" ? " of help" : ""}${lastSet?.loadKg != null ? `, last\u00a0time\u00a0${toShown(lastSet.loadKg, units)}` : ""}`} />
           )}
           <Drum key={`amount-${at}-${exercise.sets.length}`} label={amountName} most={exercise.timed ? 7200 : 999} value={values.amount} onChange={(value) => setDraft({ ...values, amount: Math.max(0, value ?? 0) })}
-            step={(value, direction) => stepValue(value, direction, amountStep)} note={`${amountName}${exercise.perSide ? " each side" : ""}${lastSet ? `, last time ${lastSet.amount}` : ""}`} />
+            step={(value, direction) => stepValue(value, direction, amountStep)} note={`${amountName}${exercise.perSide ? " each side" : ""}${lastSet ? `, last\u00a0time\u00a0${lastSet.amount}` : ""}`} />
         </div>
 
         <Swap as="div" id={`${at}-${exercise.sets.length}`} className="my-2.5 flex min-h-11 items-center justify-between gap-2 px-2 text-note">
@@ -246,7 +283,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
                 ))}
               </div>
             </>
-          ) : <p className="w-full text-balance text-center text-mute">Goal {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}. {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</p>}
+          ) : <p className="w-full text-balance text-center text-mute">{suggested?.sets.length === 0 ? suggested.reason : <>{suggested && <>{suggested.reason} </>}{suggested ? "Range" : "Goal"} {exercise.low === exercise.high ? exercise.low : `${exercise.low} to ${exercise.high}`} {amountName}.{!suggested && <> {exercise.timed ? "Stop before your form slips." : `${effortText(exercise.inReserve)}.`}</>}</>}</p>}
         </Swap>
         <button type="button" onClick={press} className="pill press"><Swap id={timing !== null ? "timing" : main} className="truncate tabular-nums">{main}</Swap></button>
         <Message className="px-2 pt-2.5 text-center text-note text-mute">{note}</Message>
@@ -271,6 +308,7 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
         {card && (
           <div className="grid gap-4">
             <p>{card.instructions}</p>
+            {label && <p className="font-semibold">{label.long}</p>}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-note">
               <dt className="text-mute">Works</dt><dd>{muscleList(card.primary)}</dd>
               {card.secondary.length > 0 && <><dt className="text-mute">Helps</dt><dd>{muscleList(card.secondary)}</dd></>}
@@ -309,6 +347,10 @@ function Live({ bundle, start }: { bundle: Bundle | null; start: SessionRecord }
       <Sheet open={sheet === "sets"} onClose={() => setSheet(undefined)} title="Logged sets">
         <SetsEditor exercise={exercise} units={units} onEdit={(index, change) => save({}, editSet(session, at, index, change))} onRemove={(index) => { if (exercise.sets.length === 1) setSheet(undefined); void save({}, removeSet(session, at, index)); }} />
         {done && <button type="button" className="pill-quiet press mt-5 w-full" onClick={() => { setSheet(undefined); void save({}, { ...session, exercises: session.exercises.map((item, index) => (index === at ? { ...item, targetSets: Math.min(20, item.sets.length + 1) } : item)) }); }}>Do one more set</button>}
+      </Sheet>
+
+      <Sheet open={sheet === "doubt"} onClose={() => setSheet(undefined)} title="Check this set">
+        {asked && <DoubtQuestion asked={asked} timed={exercise.timed} units={units} onAnswer={(numbers, confirmed) => { setSheet(undefined); storeSet(numbers, confirmed); }} />}
       </Sheet>
 
       <Sheet open={sheet === "rest"} onClose={() => setSheet(undefined)} title="Rest">

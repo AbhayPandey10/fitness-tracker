@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Swap } from "@/components/collapse";
 import { Icon } from "@/components/icons";
 import { toShown, unitName, type Units } from "@/lib/units";
+import { SavedView, type Result } from "./saved-view";
 import { setsDone, setsPlanned } from "./session";
 import type { LoggedExercise, Session } from "./types";
 
@@ -18,24 +19,16 @@ export const setText = (exercise: LoggedExercise, units: Units) => {
 };
 
 /** The last look before a workout is saved: what was done, and room for a note. */
-export function FinishView({ session, units, onBack, onSave, onDiscard }: { session: Session; units: Units; onBack: () => void; onSave: (notes: string) => Promise<boolean>; onDiscard: () => void }) {
+export function FinishView({ session, units, onBack, onSave, onDiscard, onDone }: { session: Session; units: Units; onBack: () => void; /** Null when there is nothing more to show */ onSave: (notes: string) => Promise<{ kept: boolean; result: Result } | null>; onDiscard: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [kept, setKept] = useState(false);
+  const [saved, setSaved] = useState<{ kept: boolean; result: Result } | null>(null);
   const [notes, setNotes] = useState(session.notes);
   const [minutes] = useState(() => Math.max(1, Math.round((Date.now() - Date.parse(session.startedAt)) / 60_000)));
   const done = setsDone(session);
   const planned = setsPlanned(session);
   const trained = session.exercises.filter((exercise) => exercise.sets.length);
 
-  if (kept) {
-    return (
-      <main className="arrive mx-auto grid min-h-dvh max-w-md content-center px-6">
-        <h1 className="text-heading">Saved on this phone</h1>
-        <p className="mt-3 text-mute">There is no connection right now. Your workout will sync by itself the next time you open the app online.</p>
-        <a href="/today" className="pill press mt-7">Done</a>
-      </main>
-    );
-  }
+  if (saved) return <SavedView {...saved} units={units} onDone={onDone} />;
   return (
     <main className="arrive mx-auto max-w-lg px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
       <button type="button" onClick={onBack} aria-label="Back to the workout" className="press -ml-2 mt-3 grid size-11 place-items-center"><Icon name="back" /></button>
@@ -54,7 +47,7 @@ export function FinishView({ session, units, onBack, onSave, onDiscard }: { sess
         </label>
       )}
       <div className="mt-6 grid gap-2">
-        {done > 0 && <button type="button" disabled={busy} aria-busy={busy} className="pill press aria-busy:opacity-60" onClick={async () => { setBusy(true); setKept(!(await onSave(notes).catch(() => false))); }}>Save workout</button>}
+        {done > 0 && <button type="button" disabled={busy} aria-busy={busy} className="pill press aria-busy:opacity-60" onClick={async () => { setBusy(true); setSaved(await onSave(notes).catch(() => ({ kept: true, result: { records: [], checks: [], offers: [] } }))); }}>Save workout</button>}
         {done === 0 && <button type="button" className="pill press" onClick={onBack}>Back to the workout</button>}
         <Discard needsCheck={done > 0} onDiscard={onDiscard} />
       </div>

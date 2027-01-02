@@ -40,7 +40,7 @@ export function OptionRow({ option, open, place, scale, slotName, recipe, busy, 
   return (
     <li {...part} className="group relative border-b border-hair pb-3 pt-5 first:pt-0 last:border-0">
       <div className="flex flex-wrap-reverse items-start gap-x-2">
-        <button type="button" aria-expanded className="min-h-11 grow basis-32 cursor-default text-balance text-left text-[1.625rem] font-semibold leading-[1.06] tracking-[-0.045em] snug:text-2xl snug:leading-[1.06]">{meal.name}</button>
+        <button type="button" aria-expanded className="min-h-11 grow basis-32 cursor-default text-balance text-left text-[min(1.625rem,9.4vw)] font-semibold leading-[1.06] tracking-[-0.045em] snug:text-[min(1.5rem,9.4vw)] snug:leading-[1.06]">{meal.name}</button>
         <button type="button" onClick={onFavourite} aria-pressed={favourite} aria-label="Favourite" className="press -mr-2 ml-auto grid size-11 shrink-0 place-items-center rounded-full"><Star on={favourite} /></button>
       </div>
       <p className="mt-1 text-pretty text-note text-mute"><span className="font-semibold text-ink">{slotName}<span className="sr-only">.</span>&ensp;</span>{reason}</p>
